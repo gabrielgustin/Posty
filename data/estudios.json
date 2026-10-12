@@ -1,0 +1,64 @@
+[
+  {
+    "id": "cambel",
+    "slug": "cambel",
+    "nombre": "Cambel",
+    "bajada": "Red Jurídica",
+    "usuario": "cambel.redjuridica",
+    "logo": { "tipo": "simbolo", "simbolo": "asterisco" },
+    "colores": { "primario": "#072740", "acento": "#EB654D", "fondo": "#E4DFD2" },
+    "tipografia": "montserrat",
+    "tono": {
+      "estilo": "cercano",
+      "notas": "Hablamos de vos, con frases cortas y sin tecnicismos. Explicamos, no vendemos."
+    },
+    "areas": ["Laboral", "Familia y Sucesiones", "Defensa del Consumidor"],
+    "temasPermitidos": [
+      "Qué hacer si te despiden",
+      "Cómo se tramita una sucesión",
+      "Cuota alimentaria: qué incluye",
+      "Garantía legal de un producto",
+      "Arrepentimiento en compras online",
+      "Accidente de trabajo: primeros pasos",
+      "Divorcio: cómo es el trámite",
+      "Cómo leer tu recibo de sueldo"
+    ],
+    "temasProhibidos": [
+      "Casos del estudio",
+      "Fallos con nombres de las partes",
+      "Opiniones políticas",
+      "Honorarios y promociones",
+      "Críticas a jueces o colegas"
+    ]
+  },
+  {
+    "id": "quebracho",
+    "slug": "quebracho",
+    "nombre": "Estudio Quebracho",
+    "bajada": "Civil y Sucesiones",
+    "usuario": "estudioquebracho",
+    "logo": { "tipo": "simbolo", "simbolo": "monograma" },
+    "colores": { "primario": "#1F3D36", "acento": "#B88A44", "fondo": "#F4EFE6" },
+    "tipografia": "lora",
+    "tono": {
+      "estilo": "formal",
+      "notas": "Tratamos de usted. Redacción sobria y precisa, con oraciones completas."
+    },
+    "areas": ["Sucesiones", "Contratos e Inmuebles", "Daños"],
+    "temasPermitidos": [
+      "Declaratoria de herederos",
+      "Documentación para iniciar una sucesión",
+      "Antes de firmar un contrato de alquiler",
+      "Boleto de compraventa y escritura",
+      "Qué es una carta documento",
+      "Planificación sucesoria",
+      "Herencia y deudas"
+    ],
+    "temasProhibidos": [
+      "Casos del estudio",
+      "Montos obtenidos en juicios",
+      "Opiniones políticas",
+      "Comparaciones con otros estudios"
+    ]
+  }
+]

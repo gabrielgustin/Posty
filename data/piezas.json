@@ -1,0 +1,495 @@
+[
+  {
+    "id": "c01",
+    "estudioId": "cambel",
+    "formato": "post",
+    "area": "Laboral",
+    "tema": "Qué hacer si te despiden",
+    "fecha": "2026-10-01",
+    "hora": "10:00",
+    "estado": "aprobada",
+    "version": 1,
+    "actualizada": "2026-09-28T16:20:00-03:00",
+    "contenido": {
+      "titulo": "Te despidieron. ¿Y ahora?",
+      "bajada": "Cuatro primeros pasos para cuidar tus derechos.",
+      "puntos": [
+        { "titulo": "No firmes nada apurado", "texto": "Leé todo con calma. Si algo no se entiende, no lo firmes." },
+        { "titulo": "Pedí la comunicación por escrito", "texto": "El despido tiene que quedar documentado." },
+        { "titulo": "Guardá todo", "texto": "Recibos de sueldo, mensajes, mails y cualquier constancia." },
+        { "titulo": "Consultá antes de responder", "texto": "Los plazos corren desde el primer día." }
+      ],
+      "cierre": "Cada situación es distinta. Consultá con un profesional.",
+      "texto": "Un despido desordena todo, y en el apuro es fácil firmar o contestar algo que después complica.\n\nAntes de dar cualquier paso: no firmes nada que no entiendas, pedí que la comunicación sea por escrito, guardá recibos y mensajes, y consultá antes de responder.\n\nEste contenido es orientativo y no reemplaza el asesoramiento legal.",
+      "hashtags": ["#DerechoLaboral", "#Despido", "#TusDerechos", "#Trabajo", "#Abogados"]
+    }
+  },
+  {
+    "id": "c02",
+    "estudioId": "cambel",
+    "formato": "historia",
+    "area": "Defensa del Consumidor",
+    "tema": "Arrepentimiento en compras online",
+    "fecha": "2026-10-03",
+    "hora": "11:00",
+    "estado": "aprobada",
+    "version": 1,
+    "actualizada": "2026-09-29T10:05:00-03:00",
+    "contenido": {
+      "titulo": "¿Compraste online y te arrepentiste?",
+      "bajada": "Tenés derecho a dar marcha atrás.",
+      "puntos": [
+        { "titulo": "10 días corridos", "texto": "Desde que recibís el producto o se celebra el contrato." },
+        { "titulo": "Sin dar explicaciones", "texto": "No hace falta justificar el motivo." },
+        { "titulo": "Sin costo para vos", "texto": "La devolución corre por cuenta del vendedor." }
+      ],
+      "cierre": "Avisá por escrito y guardá la constancia.",
+      "texto": "En las compras online o a distancia podés arrepentirte dentro de los 10 días corridos, sin dar explicaciones y sin costo.\n\nAvisá por escrito y guardá la constancia.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#DefensaDelConsumidor", "#ComprasOnline", "#Arrepentimiento", "#TusDerechos"]
+    }
+  },
+  {
+    "id": "c03",
+    "estudioId": "cambel",
+    "formato": "carrusel",
+    "area": "Familia y Sucesiones",
+    "tema": "Cómo se tramita una sucesión",
+    "fecha": "2026-10-06",
+    "hora": "18:30",
+    "estado": "aprobada",
+    "version": 1,
+    "actualizada": "2026-09-30T12:40:00-03:00",
+    "contenido": {
+      "titulo": "Cómo se tramita una sucesión",
+      "bajada": "El paso a paso, explicado simple.",
+      "puntos": [
+        { "titulo": "Reunir la documentación", "texto": "Partida de defunción y las partidas que acreditan el vínculo con la persona fallecida." },
+        { "titulo": "Iniciar el trámite", "texto": "Se presenta ante el juzgado del último domicilio de la persona fallecida, con patrocinio de un abogado." },
+        { "titulo": "Declaratoria de herederos", "texto": "El juez reconoce quiénes heredan. Si hay testamento, primero se analiza su validez." },
+        { "titulo": "Inventario de los bienes", "texto": "Se identifican y valúan los bienes y las deudas que integran la herencia." },
+        { "titulo": "Partición e inscripción", "texto": "Los bienes se reparten y se inscriben a nombre de cada heredero." }
+      ],
+      "cierre": "Cada sucesión tiene sus particularidades. Consultá tu situación.",
+      "texto": "La sucesión es el trámite que permite que los bienes de una persona fallecida pasen a nombre de sus herederos.\n\nEn este carrusel te contamos las etapas principales, de la documentación a la inscripción.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#Sucesiones", "#Herencia", "#DerechoDeFamilia", "#DeclaratoriaDeHerederos", "#Abogados"]
+    }
+  },
+  {
+    "id": "c04",
+    "estudioId": "cambel",
+    "formato": "reel",
+    "area": "Laboral",
+    "tema": "Cómo leer tu recibo de sueldo",
+    "fecha": "2026-10-08",
+    "hora": "12:00",
+    "estado": "aprobada",
+    "version": 1,
+    "actualizada": "2026-10-02T09:15:00-03:00",
+    "contenido": {
+      "titulo": "3 cosas para revisar en tu recibo de sueldo",
+      "bajada": "Te lleva un minuto.",
+      "puntos": [
+        { "titulo": "Tu fecha de ingreso", "texto": "Tiene que coincidir con el día en que realmente empezaste a trabajar." },
+        { "titulo": "Tu categoría", "texto": "Debe reflejar las tareas que hacés todos los días." },
+        { "titulo": "Los descuentos", "texto": "Fijate que figuren los aportes de jubilación y obra social." }
+      ],
+      "cierre": "¿Algo no coincide? Consultá.",
+      "texto": "El recibo de sueldo dice mucho más que cuánto cobrás. Tres datos para mirar: fecha de ingreso, categoría y descuentos.\n\nSi algo no coincide con tu realidad, conviene consultar.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#DerechoLaboral", "#ReciboDeSueldo", "#Trabajo", "#TusDerechos"]
+    }
+  },
+  {
+    "id": "c05",
+    "estudioId": "cambel",
+    "formato": "post",
+    "area": "Defensa del Consumidor",
+    "tema": "Planes de ahorro: qué mirar antes de firmar",
+    "fecha": "2026-10-09",
+    "hora": "19:00",
+    "estado": "descartada",
+    "comentario": "Preferimos no publicar sobre este tema por ahora.",
+    "version": 1,
+    "actualizada": "2026-10-05T17:30:00-03:00",
+    "contenido": {
+      "titulo": "Plan de ahorro: leé antes de firmar",
+      "bajada": "Cuatro preguntas que conviene hacer.",
+      "puntos": [
+        { "titulo": "¿Cómo se actualiza la cuota?" },
+        { "titulo": "¿Qué gastos hay al retirar el vehículo?" },
+        { "titulo": "¿Qué pasa si dejo de pagar?" },
+        { "titulo": "¿Qué seguro incluye y quién lo elige?" }
+      ],
+      "cierre": "Pedí el contrato completo y leelo con tiempo.",
+      "texto": "Antes de firmar un plan de ahorro, pedí el contrato completo y leelo con tiempo. Estas cuatro preguntas te ayudan a entender qué estás firmando.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#DefensaDelConsumidor", "#PlanDeAhorro", "#Contratos"]
+    }
+  },
+  {
+    "id": "c06",
+    "estudioId": "cambel",
+    "formato": "carrusel",
+    "area": "Defensa del Consumidor",
+    "tema": "Garantía legal de un producto",
+    "fecha": "2026-10-13",
+    "hora": "18:00",
+    "estado": "aprobada",
+    "version": 1,
+    "actualizada": "2026-10-09T11:10:00-03:00",
+    "contenido": {
+      "titulo": "Garantía legal: qué cubre",
+      "bajada": "Lo que tenés que saber cuando un producto falla.",
+      "puntos": [
+        { "titulo": "Existe aunque no te la ofrezcan", "texto": "La garantía legal rige por ley, más allá de la que dé el fabricante." },
+        { "titulo": "Plazos mínimos", "texto": "Seis meses para productos nuevos y tres meses para usados." },
+        { "titulo": "Reparación sin costo", "texto": "El arreglo y el traslado del producto no deberían salirte nada." },
+        { "titulo": "Si el arreglo no funciona", "texto": "Podés pedir el cambio del producto, la devolución del dinero o una rebaja en el precio." }
+      ],
+      "cierre": "Guardá siempre la factura y el comprobante del reclamo.",
+      "texto": "Cuando comprás un producto, la ley te da una garantía mínima aunque el vendedor no la mencione.\n\nDeslizá para ver qué cubre y qué podés pedir si el producto falla.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#DefensaDelConsumidor", "#Garantía", "#TusDerechos", "#Consumidores"]
+    }
+  },
+  {
+    "id": "c07",
+    "estudioId": "cambel",
+    "formato": "post",
+    "area": "Familia y Sucesiones",
+    "tema": "Cuota alimentaria: qué incluye",
+    "fecha": "2026-10-15",
+    "hora": "10:30",
+    "estado": "cambios",
+    "comentario": "Hacelo más corto y aclará que cada caso se evalúa en particular.",
+    "version": 2,
+    "actualizada": "2026-10-10T15:45:00-03:00",
+    "contenido": {
+      "titulo": "La cuota alimentaria no es solo comida",
+      "bajada": "Qué incluye, según la ley.",
+      "puntos": [
+        { "titulo": "Alimentación, vestimenta y vivienda" },
+        { "titulo": "Educación y salud" },
+        { "titulo": "Esparcimiento" },
+        { "titulo": "El cuidado diario también cuenta como aporte" }
+      ],
+      "cierre": "El monto se evalúa en cada caso en particular.",
+      "texto": "La cuota alimentaria cubre mucho más que la comida: también vivienda, educación, salud, vestimenta y esparcimiento.\n\nEl monto se evalúa en cada caso en particular, según las necesidades de los hijos y las posibilidades de cada progenitor.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#DerechoDeFamilia", "#CuotaAlimentaria", "#Familia", "#Abogados"]
+    }
+  },
+  {
+    "id": "c08",
+    "estudioId": "cambel",
+    "formato": "historia",
+    "area": "Laboral",
+    "tema": "Accidente de trabajo: primeros pasos",
+    "fecha": "2026-10-17",
+    "hora": "09:30",
+    "estado": "pendiente",
+    "version": 1,
+    "actualizada": "2026-10-11T10:00:00-03:00",
+    "contenido": {
+      "titulo": "Accidente de trabajo: qué hacer primero",
+      "bajada": "Tres pasos para no perder tiempo.",
+      "puntos": [
+        { "titulo": "Avisá a tu empleador", "texto": "Lo antes posible y, si podés, por escrito." },
+        { "titulo": "Pedí atención médica", "texto": "La ART debe brindarte las prestaciones médicas." },
+        { "titulo": "Guardá las constancias", "texto": "Denuncia, estudios, certificados y recetas." }
+      ],
+      "cierre": "Ante una duda, consultá.",
+      "texto": "Si tuviste un accidente en el trabajo o yendo al trabajo: avisá, pedí atención médica y guardá todas las constancias.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#DerechoLaboral", "#ART", "#AccidenteDeTrabajo", "#TusDerechos"]
+    }
+  },
+  {
+    "id": "c09",
+    "estudioId": "cambel",
+    "formato": "reel",
+    "area": "Familia y Sucesiones",
+    "tema": "¿Hace falta un testamento?",
+    "fecha": "2026-10-20",
+    "hora": "19:30",
+    "estado": "pendiente",
+    "version": 1,
+    "actualizada": "2026-10-11T10:02:00-03:00",
+    "contenido": {
+      "titulo": "¿Hace falta hacer un testamento?",
+      "bajada": "Depende de lo que quieras ordenar.",
+      "puntos": [
+        { "titulo": "Sin testamento, decide la ley", "texto": "El Código establece quiénes heredan y en qué orden." },
+        { "titulo": "Con testamento, elegís una parte", "texto": "Podés disponer de una porción de tus bienes, respetando a los herederos forzosos." },
+        { "titulo": "Hay más de una forma", "texto": "Puede hacerse de puño y letra o ante un escribano." }
+      ],
+      "cierre": "Planificar evita conflictos. Consultá.",
+      "texto": "No es obligatorio hacer un testamento: si no hay, la ley define quiénes heredan. Pero un testamento te permite decidir sobre una parte de tus bienes y dejar las cosas ordenadas.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#Sucesiones", "#Testamento", "#Herencia", "#DerechoDeFamilia"]
+    }
+  },
+  {
+    "id": "c10",
+    "estudioId": "cambel",
+    "formato": "post",
+    "area": "Laboral",
+    "tema": "Indemnización por despido",
+    "fecha": "2026-10-22",
+    "hora": "10:00",
+    "estado": "pendiente",
+    "version": 1,
+    "actualizada": "2026-10-11T10:04:00-03:00",
+    "contenido": {
+      "titulo": "Te garantizamos la indemnización más alta",
+      "bajada": "Ganamos todos los casos de despido.",
+      "puntos": [
+        { "titulo": "Cobrás seguro y rápido" },
+        { "titulo": "Somos el mejor estudio laboral de la ciudad" },
+        { "titulo": "Lo que otros abogados no te cuentan" }
+      ],
+      "cierre": "Escribinos hoy mismo.",
+      "texto": "¿Te despidieron? Con nosotros cobrás seguro: ganamos todos los casos y te garantizamos la indemnización más alta. Como nos dijo un cliente: \"gracias a ellos recuperé todo\". Mientras otros estudios te hacen esperar, nosotros resolvemos.",
+      "hashtags": ["#Despido", "#Indemnización", "#DerechoLaboral"]
+    }
+  },
+  {
+    "id": "c11",
+    "estudioId": "cambel",
+    "formato": "carrusel",
+    "area": "Familia y Sucesiones",
+    "tema": "Divorcio: cómo es el trámite",
+    "fecha": "2026-10-27",
+    "hora": "18:30",
+    "estado": "pendiente",
+    "version": 1,
+    "actualizada": "2026-10-11T10:06:00-03:00",
+    "contenido": {
+      "titulo": "Divorcio: cómo es el trámite",
+      "bajada": "Cuatro claves para entenderlo.",
+      "puntos": [
+        { "titulo": "No hace falta explicar motivos", "texto": "La ley no exige invocar ni probar una causa." },
+        { "titulo": "Puede pedirlo uno solo o los dos", "texto": "No se necesita el acuerdo de la otra persona para iniciarlo." },
+        { "titulo": "Se presenta una propuesta", "texto": "Sobre vivienda, bienes y, si hay hijos, cuidado y alimentos." },
+        { "titulo": "Lo resuelve un juez", "texto": "El trámite es judicial y requiere patrocinio de un abogado." }
+      ],
+      "cierre": "Cada familia es distinta. Consultá tu situación.",
+      "texto": "El divorcio es un trámite judicial que no requiere explicar motivos y puede iniciarlo uno solo de los cónyuges.\n\nDeslizá para ver las claves del proceso.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#Divorcio", "#DerechoDeFamilia", "#Familia", "#Abogados"]
+    }
+  },
+  {
+    "id": "c12",
+    "estudioId": "cambel",
+    "formato": "historia",
+    "area": "Defensa del Consumidor",
+    "tema": "Compra con defecto: cómo reclamar",
+    "fecha": "2026-10-29",
+    "hora": "11:30",
+    "estado": "pendiente",
+    "version": 1,
+    "actualizada": "2026-10-11T10:08:00-03:00",
+    "contenido": {
+      "titulo": "¿Te llegó un producto con fallas?",
+      "bajada": "Así se reclama.",
+      "puntos": [
+        { "titulo": "Reclamá por escrito", "texto": "Al vendedor, y pedí el número de reclamo." },
+        { "titulo": "Guardá factura y fotos", "texto": "Son la prueba de la compra y del defecto." },
+        { "titulo": "Si no responden", "texto": "Podés iniciar un reclamo gratuito en Defensa del Consumidor." }
+      ],
+      "cierre": "Reclamar es tu derecho.",
+      "texto": "Si un producto llega con fallas: reclamá por escrito, guardá la factura y las fotos, y si no hay respuesta podés acudir a Defensa del Consumidor.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#DefensaDelConsumidor", "#Reclamos", "#TusDerechos"]
+    }
+  },
+  {
+    "id": "q01",
+    "estudioId": "quebracho",
+    "formato": "post",
+    "area": "Sucesiones",
+    "tema": "Declaratoria de herederos",
+    "fecha": "2026-10-02",
+    "hora": "09:00",
+    "estado": "aprobada",
+    "version": 1,
+    "actualizada": "2026-09-28T11:00:00-03:00",
+    "contenido": {
+      "titulo": "Declaratoria de herederos",
+      "bajada": "Qué es y para qué sirve.",
+      "puntos": [
+        { "titulo": "Es una resolución judicial", "texto": "Reconoce quiénes son los herederos cuando no existe testamento." },
+        { "titulo": "Se obtiene en la sucesión", "texto": "Luego de acreditar el fallecimiento y el vínculo." },
+        { "titulo": "Permite disponer de los bienes", "texto": "Es el paso previo para inscribirlos y repartirlos." }
+      ],
+      "cierre": "Cada sucesión requiere un análisis particular.",
+      "texto": "La declaratoria de herederos es la resolución por la cual el juez reconoce quiénes heredan a una persona fallecida cuando no dejó testamento.\n\nEs un paso necesario para poder inscribir y disponer de los bienes.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#Sucesiones", "#DeclaratoriaDeHerederos", "#DerechoCivil", "#Herencia"]
+    }
+  },
+  {
+    "id": "q02",
+    "estudioId": "quebracho",
+    "formato": "carrusel",
+    "area": "Contratos e Inmuebles",
+    "tema": "Antes de firmar un contrato de alquiler",
+    "fecha": "2026-10-05",
+    "hora": "18:00",
+    "estado": "aprobada",
+    "version": 1,
+    "actualizada": "2026-09-30T16:00:00-03:00",
+    "contenido": {
+      "titulo": "Antes de firmar un contrato de alquiler",
+      "bajada": "Cuatro aspectos que conviene revisar.",
+      "puntos": [
+        { "titulo": "Plazo, moneda y actualización", "texto": "Verifique cómo y cada cuánto se ajusta el precio pactado." },
+        { "titulo": "Gastos a cargo de cada parte", "texto": "Expensas, impuestos y servicios deben estar claramente asignados." },
+        { "titulo": "Estado del inmueble", "texto": "Un inventario con fotografías evita discusiones al finalizar el contrato." },
+        { "titulo": "Garantía y depósito", "texto": "Revise qué se exige y en qué condiciones se devuelve." }
+      ],
+      "cierre": "Leer el contrato completo antes de firmar es la mejor prevención.",
+      "texto": "Un contrato de alquiler regula varios años de relación entre las partes. Antes de firmar, conviene revisar con atención estos cuatro aspectos.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#Alquileres", "#Contratos", "#DerechoCivil", "#Inmuebles"]
+    }
+  },
+  {
+    "id": "q03",
+    "estudioId": "quebracho",
+    "formato": "historia",
+    "area": "Sucesiones",
+    "tema": "Documentación para iniciar una sucesión",
+    "fecha": "2026-10-07",
+    "hora": "10:00",
+    "estado": "aprobada",
+    "version": 1,
+    "actualizada": "2026-10-01T10:30:00-03:00",
+    "contenido": {
+      "titulo": "Documentación para iniciar una sucesión",
+      "bajada": "Lo que suele solicitarse.",
+      "puntos": [
+        { "titulo": "Partida de defunción" },
+        { "titulo": "Partidas que acreditan el vínculo", "texto": "Nacimiento o matrimonio, según el caso." },
+        { "titulo": "Títulos de los bienes", "texto": "Escrituras, títulos de automotores y similares." }
+      ],
+      "cierre": "La documentación puede variar según cada situación.",
+      "texto": "Para iniciar una sucesión suele requerirse la partida de defunción, las partidas que acreditan el vínculo y los títulos de los bienes.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#Sucesiones", "#Herencia", "#DerechoCivil"]
+    }
+  },
+  {
+    "id": "q04",
+    "estudioId": "quebracho",
+    "formato": "reel",
+    "area": "Contratos e Inmuebles",
+    "tema": "Boleto de compraventa y escritura",
+    "fecha": "2026-10-14",
+    "hora": "19:00",
+    "estado": "pendiente",
+    "version": 1,
+    "actualizada": "2026-10-10T09:00:00-03:00",
+    "contenido": {
+      "titulo": "Boleto y escritura no son lo mismo",
+      "bajada": "Una diferencia que conviene conocer.",
+      "puntos": [
+        { "titulo": "El boleto es un compromiso", "texto": "Las partes se obligan a concretar la venta en las condiciones pactadas." },
+        { "titulo": "La escritura transmite la propiedad", "texto": "Se otorga ante escribano, junto con la entrega del inmueble." },
+        { "titulo": "La inscripción la hace oponible", "texto": "El Registro de la Propiedad publicita quién es el titular." }
+      ],
+      "cierre": "Antes de firmar, solicite asesoramiento.",
+      "texto": "El boleto de compraventa y la escritura cumplen funciones distintas. El primero compromete a las partes; la segunda, junto con la entrega del inmueble, transmite la propiedad.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#Inmuebles", "#Compraventa", "#Escritura", "#DerechoCivil"]
+    }
+  },
+  {
+    "id": "q05",
+    "estudioId": "quebracho",
+    "formato": "post",
+    "area": "Daños",
+    "tema": "Accidente de tránsito: qué documentación conservar",
+    "fecha": "2026-10-16",
+    "hora": "09:30",
+    "estado": "cambios",
+    "comentario": "Agregar la denuncia ante la aseguradora.",
+    "version": 2,
+    "actualizada": "2026-10-10T14:20:00-03:00",
+    "contenido": {
+      "titulo": "Accidente de tránsito",
+      "bajada": "Documentación que conviene conservar.",
+      "puntos": [
+        { "titulo": "Datos del otro vehículo y de su seguro" },
+        { "titulo": "Fotografías del lugar y de los daños" },
+        { "titulo": "Denuncia ante su aseguradora" },
+        { "titulo": "Constancias médicas y de gastos" }
+      ],
+      "cierre": "Reunir la documentación a tiempo facilita cualquier reclamo.",
+      "texto": "Tras un accidente de tránsito, reunir la documentación desde el primer momento facilita cualquier gestión posterior: datos del otro vehículo, fotografías, la denuncia ante su aseguradora y las constancias médicas.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#AccidenteDeTránsito", "#Daños", "#DerechoCivil", "#Seguros"]
+    }
+  },
+  {
+    "id": "q06",
+    "estudioId": "quebracho",
+    "formato": "carrusel",
+    "area": "Sucesiones",
+    "tema": "Planificación sucesoria",
+    "fecha": "2026-10-21",
+    "hora": "18:00",
+    "estado": "pendiente",
+    "version": 1,
+    "actualizada": "2026-10-10T09:05:00-03:00",
+    "contenido": {
+      "titulo": "Planificación sucesoria",
+      "bajada": "El caso de una clienta que recuperó su casa.",
+      "puntos": [
+        { "titulo": "Un testimonio real", "texto": "Nuestra clienta nos dijo: \"sin el estudio habría perdido todo\"." },
+        { "titulo": "Resultado asegurado", "texto": "Con nuestra planificación, su herencia queda 100% garantizada." },
+        { "titulo": "Testamento y donaciones", "texto": "Son herramientas para ordenar el patrimonio en vida." }
+      ],
+      "cierre": "Solicite una entrevista.",
+      "texto": "Le contamos el caso de una clienta que estuvo a punto de perder su casa. Con nuestra planificación, su herencia queda 100% garantizada.",
+      "hashtags": ["#Sucesiones", "#PlanificaciónSucesoria", "#Herencia"]
+    }
+  },
+  {
+    "id": "q07",
+    "estudioId": "quebracho",
+    "formato": "historia",
+    "area": "Contratos e Inmuebles",
+    "tema": "Qué es una carta documento",
+    "fecha": "2026-10-23",
+    "hora": "10:00",
+    "estado": "descartada",
+    "comentario": "Ya publicamos sobre este tema el mes pasado.",
+    "version": 1,
+    "actualizada": "2026-10-09T12:00:00-03:00",
+    "contenido": {
+      "titulo": "¿Qué es una carta documento?",
+      "bajada": "Una comunicación con valor de prueba.",
+      "puntos": [
+        { "titulo": "Deja constancia del contenido" },
+        { "titulo": "Deja constancia de la fecha de envío y de recepción" },
+        { "titulo": "Conviene responderla con asesoramiento" }
+      ],
+      "cierre": "Si recibe una, no la deje sin leer.",
+      "texto": "La carta documento es un medio de comunicación que deja constancia de lo que se dijo, cuándo se envió y cuándo se recibió.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#CartaDocumento", "#DerechoCivil"]
+    }
+  },
+  {
+    "id": "q08",
+    "estudioId": "quebracho",
+    "formato": "post",
+    "area": "Sucesiones",
+    "tema": "Herencia y deudas",
+    "fecha": "2026-10-28",
+    "hora": "09:00",
+    "estado": "pendiente",
+    "version": 1,
+    "actualizada": "2026-10-10T09:10:00-03:00",
+    "contenido": {
+      "titulo": "¿Se heredan las deudas?",
+      "bajada": "Lo que establece la ley, en términos generales.",
+      "puntos": [
+        { "titulo": "La herencia incluye bienes y deudas" },
+        { "titulo": "El heredero responde con lo que recibe", "texto": "En principio, hasta el valor de los bienes heredados." },
+        { "titulo": "También es posible renunciar", "texto": "La renuncia debe hacerse de manera formal." }
+      ],
+      "cierre": "Antes de aceptar o renunciar, solicite asesoramiento.",
+      "texto": "Una herencia se compone de bienes y también de deudas. Como regla general, el heredero responde por esas deudas con los bienes que recibe y hasta su valor.\n\nContenido orientativo. No reemplaza el asesoramiento legal.",
+      "hashtags": ["#Sucesiones", "#Herencia", "#Deudas", "#DerechoCivil"]
+    }
+  }
+]

@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --font-geist-sans: "Geist Variable";
+  --font-montserrat: "Montserrat Variable";
+  --font-lora: "Lora Variable";
+  --fondo: #f6f5f1;
+  --panel: #ffffff;
+  --realce: #efede7;
+  --tinta: #1a1c20;
+  --suave: #6a6e75;
+  --linea: #e5e2da;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --fondo: #101214;
+  --panel: #181b1e;
+  --realce: #22262a;
+  --tinta: #eceae5;
+  --suave: #9a9ea6;
+  --linea: #2a2e33;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-panel: var(--panel);
+  --color-realce: var(--realce);
+  --color-tinta: var(--tinta);
+  --color-suave: var(--suave);
+  --color-linea: var(--linea);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes entrar-lateral {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.sin-barra {
+  scrollbar-width: none;
+}
+
+.sin-barra::-webkit-scrollbar {
+  display: none;
+}

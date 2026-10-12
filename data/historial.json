@@ -1,0 +1,14 @@
+[
+  { "id": "h01", "estudioId": "cambel", "piezaId": "c01", "tema": "Qué hacer si te despiden", "formato": "post", "accion": "aprobada", "fecha": "2026-09-28T16:20:00-03:00" },
+  { "id": "h02", "estudioId": "cambel", "piezaId": "c02", "tema": "Arrepentimiento en compras online", "formato": "historia", "accion": "aprobada", "fecha": "2026-09-29T10:05:00-03:00" },
+  { "id": "h03", "estudioId": "cambel", "piezaId": "c03", "tema": "Cómo se tramita una sucesión", "formato": "carrusel", "accion": "aprobada", "fecha": "2026-09-30T12:40:00-03:00" },
+  { "id": "h04", "estudioId": "cambel", "piezaId": "c04", "tema": "Cómo leer tu recibo de sueldo", "formato": "reel", "accion": "aprobada", "fecha": "2026-10-02T09:15:00-03:00" },
+  { "id": "h05", "estudioId": "cambel", "piezaId": "c05", "tema": "Planes de ahorro: qué mirar antes de firmar", "formato": "post", "accion": "descartada", "detalle": "Preferimos no publicar sobre este tema por ahora.", "fecha": "2026-10-05T17:30:00-03:00" },
+  { "id": "h06", "estudioId": "cambel", "piezaId": "c06", "tema": "Garantía legal de un producto", "formato": "carrusel", "accion": "aprobada", "fecha": "2026-10-09T11:10:00-03:00" },
+  { "id": "h07", "estudioId": "cambel", "piezaId": "c07", "tema": "Cuota alimentaria: qué incluye", "formato": "post", "accion": "cambios", "detalle": "Hacelo más corto y aclará que cada caso se evalúa en particular.", "fecha": "2026-10-10T15:45:00-03:00" },
+  { "id": "h08", "estudioId": "quebracho", "piezaId": "q01", "tema": "Declaratoria de herederos", "formato": "post", "accion": "aprobada", "fecha": "2026-09-28T11:00:00-03:00" },
+  { "id": "h09", "estudioId": "quebracho", "piezaId": "q02", "tema": "Antes de firmar un contrato de alquiler", "formato": "carrusel", "accion": "aprobada", "fecha": "2026-09-30T16:00:00-03:00" },
+  { "id": "h10", "estudioId": "quebracho", "piezaId": "q03", "tema": "Documentación para iniciar una sucesión", "formato": "historia", "accion": "aprobada", "fecha": "2026-10-01T10:30:00-03:00" },
+  { "id": "h11", "estudioId": "quebracho", "piezaId": "q07", "tema": "Qué es una carta documento", "formato": "historia", "accion": "descartada", "detalle": "Ya publicamos sobre este tema el mes pasado.", "fecha": "2026-10-09T12:00:00-03:00" },
+  { "id": "h12", "estudioId": "quebracho", "piezaId": "q05", "tema": "Accidente de tránsito: qué documentación conservar", "formato": "post", "accion": "cambios", "detalle": "Agregar la denuncia ante la aseguradora.", "fecha": "2026-10-10T14:20:00-03:00" }
+]
