@@ -25,17 +25,18 @@ export function ProveedorDatos({ children }: { children: React.ReactNode }) {
   const [piezas, setPiezas] = useState<Pieza[]>([]);
   const [historial, setHistorial] = useState<Evento[]>([]);
 
-  const cargar = useCallback(async () => {
-    const [e, p, h] = await Promise.all([
-      repositorio.listarEstudios(),
-      repositorio.listarPiezas(),
-      repositorio.listarHistorial(),
-    ]);
-    setEstudios(e);
-    setPiezas(p);
-    setHistorial(h);
-    setListo(true);
-  }, []);
+  const cargar = useCallback(
+    () =>
+      Promise.all([repositorio.listarEstudios(), repositorio.listarPiezas(), repositorio.listarHistorial()]).then(
+        ([e, p, h]) => {
+          setEstudios(e);
+          setPiezas(p);
+          setHistorial(h);
+          setListo(true);
+        },
+      ),
+    [],
+  );
 
   useEffect(() => {
     cargar();

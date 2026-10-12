@@ -88,29 +88,24 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
 }
 
 function BotonTema() {
-  const [oscuro, setOscuro] = useState(false);
-
-  useEffect(() => {
-    setOscuro(document.documentElement.dataset.theme === "dark");
-  }, []);
-
   function alternar() {
-    const tema = oscuro ? "light" : "dark";
-    document.documentElement.dataset.theme = tema;
+    const raiz = document.documentElement;
+    const tema = raiz.dataset.theme === "dark" ? "light" : "dark";
+    raiz.dataset.theme = tema;
     try {
       localStorage.setItem("foja:tema", tema);
     } catch {}
-    setOscuro(!oscuro);
   }
 
   return (
     <button
       type="button"
       onClick={alternar}
-      aria-label={oscuro ? "Usar modo claro" : "Usar modo oscuro"}
+      aria-label="Cambiar entre modo claro y oscuro"
       className="grid size-10 place-items-center rounded-xl text-suave transition hover:bg-realce hover:text-tinta"
     >
-      <Icono nombre={oscuro ? "sol" : "luna"} />
+      <Icono nombre="luna" className="size-5 dark:hidden" />
+      <Icono nombre="sol" className="hidden size-5 dark:block" />
     </button>
   );
 }
