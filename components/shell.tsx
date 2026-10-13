@@ -88,6 +88,17 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
             </button>
           ))}
           <div className="mt-1 border-t border-linea pt-1">
+            {WHATSAPP && (
+              <a
+                href={enlaceAyuda(estudio.nombre)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center gap-3 rounded-lg p-2 text-sm text-suave hover:bg-realce hover:text-tinta"
+              >
+                <Icono nombre="comentario" className="size-4" />
+                Ayuda
+              </a>
+            )}
             <Link
               href="/"
               className="flex w-full items-center gap-3 rounded-lg p-2 text-sm text-suave hover:bg-realce hover:text-tinta"
@@ -140,6 +151,12 @@ function BotonTema() {
 }
 
 // Lo que ve el cliente cuando el dueño de Posty suspendió su cuenta.
+// Enlace de soporte por WhatsApp, con la cuenta en el mensaje.
+function enlaceAyuda(nombre: string) {
+  const mensaje = `Hola, necesito ayuda con mi cuenta ${nombre} en Posty.`;
+  return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
+}
+
 function CuentaSuspendida({ nombre }: { nombre: string }) {
   const mensaje = `Hola, la cuenta ${nombre} figura suspendida en Posty. ¿Me pueden ayudar a reactivarla?`;
   return (
@@ -261,6 +278,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Icono nombre="izquierda" />
               Volver a Administración
             </Link>
+          )}
+          {WHATSAPP && (
+            <a
+              href={enlaceAyuda(estudio.nombre)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-suave transition hover:bg-realce hover:text-tinta"
+            >
+              <Icono nombre="comentario" />
+              Ayuda
+            </a>
           )}
           <Link
             href="/"

@@ -15,6 +15,10 @@ interface Datos {
   guardarEstudio(estudio: Estudio): void;
   // Guarda la pieza y, si se indica una acción, la anota en el historial.
   guardarPieza(pieza: Pieza, accion?: Accion, detalle?: string): void;
+  // Anota un movimiento en el historial sin modificar la pieza (por ejemplo, una descarga).
+  anotar(pieza: Pieza, accion: Accion, detalle?: string): void;
+  // Borra la cuenta con sus piezas y su historial.
+  eliminarEstudio(id: string): Promise<void>;
   restaurar(): Promise<void>;
 }
 
@@ -43,6 +47,22 @@ export function ProveedorDatos({ children }: { children: React.ReactNode }) {
     cargar();
   }, [cargar]);
 
+  // Anota un movimiento en el historial de la cuenta.
+  const anotarEvento = useCallback((pieza: Pieza, accion: Accion, detalle?: string) => {
+    const evento: Evento = {
+      id: nuevoId("h"),
+      estudioId: pieza.estudioId,
+      piezaId: pieza.id,
+      tema: pieza.tema,
+      formato: pieza.formato,
+      accion,
+      detalle,
+      fecha: new Date().toISOString(),
+    };
+    setHistorial((lista) => [...lista, evento]);
+    repositorio.registrarEvento(evento);
+  }, []);
+
   const valor = useMemo<Datos>(
     () => ({
       listo,
@@ -61,27 +81,23 @@ export function ProveedorDatos({ children }: { children: React.ReactNode }) {
             : [...lista, actualizada],
         );
         repositorio.guardarPieza(actualizada);
-        if (accion) {
-          const evento: Evento = {
-            id: nuevoId("h"),
-            estudioId: pieza.estudioId,
-            piezaId: pieza.id,
-            tema: pieza.tema,
-            formato: pieza.formato,
-            accion,
-            detalle,
-            fecha: actualizada.actualizada,
-          };
-          setHistorial((lista) => [...lista, evento]);
-          repositorio.registrarEvento(evento);
-        }
+        if (accion) anotarEvento(actualizada, accion, detalle);
+      },
+      anotar(pieza, accion, detalle) {
+        anotarEvento(pieza, accion, detalle);
+      },
+      async eliminarEstudio(id) {
+        await repositorio.eliminarEstudio(id);
+        setEstudios((lista) => lista.filter((e) => e.id !== id));
+        setPiezas((lista) => lista.filter((p) => p.estudioId !== id));
+        setHistorial((lista) => lista.filter((h) => h.estudioId !== id));
       },
       async restaurar() {
         await repositorio.restaurar();
         await cargar();
       },
     }),
-    [listo, estudios, piezas, historial, cargar],
+    [listo, estudios, piezas, historial, cargar, anotarEvento],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

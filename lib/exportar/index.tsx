@@ -7,6 +7,7 @@ import { LaminaCarrusel } from "@/components/piezas/carrusel";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { EscenaVertical, VERTICAL } from "@/components/piezas/vertical";
 import { fechaLarga } from "@/lib/fechas";
+import { descargar } from "@/lib/descarga";
 import { DURACION, escenasDe, guionDe, laminasDe } from "@/lib/piezas";
 import { normalizar } from "@/lib/texto";
 import { FORMATOS, type Estudio, type Pieza } from "@/lib/tipos";
@@ -57,7 +58,12 @@ export async function imagenesDe(estudio: Estudio, pieza: Pieza, indices?: numbe
       </>,
     );
     await document.fonts.ready;
-    await new Promise((listo) => requestAnimationFrame(() => setTimeout(listo, 60)));
+    // Se espera a que React termine de dibujar. En una pestaña en segundo plano el navegador
+    // no llama a requestAnimationFrame, así que un temporizador evita que la descarga quede colgada.
+    await new Promise<void>((listo) => {
+      requestAnimationFrame(() => setTimeout(listo, 60));
+      setTimeout(listo, 400);
+    });
 
     const nodos = [...taller.querySelectorAll<HTMLElement>("[data-lamina]")];
     if (!fuentes.has(estudio.tipografia)) fuentes.set(estudio.tipografia, getFontEmbedCSS(nodos[0]));
@@ -93,16 +99,7 @@ export function textoDe(estudio: Estudio, pieza: Pieza) {
   return partes.join("\n");
 }
 
-export function descargar(blob: Blob, nombre: string) {
-  const url = URL.createObjectURL(blob);
-  const enlace = document.createElement("a");
-  enlace.href = url;
-  enlace.download = nombre;
-  document.body.appendChild(enlace);
-  enlace.click();
-  enlace.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
+export { descargar };
 
 // Paquete de una pieza: todas sus imágenes más un archivo con texto, hashtags y guion.
 export async function paqueteDe(estudio: Estudio, pieza: Pieza, carpeta?: JSZip) {

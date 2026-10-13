@@ -102,6 +102,7 @@ export type Accion =
   | "cambios"
   | "descartada"
   | "publicada"
+  | "descargada"
   | "reprogramada";
 
 export interface Evento {

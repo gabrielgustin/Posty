@@ -12,6 +12,7 @@ import { historiaNueva, huecosDelMes, temasEnOrden, usoDelPlan } from "@/lib/pla
 import { nuevoId } from "@/lib/texto";
 import { esPublicacion, ESTADOS, FORMATOS, PLANES, porRevisar, type Formato, type Pieza } from "@/lib/tipos";
 import { PanelPieza } from "./panel-pieza";
+import { PrimerosPasos } from "./primeros-pasos";
 
 function mesInicial(piezas: Pieza[]) {
   const hoy = hoyISO().slice(0, 7);
@@ -68,7 +69,7 @@ export function Calendario() {
 }
 
 function Mes() {
-  const { estudio, piezas, guardarPieza } = useEstudio();
+  const { estudio, piezas, historial, guardarPieza } = useEstudio();
   const [{ anio, mes }, setMes] = useState(() => mesInicial(piezas));
   const [formato, setFormato] = useState<Formato | null>(null);
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -187,6 +188,14 @@ function Mes() {
           </button>
         </div>
       </Encabezado>
+
+      <PrimerosPasos
+        estudio={estudio}
+        piezas={piezas}
+        historial={historial}
+        armando={!!progreso}
+        onArmarMes={completarMes}
+      />
 
       <Tarjeta className="mb-4 p-4 md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">

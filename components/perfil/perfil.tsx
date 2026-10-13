@@ -1,11 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEstudio, useRestaurarDemo } from "@/components/proveedor-datos";
 import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
+import { eliminarAcceso } from "@/lib/accesos";
+import { descargar } from "@/lib/descarga";
 import { TIPOGRAFIAS } from "@/lib/marca";
+import { pendientes } from "@/lib/perfil";
 import { MAX_EJEMPLO, MAX_NOTA, MAX_REFERENCIAS, usuarioDeInstagram } from "@/lib/referencias";
 import { PLANES, RUBROS, type Emojis, type Estudio, type Plan, type Referencia, type Trato, type Voz } from "@/lib/tipos";
 
@@ -18,6 +23,7 @@ const SECCIONES = [
   ["contenido", "Contenido"],
   ["contacto", "Contacto"],
   ["plan", "Plan"],
+  ["datos", "Mis datos"],
 ] as const;
 
 const COLORES = [
@@ -70,29 +76,102 @@ function muestra(voz: Voz) {
   return texto;
 }
 
-// Qué le falta al perfil para que el contenido salga mejor.
-function pendientes(e: Estudio) {
-  const reglas: [boolean, string, string][] = [
-    [!!e.descripcion.trim(), "Contar qué hace el negocio", "negocio"],
-    [e.areas.length > 0, "Cargar áreas o servicios", "negocio"],
-    [e.diferenciales.length > 0, "Sumar diferenciales", "negocio"],
-    [e.logo.tipo === "imagen", "Subir el logo", "negocio"],
-    [e.voz.palabrasSi.length > 0, "Palabras propias de la marca", "voz"],
-    [e.voz.palabrasNo.length > 0, "Palabras a evitar", "voz"],
-    [!!e.voz.llamado.trim(), "Definir el llamado a la acción", "voz"],
-    [!!e.voz.ejemplos.trim(), "Pegar textos de referencia", "voz"],
-    [!!e.publico.descripcion.trim(), "Describir al público", "publico"],
-    [!!e.publico.zona.trim(), "Indicar la zona", "publico"],
-    [e.objetivos.length > 0, "Elegir objetivos", "publico"],
-    [e.pilares.length > 0, "Definir pilares de contenido", "contenido"],
-    [e.temasPermitidos.length >= 5, "Cargar al menos 5 temas", "contenido"],
-    [(e.referencias ?? []).length > 0, "Sumar cuentas de referencia", "referencias"],
-    [e.temasProhibidos.length > 0, "Indicar temas prohibidos", "contenido"],
-    [!!(e.contacto.whatsapp || e.contacto.email), "Sumar un WhatsApp o un mail", "contacto"],
-    [!!e.contacto.web.trim(), "Sumar la web", "contacto"],
-  ];
-  const faltan = reglas.filter(([listo]) => !listo).map(([, texto, seccion]) => ({ texto, seccion }));
-  return { porcentaje: Math.round(((reglas.length - faltan.length) / reglas.length) * 100), faltan };
+// Descargar y eliminar los datos de la cuenta. Hoy viven en este navegador.
+function MisDatos({ estudio }: { estudio: Estudio }) {
+  const { piezas, historial, eliminarEstudio } = useEstudio();
+  const router = useRouter();
+  const [abierto, setAbierto] = useState(false);
+  const [escrito, setEscrito] = useState("");
+  const [borrando, setBorrando] = useState(false);
+  const coincide = escrito.trim().toLowerCase() === estudio.nombre.trim().toLowerCase();
+
+  function exportar() {
+    const datos = {
+      exportadoEl: new Date().toISOString(),
+      cuenta: estudio,
+      publicaciones: piezas,
+      historial,
+    };
+    descargar(new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" }), `posty-${estudio.slug}-datos.json`);
+  }
+
+  async function eliminar() {
+    setBorrando(true);
+    eliminarAcceso(estudio.slug);
+    await eliminarEstudio(estudio.id);
+    router.replace("/");
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <p className="text-sm font-medium">Descargá una copia de tus datos</p>
+        <p className="mt-1 text-sm text-suave">
+          Un archivo con tu perfil, tus publicaciones y tu historial, para que te lo lleves.
+        </p>
+        <Boton className="mt-3" onClick={exportar}>
+          <Icono nombre="entrega" className="size-4" />
+          Descargar mis datos
+        </Boton>
+      </div>
+
+      <div className="border-t border-linea pt-6">
+        <p className="text-sm font-medium">Eliminar mi cuenta</p>
+        <p className="mt-1 text-sm text-suave">
+          Se borran tu perfil, tus publicaciones y tu historial. No se puede deshacer.
+        </p>
+        {!abierto ? (
+          <Boton variante="sutil" className="mt-3 text-red-700 dark:text-red-300" onClick={() => setAbierto(true)}>
+            Quiero eliminar mi cuenta
+          </Boton>
+        ) : (
+          <div className="mt-3 rounded-xl border border-red-600/30 bg-red-50 p-4 dark:bg-red-400/10">
+            <p className="text-sm">
+              Antes de eliminar, te recomendamos descargar tus datos. Para confirmar, escribí el nombre de tu marca:{" "}
+              <strong className="font-semibold">{estudio.nombre}</strong>
+            </p>
+            <input
+              value={escrito}
+              onChange={(e) => setEscrito(e.target.value)}
+              aria-label="Nombre de la marca para confirmar"
+              className={`${CAMPO} mt-3`}
+              autoComplete="off"
+            />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Boton
+                onClick={() => {
+                  setAbierto(false);
+                  setEscrito("");
+                }}
+                disabled={borrando}
+              >
+                Cancelar
+              </Boton>
+              <Boton
+                disabled={!coincide || borrando}
+                onClick={eliminar}
+                className="bg-red-700 text-white hover:bg-red-800 disabled:hover:bg-red-700"
+              >
+                {borrando ? "Eliminando…" : "Eliminar definitivamente"}
+              </Boton>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <p className="text-xs text-suave">
+        Más información en los{" "}
+        <Link href="/terminos" className="underline underline-offset-4 hover:text-tinta">
+          términos y condiciones
+        </Link>{" "}
+        y en la{" "}
+        <Link href="/privacidad" className="underline underline-offset-4 hover:text-tinta">
+          política de privacidad
+        </Link>
+        .
+      </p>
+    </div>
+  );
 }
 
 function Seccion({ id, titulo, ayuda, children }: { id?: string; titulo: string; ayuda?: string; children: React.ReactNode }) {
@@ -425,7 +504,7 @@ export function Perfil() {
   const cambiar = (cambios: Partial<Estudio>) => guardarEstudio({ ...estudio, ...cambios });
   const voz = (cambios: Partial<Voz>) => cambiar({ voz: { ...estudio.voz, ...cambios } });
   const contacto = (cambios: Partial<Estudio["contacto"]>) => cambiar({ contacto: { ...estudio.contacto, ...cambios } });
-  const simboloOriginal = estudio.id === "quebracho" ? "monograma" : "asterisco";
+  const simboloOriginal = "asterisco";
   const avance = pendientes(estudio);
   const rubros = RUBROS.includes(estudio.rubro) ? RUBROS : [estudio.rubro, ...RUBROS];
 
@@ -868,6 +947,10 @@ export function Perfil() {
                 );
               })}
             </div>
+          </Seccion>
+
+          <Seccion id="datos" titulo="Mis datos" ayuda="Tu información es tuya: te la podés llevar o borrar cuando quieras.">
+            <MisDatos estudio={estudio} />
           </Seccion>
 
           <Seccion titulo="Datos de la demo" ayuda="Vuelve todo al estado inicial. Se borran las cuentas que hayas creado en este navegador y los cambios hechos.">

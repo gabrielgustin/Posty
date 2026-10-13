@@ -50,7 +50,7 @@ function BotonCopiar({ texto, children }: { texto: string; children: React.React
 }
 
 function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
-  const { guardarPieza } = useEstudio();
+  const { guardarPieza, anotar } = useEstudio();
   const [tarea, setTarea] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [abierto, setAbierto] = useState(false);
@@ -64,6 +64,7 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
     setError(null);
     try {
       await accion();
+      anotar(pieza, "descargada");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Uy, algo falló al preparar la descarga. Probá de nuevo.");
     } finally {
@@ -205,7 +206,7 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
 }
 
 export function Entrega() {
-  const { listo, estudio, piezas } = useEstudio();
+  const { listo, estudio, piezas, anotar } = useEstudio();
   const [verPublicadas, setVerPublicadas] = useState(false);
   const [progreso, setProgreso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -227,6 +228,7 @@ export function Entrega() {
       await descargarTodo(estudio!, porPublicar, (hechas) =>
         setProgreso(hechas < porPublicar.length ? `Preparando ${hechas + 1} de ${porPublicar.length}…` : "Armando el ZIP…"),
       );
+      porPublicar.forEach((p) => anotar(p, "descargada", "Descarga completa"));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Uy, algo falló al armar el ZIP. Probá de nuevo.");
     } finally {

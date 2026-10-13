@@ -14,6 +14,7 @@ const ACCIONES: Record<Accion, { verbo: string; icono: string; color: string }> 
   publicada: { verbo: "Se publicó", icono: "enviar", color: "bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200" },
   planificada: { verbo: "Se planificó", icono: "calendario", color: "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200" },
   editada: { verbo: "Se editó", icono: "editar", color: "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200" },
+  descargada: { verbo: "Se descargó", icono: "entrega", color: "bg-realce text-suave" },
   reprogramada: { verbo: "Se reprogramó", icono: "calendario", color: "bg-realce text-suave" },
 };
 
@@ -23,7 +24,7 @@ const FILTROS: { clave: string; nombre: string; acciones: Accion[] | null }[] = 
   { clave: "publicadas", nombre: "Publicadas", acciones: ["publicada"] },
   { clave: "descartadas", nombre: "Descartadas", acciones: ["descartada"] },
   { clave: "cambios", nombre: "Cambios", acciones: ["cambios", "editada"] },
-  { clave: "otros", nombre: "Otros movimientos", acciones: ["generada", "planificada", "reprogramada"] },
+  { clave: "otros", nombre: "Otros movimientos", acciones: ["generada", "planificada", "descargada", "reprogramada"] },
 ];
 
 const diaDe = (iso: string) => new Date(iso).toLocaleDateString("sv");

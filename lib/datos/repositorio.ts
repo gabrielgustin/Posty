@@ -10,5 +10,7 @@ export interface Repositorio {
   guardarPieza(pieza: Pieza): Promise<void>;
   listarHistorial(): Promise<Evento[]>;
   registrarEvento(evento: Evento): Promise<void>;
+  // Borra la cuenta y todo lo que depende de ella: sus piezas y su historial.
+  eliminarEstudio(id: string): Promise<void>;
   restaurar(): Promise<void>;
 }

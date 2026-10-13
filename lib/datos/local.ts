@@ -93,6 +93,11 @@ export const repositorioLocal: Repositorio = {
   async registrarEvento(evento) {
     escribir("historial", [...historial(), evento]);
   },
+  async eliminarEstudio(id) {
+    escribir("estudios", estudios().filter((e) => e.id !== id));
+    escribir("piezas", piezas().filter((p) => p.estudioId !== id));
+    escribir("historial", historial().filter((h) => h.estudioId !== id));
+  },
   async restaurar() {
     for (const clave of ["estudios", "piezas", "historial"]) {
       try {

@@ -2,7 +2,7 @@
 
 Demo de una aplicación por suscripción que hace el trabajo de un community manager: planifica el mes según el plan contratado, arma cada pieza (posts, carruseles, historias y reels) con la marca del cliente y se la entrega lista para publicar. Una persona de la marca revisa y aprueba cada pieza antes de que salga.
 
-Sirve para cualquier rubro. La demo trae dos cuentas cargadas, las dos estudios jurídicos: **Cambel** (con su marca pública, plan Imparable) y **Estudio Quebracho** (ficticio, plan Constante). Todo el contenido de ejemplo es inventado y nada se publica en redes.
+Sirve para cualquier rubro. La demo trae una cuenta cargada, un estudio jurídico: **Cambel** (con su marca pública, plan Imparable). Las cuentas nuevas se crean desde `/alta`. Todo el contenido de ejemplo es inventado y nada se publica en redes.
 
 ## Planes
 
@@ -48,7 +48,7 @@ Importá el repositorio en Vercel; no necesita configuración. Si querés IA en 
 3. **Generador**: pedile una pieza al asistente por chat y ajustala ("hacelo más corto", "pasalo a carrusel", "otro título").
 4. **Aprobación**: la pieza "Indemnización por despido" trae frases prohibidas a propósito. Se ve la alerta y Aprobar queda bloqueado hasta pedir cambios.
 5. **Entrega**: qué toca publicar hoy y esta semana, con descargas (imagen, ZIP, video) y "Ya la publiqué".
-6. **Selector de cuenta**: pasá a Estudio Quebracho para ver otra marca, otro trato y otro plan.
+6. **Primeros pasos**: creá una cuenta desde `/alta` y mirá cómo el calendario te guía en 4 pasos hasta la primera descarga.
 
 Antes de cada reunión: Perfil → "Restaurar datos de ejemplo". Las fechas de los ejemplos se acomodan solas alrededor del día en que se cargan.
 
@@ -77,7 +77,7 @@ Antes de cada reunión: Perfil → "Restaurar datos de ejemplo". Las fechas de l
 | Parte | En la demo | Para producción |
 | --- | --- | --- |
 | Datos | Arrancan de `data/*.json` y los cambios se guardan en el navegador | Base de datos (Neon o Supabase): escribir otra implementación de `Repositorio` y cambiar una línea en `lib/datos/index.ts` |
-| Usuarios | No hay ingreso; cualquiera cambia de cuenta con el selector | Ingreso, permisos por cuenta y roles (quién genera, quién aprueba) |
+| Usuarios | Ingreso de demostración; el panel de una cuenta se abre por su dirección | Ingreso, permisos por cuenta y roles (quién genera, quién aprueba) |
 | Alta y planes | `/alta` crea la cuenta en el navegador con un pago simulado; el plan se cambia a mano en el Perfil | Guardar la cuenta en la base, cobro real y límites por plan |
 | Textos | Claude si hay clave; si no, ejemplos | Clave propia del servicio, control de gasto por estudio |
 | Planificación | "Completar el mes" a pedido | Generación automática al inicio de cada mes y avisos al cliente |

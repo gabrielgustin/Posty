@@ -26,6 +26,13 @@
 - La redacción y el chat con Claude están implementados pero no se probaron con una clave real durante el armado de la demo.
 - No hay límite de uso: cada pieza y cada mensaje del chat consumen créditos de la clave cargada. "Completar el mes" hace un pedido por publicación.
 
+## Mis datos, primeros pasos y ayuda
+
+- "Eliminar mi cuenta" borra la cuenta, sus publicaciones, su historial y su contraseña **de este navegador**. No hay servidor: si la cuenta se creó o se copió en otro dispositivo, esa copia sigue ahí. La baja que alcanza a todos los dispositivos llega con la base de datos.
+- "Descargar mis datos" entrega un JSON con el perfil, las publicaciones y el historial tal como están en este navegador.
+- Los primeros pasos se tildan con los datos de la cuenta; "Descargá y publicá" se considera hecho cuando hay una descarga registrada o una pieza marcada como publicada. Los perfiles con avance de 50 % o más cuentan como completos.
+- "Ayuda" abre WhatsApp con el número de ventas de la landing; no hay un centro de ayuda propio.
+
 ## Cuenta suspendida
 
 - La suspensión la escribe el dueño desde `/admin` y el panel la muestra, pero en la demo **solo se aplica en el navegador**: los datos de las cuentas viven en el navegador de quien las usa, así que quien edite su almacenamiento local puede saltarla. Con backend, el estado se impone en el servidor y en la base (RLS), no en la pantalla.
