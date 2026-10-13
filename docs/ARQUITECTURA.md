@@ -100,7 +100,7 @@ Estimación de costo de IA por cuenta, **sin medir todavía**: unos USD 2 a 3 po
 
 ## Planes y cobro
 
-Los cupos están en `lib/tipos.ts` (`PLANES`): **Arranque** (2 publicaciones y 3 historias por semana) y **Despegue** (3 y 4, más 1 reel al mes). Los identificadores internos siguen siendo `inicial` y `avanzado`; solo cambió el nombre que se muestra. El calendario calcula lo que falta con `lib/planificador.ts`.
+Los cupos están en `lib/tipos.ts` (`PLANES`): **Constante** (2 publicaciones y 3 historias por semana) y **Imparable** (3 y 4, más 1 reel al mes). Los identificadores internos siguen siendo `inicial` y `avanzado`; solo cambió el nombre que se muestra. El calendario calcula lo que falta con `lib/planificador.ts`.
 
 La landing suma un tercer plan, **Community Manager**, para quien lleva varias marcas. Todavía no es un valor de `Plan`: necesita usuarios con más de una cuenta y una cantidad de marcas incluidas, que no están definidas. Los botones de la landing llevan a `/alta?plan=inicial`, `/alta?plan=avanzado` o `/alta?plan=community-manager`; el alta tiene que aceptar esos tres valores.
 
