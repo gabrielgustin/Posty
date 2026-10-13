@@ -3,8 +3,16 @@
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useState } from "react";
 import { verificarAcceso } from "@/lib/accesos";
+import {
+  completarAltaPendiente,
+  cuentaDeLaSesion,
+  esAdministrador,
+  hayBaseDeDatos,
+  iniciarSesionConEmail,
+  tokenDeSesion,
+} from "@/lib/auth";
 import { clasesBoton } from "@/components/landing/base";
-import { ingresar, type EstadoIngreso } from "./actions";
+import { abrirAdminConSesion, ingresar, type EstadoIngreso } from "./actions";
 
 const CAMPO =
   "mt-2 w-full rounded-xl border border-linea bg-panel px-4 py-3 text-[16px] text-tinta outline-none transition placeholder:text-suave/70 focus:border-tinta/50 focus:ring-4 focus:ring-tinta/10";
@@ -13,6 +21,7 @@ export function Formulario() {
   const [estado, accion, enCurso] = useActionState<EstadoIngreso, FormData>(ingresar, null);
   const router = useRouter();
   const [buscando, setBuscando] = useState(false);
+  const [aviso, setAviso] = useState("");
 
   // Primero se prueba con las cuentas creadas en este navegador (lib/accesos.ts); si ninguna
   // coincide, el servidor decide (cuenta de demostración y administración).
@@ -25,6 +34,36 @@ export function Formulario() {
       router.push(`/${slug}/calendario`);
       return;
     }
+
+    // Con la base configurada, un email se prueba contra las cuentas reales.
+    const identificador = String(datos.get("usuario") ?? "");
+    if (hayBaseDeDatos && identificador.includes("@")) {
+      const sesion = await iniciarSesionConEmail(identificador, String(datos.get("clave") ?? ""));
+      if (sesion) {
+        if ((await esAdministrador()) && (await abrirAdminConSesion((await tokenDeSesion()) ?? ""))) {
+          router.push("/admin");
+          return;
+        }
+        let cuenta: string | null = null;
+        try {
+          cuenta = (await completarAltaPendiente()) ?? (await cuentaDeLaSesion());
+        } catch {
+          cuenta = await cuentaDeLaSesion();
+        }
+        if (cuenta) {
+          router.push(`/${cuenta}/calendario`);
+          return;
+        }
+        setAviso("Ingresaste, pero tu email todavía no tiene un espacio armado. Empezá desde la suscripción.");
+        setBuscando(false);
+        return;
+      }
+      setAviso("El email o la contraseña no coinciden. Probá de nuevo.");
+      setBuscando(false);
+      return;
+    }
+
+    setAviso("");
     setBuscando(false);
     startTransition(() => accion(datos));
   }
@@ -49,7 +88,12 @@ export function Formulario() {
         <input name="clave" type="password" autoComplete="current-password" required className={CAMPO} />
       </label>
 
-      {estado?.error && (
+      {aviso && (
+        <p role="alert" className="rounded-xl bg-coral/15 px-4 py-3 text-sm text-tinta">
+          {aviso}
+        </p>
+      )}
+      {!aviso && estado?.error && (
         <p role="alert" className="rounded-xl bg-coral/15 px-4 py-3 text-sm text-tinta">
           {estado.error}
         </p>

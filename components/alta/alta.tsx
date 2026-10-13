@@ -16,6 +16,7 @@ import {
   type PlanElegido,
 } from "@/lib/alta";
 import { crearAcceso } from "@/lib/accesos";
+import { crearCuentaEnBase, guardarAltaPendiente, hayBaseDeDatos, registrarse } from "@/lib/auth";
 import { leerAdmin, registrarAlta } from "@/lib/admin/almacen";
 import { repositorio } from "@/lib/datos";
 import { urlCorta } from "@/lib/sitio";
@@ -106,6 +107,7 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
   const [copiado, setCopiado] = useState(false);
   const [emailRepetido, setEmailRepetido] = useState(false);
   const [acepto, setAcepto] = useState(false);
+  const [pendiente, setPendiente] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const primeraVez = useRef(true);
 
@@ -147,6 +149,28 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
     setProcesando(true);
     setErrorPago("");
     try {
+      if (hayBaseDeDatos) {
+        // Cuenta real: primero la persona se registra y después se cobra.
+        const registro = await registrarse(datos.email, datos.clave);
+        if (registro.estado === "ya-existe") {
+          setEmailRepetido(true);
+          setPaso("marca");
+          return;
+        }
+        if (registro.estado === "error") throw new Error("registro");
+        await procesarPago({ plan: planMarca, email: datos.email.trim() });
+        if (registro.estado === "confirmar-email") {
+          guardarAltaPendiente(datos);
+          setPendiente(true);
+          setPaso("listo");
+          return;
+        }
+        const slug = await crearCuentaEnBase(datos);
+        setCreada({ slug, nombre: datos.nombre.trim() });
+        setPaso("listo");
+        return;
+      }
+
       const { referencia } = await procesarPago({ plan: planMarca, email: datos.email.trim() });
       const existentes = (await repositorio.listarEstudios()).map((e) => e.slug);
       const slug = slugLibre(datos.nombre, existentes);
@@ -160,7 +184,9 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
       setPaso("listo");
     } catch {
       setErrorPago(
-        "No pudimos guardar tu cuenta en este navegador. Probá desde una ventana normal, no una privada.",
+        hayBaseDeDatos
+          ? "No pudimos crear tu cuenta. Revisá que el email sea válido y probá de nuevo en un momento."
+          : "No pudimos guardar tu cuenta en este navegador. Probá desde una ventana normal, no una privada.",
       );
     } finally {
       setProcesando(false);
@@ -482,6 +508,26 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
                 {procesando ? "Armando tu espacio…" : "Suscribirme con Mercado Pago"}
               </button>
             </div>
+          </section>
+        )}
+
+        {/* PASO 4 · CONFIRMAR EL EMAIL */}
+        {paso === "listo" && pendiente && !creada && (
+          <section className="mt-6 text-center md:mt-10">
+            <span className="mx-auto grid size-14 place-items-center rounded-full bg-[var(--sol)]">
+              <Icono nombre="check" className="size-7" />
+            </span>
+            <h1 ref={titulo} tabIndex={-1} className={`${tituloClase} mt-6`}>
+              Revisá tu email para confirmar tu cuenta
+            </h1>
+            <p className="mx-auto mt-3 max-w-lg text-[16px] leading-relaxed text-suave">
+              Te mandamos un mensaje a <strong className="text-tinta">{datos.email.trim()}</strong>. Tocá el enlace y después
+              ingresá con tu email y tu contraseña: tu espacio se arma en ese momento.
+            </p>
+            <Link href="/ingresar" className={`${clasesBoton("primario")} mt-10`}>
+              Ir a iniciar sesión
+              <Icono nombre="flecha" className="size-4" />
+            </Link>
           </section>
         )}
 
