@@ -39,16 +39,23 @@ export function Portada() {
           </ul>
         </div>
 
-        {/* Abanico de piezas de tres marcas de ejemplo. */}
-        <div className="entrada relative mx-auto aspect-[5/4] w-full max-w-[540px]" style={{ "--retraso": "180ms" } as React.CSSProperties} aria-hidden>
-          <div className="absolute left-[1%] top-[16%] w-[40%] -rotate-6">
+        {/* Tres piezas de tres marcas de ejemplo, todas de la misma altura (52 % del ancho del bloque):
+            la publicación es 4:5 y la historia y el reel 9:16, por eso difieren en ancho.
+            En el celular el bloque ocupa todo el ancho de la pantalla. */}
+        <div
+          id="piezas-portada"
+          className="entrada -mx-5 flex w-[calc(100%+2.5rem)] items-center justify-center py-[4cqw] [container-type:inline-size] sm:mx-auto sm:w-full sm:max-w-[540px]"
+          style={{ "--retraso": "180ms" } as React.CSSProperties}
+          aria-hidden
+        >
+          <div className="-rotate-[4deg]" style={{ width: "41.6cqw" }}>
             <Publicacion marca={ALBA.marca} pieza={ALBA.post} />
           </div>
-          <div className="absolute right-[1%] top-[20%] w-[31%] rotate-6">
-            <Historia marca={NOGAL.marca} pieza={NOGAL.historia} />
-          </div>
-          <div className="absolute left-[33%] top-0 z-10 w-[36%]">
+          <div className="z-10 -ml-[2cqw]" style={{ width: "29.2cqw" }}>
             <Reel marca={LUMBRE.marca} pieza={LUMBRE.reel} />
+          </div>
+          <div className="-ml-[2cqw] rotate-[4deg]" style={{ width: "29.2cqw" }}>
+            <Historia marca={NOGAL.marca} pieza={NOGAL.historia} />
           </div>
         </div>
       </div>
