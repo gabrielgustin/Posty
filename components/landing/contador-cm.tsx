@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icono } from "@/components/ui";
 import { formatoPesos, MARCAS_MAXIMAS, MARCAS_MINIMAS, precioCm } from "@/lib/precios";
 import { BotonInicio } from "./base";
@@ -8,6 +8,10 @@ import { BotonInicio } from "./base";
 // Precio del plan Community Manager con un contador de marcas: el precio se actualiza al instante.
 export function ContadorCm({ children }: { children?: React.ReactNode }) {
   const [marcas, setMarcas] = useState(MARCAS_MINIMAS);
+
+  // Next conserva la página al navegar: si la persona se va y vuelve a la landing, el contador
+  // tiene que arrancar de nuevo en el mínimo y no en la cantidad que había elegido antes.
+  useEffect(() => () => setMarcas(MARCAS_MINIMAS), []);
   const precio = precioCm(marcas);
   const boton =
     "grid size-10 place-items-center rounded-full border border-linea bg-fondo text-lg font-bold transition hover:border-tinta disabled:cursor-not-allowed disabled:opacity-40";

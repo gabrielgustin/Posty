@@ -19,6 +19,7 @@ async function Inscripcion({ searchParams }: Props) {
   const { plan, marcas } = await searchParams;
   return (
     <Alta
+      key={`${typeof plan === "string" ? plan : ""}-${typeof marcas === "string" ? marcas : ""}`}
       planInicial={planDesdeURL(typeof plan === "string" ? plan : undefined)}
       marcasIniciales={typeof marcas === "string" ? Number(marcas) : undefined}
     />
