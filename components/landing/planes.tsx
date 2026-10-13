@@ -7,6 +7,9 @@ type Dia = "publicacion" | "historia" | null;
 
 const DIAS = ["L", "M", "M", "J", "V", "S", "D"];
 const COMUNES = ["Calendario del mes armado", "Tu marca en cada pieza", "Revisión y aprobación antes de publicar"];
+
+// Cada línea del cupo lleva como viñeta el mismo símbolo que se ve en "Una semana tipo".
+type Viñeta = Dia | "reel" | "check";
 const plural = (cantidad: number, uno: string, varios: string) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
 
 // Reparto de ejemplo del cupo semanal, alternando historias y publicaciones.
@@ -35,11 +38,11 @@ function Marca({ dia }: { dia: Dia }) {
 
 function Tarjeta({ plan, destacado = false }: { plan: Plan; destacado?: boolean }) {
   const { nombre, publicaciones, historias, reels } = PLANES[plan];
-  const incluye = [
-    `${plural(publicaciones, "publicación", "publicaciones")} por semana`,
-    `${plural(historias, "historia", "historias")} por semana`,
-    ...(reels ? [`${plural(reels, "reel", "reels")} por mes`] : []),
-    ...COMUNES,
+  const incluye: { texto: string; vineta: Viñeta }[] = [
+    { texto: `${plural(publicaciones, "publicación", "publicaciones")} por semana`, vineta: "publicacion" },
+    { texto: `${plural(historias, "historia", "historias")} por semana`, vineta: "historia" },
+    ...(reels ? [{ texto: `${plural(reels, "reel", "reels")} por mes`, vineta: "reel" as const }] : []),
+    ...COMUNES.map((texto) => ({ texto, vineta: "check" as const })),
   ];
 
   return (
@@ -85,10 +88,18 @@ function Tarjeta({ plan, destacado = false }: { plan: Plan; destacado?: boolean 
       </div>
 
       <ul className="mb-9 mt-7 flex flex-col gap-3 text-[15px]">
-        {incluye.map((item) => (
-          <li key={item} className="flex items-start gap-3">
-            <Icono nombre="check" className="mt-0.5 size-4 shrink-0" />
-            {item}
+        {incluye.map(({ texto, vineta }) => (
+          <li key={texto} className="flex items-start gap-3">
+            <span className="mt-0.5 grid size-4 shrink-0 place-items-center">
+              {vineta === "check" ? (
+                <Icono nombre="check" className="size-4" />
+              ) : vineta === "reel" ? (
+                <Icono nombre="reel" className="size-4" />
+              ) : (
+                <Marca dia={vineta} />
+              )}
+            </span>
+            <span className={vineta === "check" ? "" : "font-semibold"}>{texto}</span>
           </li>
         ))}
       </ul>
@@ -106,14 +117,6 @@ export function Planes() {
       <div className="grid gap-6 md:grid-cols-2">
         <Tarjeta plan="inicial" />
         <Tarjeta plan="avanzado" destacado />
-      </div>
-      <div className="mt-6 flex items-center justify-center gap-6 text-[13px] text-suave">
-        <span className="flex items-center gap-2">
-          <Marca dia="publicacion" /> Publicación
-        </span>
-        <span className="flex items-center gap-2">
-          <Marca dia="historia" /> Historia
-        </span>
       </div>
     </Seccion>
   );
