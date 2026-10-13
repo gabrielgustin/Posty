@@ -1,0 +1,574 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { clasesBoton, Falta } from "@/components/landing/base";
+import { PRECIO_CM, PRECIOS } from "@/components/landing/contenido";
+import { Publicacion } from "@/components/landing/piezas";
+import { Icono } from "@/components/ui";
+import {
+  armarEstudio,
+  DATOS_VACIOS,
+  PALETAS,
+  planDeLaMarca,
+  procesarPago,
+  slugLibre,
+  validar,
+  type DatosAlta,
+  type PlanElegido,
+} from "@/lib/alta";
+import { repositorio } from "@/lib/datos";
+import { urlCorta } from "@/lib/sitio";
+import { PLANES, RUBROS, type Plan, type Trato } from "@/lib/tipos";
+
+type Paso = "plan" | "marca" | "pago" | "listo";
+
+const PASOS: { id: Exclude<Paso, "listo">; nombre: string }[] = [
+  { id: "plan", nombre: "Plan" },
+  { id: "marca", nombre: "Tu marca" },
+  { id: "pago", nombre: "Pago" },
+];
+
+const OPCIONES: { id: PlanElegido; nombre: string; resumen: string }[] = [
+  { id: "inicial", nombre: PLANES.inicial.nombre, resumen: PLANES.inicial.resumen },
+  { id: "avanzado", nombre: PLANES.avanzado.nombre, resumen: PLANES.avanzado.resumen },
+  {
+    id: "community-manager",
+    nombre: "Community Manager",
+    resumen: "Una cuenta por cada marca que llevás, todas desde el mismo panel.",
+  },
+];
+
+const TRATOS: { id: Trato; texto: string }[] = [
+  { id: "vos", texto: "De vos" },
+  { id: "usted", texto: "De usted" },
+  { id: "tu", texto: "De tú" },
+];
+
+const nombreDelPlan = (plan: PlanElegido) => OPCIONES.find((o) => o.id === plan)?.nombre ?? "";
+const precioDe = (plan: PlanElegido) => (plan === "community-manager" ? PRECIO_CM : PRECIOS[plan]);
+
+const CAMPO =
+  "mt-2 w-full rounded-xl border border-linea bg-panel px-4 py-3 text-[16px] text-tinta outline-none transition placeholder:text-suave/70 focus:border-tinta/50 focus:ring-4 focus:ring-tinta/10";
+
+function Campo({
+  etiqueta,
+  error,
+  ayuda,
+  children,
+}: {
+  etiqueta: string;
+  error?: string;
+  ayuda?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block text-sm font-medium">
+      {etiqueta}
+      {children}
+      {ayuda && !error && <span className="mt-1.5 block text-[13px] font-normal text-suave">{ayuda}</span>}
+      {error && (
+        <span role="alert" className="mt-1.5 block text-[13px] font-medium text-[var(--coral-profundo)]">
+          {error}
+        </span>
+      )}
+    </label>
+  );
+}
+
+function Indicador({ paso }: { paso: Paso }) {
+  const actual = PASOS.findIndex((p) => p.id === paso);
+  return (
+    <ol className="flex items-center gap-2" aria-label="Progreso de la inscripción">
+      {PASOS.map((p, i) => {
+        const hecho = i < actual;
+        const activo = i === actual;
+        return (
+          <li key={p.id} className="flex flex-1 items-center gap-2" aria-current={activo ? "step" : undefined}>
+            <span
+              className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                hecho || activo ? "bg-tinta text-fondo" : "border border-linea bg-panel text-suave"
+              }`}
+            >
+              {hecho ? <Icono nombre="check" className="size-3.5" /> : i + 1}
+            </span>
+            <span className={`text-sm ${activo ? "font-semibold" : "text-suave"}`}>{p.nombre}</span>
+            {i < PASOS.length - 1 && <span className={`h-px flex-1 ${hecho ? "bg-tinta" : "bg-linea"}`} />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function Alta({ planInicial }: { planInicial: PlanElegido }) {
+  const [paso, setPaso] = useState<Paso>("plan");
+  const [datos, setDatos] = useState<DatosAlta>({ ...DATOS_VACIOS, plan: planInicial });
+  // Los errores se muestran recién después del primer intento y se van solos al corregir.
+  const [intentado, setIntentado] = useState(false);
+  const [procesando, setProcesando] = useState(false);
+  const [errorPago, setErrorPago] = useState("");
+  const [creada, setCreada] = useState<{ slug: string; nombre: string } | null>(null);
+  const [copiado, setCopiado] = useState(false);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const primeraVez = useRef(true);
+
+  // Al cambiar de paso el foco va al título, para que se anuncie en lectores de pantalla.
+  useEffect(() => {
+    if (primeraVez.current) {
+      primeraVez.current = false;
+      return;
+    }
+    titulo.current?.focus();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [paso]);
+
+  const cambiar = <K extends keyof DatosAlta>(clave: K, valor: DatosAlta[K]) =>
+    setDatos((d) => ({ ...d, [clave]: valor }));
+
+  const vistaPrevia = useMemo(() => armarEstudio(datos, "vista-previa"), [datos]);
+  const errores = useMemo(() => (intentado ? validar(datos) : {}), [intentado, datos]);
+  const planMarca: Plan = planDeLaMarca(datos);
+
+  function continuarMarca() {
+    setIntentado(true);
+    if (Object.keys(validar(datos)).length === 0) setPaso("pago");
+  }
+
+  async function suscribirme() {
+    setProcesando(true);
+    setErrorPago("");
+    try {
+      await procesarPago({ plan: planMarca, email: datos.email.trim() });
+      const existentes = (await repositorio.listarEstudios()).map((e) => e.slug);
+      const slug = slugLibre(datos.nombre, existentes);
+      await repositorio.guardarEstudio(armarEstudio(datos, slug));
+      // En ventanas privadas el navegador puede no guardar: se verifica antes de avisar que está lista.
+      const guardada = (await repositorio.listarEstudios()).some((e) => e.slug === slug);
+      if (!guardada) throw new Error("sin almacenamiento");
+      setCreada({ slug, nombre: datos.nombre.trim() });
+      setPaso("listo");
+    } catch {
+      setErrorPago(
+        "No pudimos guardar tu cuenta en este navegador. Probá desde una ventana normal, no una privada.",
+      );
+    } finally {
+      setProcesando(false);
+    }
+  }
+
+  async function copiar(texto: string) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      // Sin permiso para copiar: la dirección queda visible para copiarla a mano.
+    }
+  }
+
+  const precio = precioDe(datos.plan);
+  const tituloClase = "text-balance text-2xl tracking-tight outline-none md:text-[32px] md:leading-[1.15]";
+
+  return (
+    <main className="landing min-h-dvh">
+      <header className="border-b border-linea">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-4 px-5">
+          <Link href="/" aria-label="Posty, volver al inicio">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/logo/posty-logo-horizontal.svg" alt="Posty" className="h-8 w-auto" />
+          </Link>
+          {paso !== "listo" && (
+            <Link href="/ingresar" className="text-sm text-suave transition hover:text-tinta">
+              ¿Ya tenés cuenta? <span className="font-semibold text-tinta">Iniciar sesión</span>
+            </Link>
+          )}
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-3xl px-5 py-10 md:py-14">
+        {paso !== "listo" && <Indicador paso={paso} />}
+
+        {/* PASO 1 · PLAN */}
+        {paso === "plan" && (
+          <section className="mt-10">
+            <h1 ref={titulo} tabIndex={-1} className={tituloClase}>
+              Elegí tu plan
+            </h1>
+            <p className="mt-3 text-[16px] leading-relaxed text-suave">
+              Es una suscripción mensual. Podés cambiar de plan más adelante.
+            </p>
+
+            <div role="radiogroup" aria-label="Plan" className="mt-8 flex flex-col gap-3">
+              {OPCIONES.map((o) => {
+                const elegido = datos.plan === o.id;
+                const p = precioDe(o.id);
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={elegido}
+                    onClick={() => cambiar("plan", o.id)}
+                    className={`flex items-start gap-4 rounded-2xl border bg-panel p-5 text-left transition ${
+                      elegido ? "border-tinta shadow-lg shadow-black/5 ring-2 ring-tinta/10" : "border-linea hover:border-tinta/40"
+                    }`}
+                  >
+                    <span
+                      className={`mt-1 grid size-5 shrink-0 place-items-center rounded-full border-2 ${
+                        elegido ? "border-tinta" : "border-linea"
+                      }`}
+                    >
+                      {elegido && <span className="size-2.5 rounded-full bg-tinta" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="titulo text-lg">{o.nombre}</span>
+                        {o.id === "avanzado" && (
+                          <span className="rounded-full bg-[var(--sol)] px-2.5 py-0.5 text-xs font-semibold text-tinta">
+                            El más completo
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-1 block text-[15px] leading-relaxed text-suave">{o.resumen}</span>
+                    </span>
+                    <span className="shrink-0 text-right text-sm">
+                      {p ? (
+                        <>
+                          <span className="titulo block text-lg">{p}</span>
+                          <span className="text-suave">por mes</span>
+                        </>
+                      ) : (
+                        <Falta>precio</Falta>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button type="button" onClick={() => setPaso("marca")} className={`${clasesBoton("primario")} mt-8 w-full md:w-auto`}>
+              Continuar
+              <Icono nombre="flecha" className="size-4" />
+            </button>
+          </section>
+        )}
+
+        {/* PASO 2 · TU MARCA */}
+        {paso === "marca" && (
+          <section className="mt-10">
+            <h1 ref={titulo} tabIndex={-1} className={tituloClase}>
+              Contanos de tu marca
+            </h1>
+            <p className="mt-3 text-[16px] leading-relaxed text-suave">
+              Con esto armamos tu espacio. Después lo completás y lo afinás desde tu perfil.
+            </p>
+
+            <div className="mt-8 grid gap-10 md:grid-cols-[1.15fr_1fr]">
+              <form
+                className="flex flex-col gap-5"
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  continuarMarca();
+                }}
+              >
+                <Campo etiqueta="Nombre de tu marca" error={errores.nombre}>
+                  <input
+                    className={CAMPO}
+                    value={datos.nombre}
+                    onChange={(e) => cambiar("nombre", e.target.value)}
+                    autoComplete="organization"
+                    placeholder="Ej.: Lumbre"
+                  />
+                </Campo>
+
+                <Campo etiqueta="¿A qué se dedica?" error={errores.rubro}>
+                  <select className={CAMPO} value={datos.rubro} onChange={(e) => cambiar("rubro", e.target.value)}>
+                    <option value="">Elegí un rubro</option>
+                    {RUBROS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+
+                <Campo etiqueta="Tu email" error={errores.email} ayuda="Acá te escribimos por tu cuenta.">
+                  <input
+                    className={CAMPO}
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={datos.email}
+                    onChange={(e) => cambiar("email", e.target.value)}
+                    placeholder="vos@tumarca.com"
+                  />
+                </Campo>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Campo etiqueta="Instagram (opcional)" error={errores.instagram}>
+                    <input
+                      className={CAMPO}
+                      value={datos.instagram}
+                      onChange={(e) => cambiar("instagram", e.target.value)}
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      placeholder="@tumarca"
+                    />
+                  </Campo>
+                  <Campo etiqueta="WhatsApp (opcional)" error={errores.whatsapp}>
+                    <input
+                      className={CAMPO}
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={datos.whatsapp}
+                      onChange={(e) => cambiar("whatsapp", e.target.value)}
+                      placeholder="351 555 0000"
+                    />
+                  </Campo>
+                </div>
+
+                {datos.plan === "community-manager" && (
+                  <fieldset>
+                    <legend className="text-sm font-medium">¿Qué plan tendrá esta primera marca?</legend>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      {(["inicial", "avanzado"] as Plan[]).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          aria-pressed={datos.planMarca === p}
+                          onClick={() => cambiar("planMarca", p)}
+                          className={`rounded-xl border px-4 py-3 text-left text-sm transition ${
+                            datos.planMarca === p ? "border-tinta bg-panel ring-2 ring-tinta/10" : "border-linea bg-panel hover:border-tinta/40"
+                          }`}
+                        >
+                          <span className="block font-semibold">{PLANES[p].nombre}</span>
+                          <span className="text-[13px] text-suave">{PLANES[p].resumen}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-[13px] text-suave">Las otras marcas las sumás desde el panel, cada una con su plan.</p>
+                  </fieldset>
+                )}
+
+                <fieldset>
+                  <legend className="text-sm font-medium">¿Cómo le hablás a tu público?</legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {TRATOS.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        aria-pressed={datos.trato === t.id}
+                        onClick={() => cambiar("trato", t.id)}
+                        className={`min-h-10 rounded-full px-4 text-sm font-medium transition ${
+                          datos.trato === t.id ? "bg-tinta text-fondo" : "border border-linea bg-panel text-suave hover:text-tinta"
+                        }`}
+                      >
+                        {t.texto}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend className="text-sm font-medium">Elegí una paleta</legend>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {PALETAS.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-pressed={datos.paleta === p.id}
+                        onClick={() => cambiar("paleta", p.id)}
+                        className={`rounded-xl border bg-panel p-3 text-left transition ${
+                          datos.paleta === p.id ? "border-tinta ring-2 ring-tinta/10" : "border-linea hover:border-tinta/40"
+                        }`}
+                      >
+                        <span className="flex gap-1" aria-hidden>
+                          {Object.values(p.colores).map((c) => (
+                            <span key={c} className="size-5 rounded-full ring-1 ring-black/10" style={{ background: c }} />
+                          ))}
+                        </span>
+                        <span className="mt-2 block text-sm font-medium">{p.nombre}</span>
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                {/* En celular la vista previa va dentro del formulario, antes de los botones. */}
+                <div className="md:hidden">
+                  <VistaPrevia estudio={vistaPrevia} rubro={datos.rubro} />
+                </div>
+
+                <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+                  <button type="button" onClick={() => setPaso("plan")} className={clasesBoton("secundario")}>
+                    Volver
+                  </button>
+                  <button type="submit" className={`${clasesBoton("primario")} sm:flex-1`}>
+                    Continuar
+                    <Icono nombre="flecha" className="size-4" />
+                  </button>
+                </div>
+              </form>
+
+              <div className="hidden md:block">
+                <div className="sticky top-6">
+                  <VistaPrevia estudio={vistaPrevia} rubro={datos.rubro} />
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* PASO 3 · PAGO */}
+        {paso === "pago" && (
+          <section className="mt-10">
+            <h1 ref={titulo} tabIndex={-1} className={tituloClase}>
+              Revisá y suscribite
+            </h1>
+            <p className="mt-3 text-[16px] leading-relaxed text-suave">Un último vistazo antes de empezar.</p>
+
+            <div className="mt-8 rounded-2xl border border-linea bg-panel p-6">
+              <dl className="grid gap-4 text-[15px] sm:grid-cols-2">
+                <div>
+                  <dt className="text-sm text-suave">Marca</dt>
+                  <dd className="mt-0.5 font-semibold">{datos.nombre.trim()}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-suave">Rubro</dt>
+                  <dd className="mt-0.5 font-semibold">{datos.rubro}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-suave">Email</dt>
+                  <dd className="mt-0.5 break-all font-semibold">{datos.email.trim()}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-suave">Plan</dt>
+                  <dd className="mt-0.5 font-semibold">
+                    {nombreDelPlan(datos.plan)}
+                    {datos.plan === "community-manager" && (
+                      <span className="font-normal text-suave"> · primera marca en {PLANES[planMarca].nombre}</span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-6 flex flex-wrap items-baseline justify-between gap-3 border-t border-linea pt-5">
+                <span className="text-sm text-suave">Total mensual</span>
+                {precio ? (
+                  <span className="titulo text-3xl tracking-tight">{precio}</span>
+                ) : (
+                  <Falta>precio del plan {nombreDelPlan(datos.plan)}</Falta>
+                )}
+              </div>
+            </div>
+
+            <p className="mt-4 rounded-xl bg-[var(--sol)]/35 px-4 py-3 text-[14px] leading-relaxed">
+              <strong>Es una demostración:</strong> no se cobra nada ni se envía ningún correo. Cuando esté activo el
+              cobro con Mercado Pago, el pago se completa en este paso.
+            </p>
+
+            {errorPago && (
+              <p role="alert" className="mt-4 rounded-xl bg-[var(--coral)]/15 px-4 py-3 text-sm">
+                {errorPago}
+              </p>
+            )}
+
+            <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+              <button type="button" disabled={procesando} onClick={() => setPaso("marca")} className={`${clasesBoton("secundario")} disabled:opacity-50`}>
+                Volver
+              </button>
+              <button
+                type="button"
+                disabled={procesando}
+                onClick={suscribirme}
+                className={`${clasesBoton("primario")} disabled:opacity-70 sm:flex-1`}
+              >
+                {procesando ? "Armando tu espacio…" : "Suscribirme con Mercado Pago"}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* PASO 4 · LISTO */}
+        {paso === "listo" && creada && (
+          <section className="mt-6 text-center md:mt-10">
+            <span className="mx-auto grid size-14 place-items-center rounded-full bg-[var(--sol)]">
+              <Icono nombre="check" className="size-7" />
+            </span>
+            <h1 ref={titulo} tabIndex={-1} className={`${tituloClase} mt-6`}>
+              ¡Listo, {creada.nombre}! Tu espacio ya está armado.
+            </h1>
+            <p className="mx-auto mt-3 max-w-lg text-[16px] leading-relaxed text-suave">
+              Entrá a tu perfil, completalo y pedí tu primer mes de contenido.
+            </p>
+
+            <div className="mx-auto mt-8 max-w-md rounded-2xl border border-linea bg-panel p-5 text-left">
+              <p className="text-sm text-suave">Tu dirección</p>
+              <div className="mt-2 flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate rounded-lg bg-realce px-3 py-2 text-[15px] font-semibold">
+                  {urlCorta(`/${creada.slug}`)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copiar(`https://${urlCorta(`/${creada.slug}`)}`)}
+                  className={clasesBoton("secundario", "chico")}
+                >
+                  {copiado ? "¡Copiada!" : "Copiar"}
+                </button>
+              </div>
+            </div>
+
+            <ol className="mx-auto mt-8 grid max-w-2xl gap-4 text-left sm:grid-cols-3">
+              {[
+                ["Completá tu perfil", "Logo, voz y temas: cuanto más completo, mejor el contenido."],
+                ["Armá tu primer mes", "Con un clic generamos las piezas que corresponden a tu plan."],
+                ["Revisá y publicá", "Aprobás cada pieza y la descargás lista para subir."],
+              ].map(([t, d], i) => (
+                <li key={t} className="rounded-2xl border border-linea bg-panel p-4">
+                  <span className="text-sm font-semibold text-suave">{String(i + 1).padStart(2, "0")}</span>
+                  <p className="mt-1 font-semibold">{t}</p>
+                  <p className="mt-1 text-[14px] leading-relaxed text-suave">{d}</p>
+                </li>
+              ))}
+            </ol>
+
+            <Link href={`/${creada.slug}/perfil`} className={`${clasesBoton("primario")} mt-10`}>
+              Entrar a mi panel
+              <Icono nombre="flecha" className="size-4" />
+            </Link>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function VistaPrevia({ estudio, rubro }: { estudio: ReturnType<typeof armarEstudio>; rubro: string }) {
+  const nombre = estudio.nombre || "Tu marca";
+  return (
+    <div>
+      <p className="text-sm font-medium">Así se verían tus piezas</p>
+      <div className="mt-3 max-w-[320px]">
+        <Publicacion
+          marca={{ ...estudio, nombre }}
+          pieza={{
+            id: "c",
+            formato: "post",
+            area: rubro || "Tu rubro",
+            contenido: {
+              titulo: "Tu primera publicación",
+              bajada: "Con tu logo, tus colores y tu forma de hablar.",
+              puntos: [{ titulo: "Planificada para el mes" }, { titulo: "Lista para aprobar" }, { titulo: "Para publicar" }],
+              cierre: "Escribinos y contanos.",
+              texto: "",
+              hashtags: [],
+            },
+          }}
+        />
+      </div>
+      <p className="mt-3 text-[13px] leading-relaxed text-suave">Después podés cambiar colores, tipografía y logo desde tu perfil.</p>
+    </div>
+  );
+}

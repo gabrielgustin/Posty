@@ -9,8 +9,11 @@ import "@/components/landing/landing.css";
 import { Planes } from "@/components/landing/planes";
 import { Portada } from "@/components/landing/portada";
 import { Preguntas } from "@/components/landing/preguntas";
+import { SITIO } from "@/lib/sitio";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITIO),
+  alternates: { canonical: "/" },
   title: "Posty · Tu contenido de redes, sin vueltas",
   description:
     "Posty planifica y arma cada mes tus publicaciones, historias y reels con tu marca. Vos revisás, aprobás y publicás.",

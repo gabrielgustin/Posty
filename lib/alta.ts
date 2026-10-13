@@ -1,0 +1,211 @@
+import type { Estudio, Plan, Trato } from "@/lib/tipos";
+
+// Lógica de la inscripción (/alta): qué se pide, cómo se arma la cuenta y cómo se cobra.
+// Hoy todo corre en el navegador; lo único que cambia al sumar servidor es `procesarPago`
+// y el guardado (otra implementación de `Repositorio`).
+
+// "community-manager" es un plan de la landing, no un `Plan` del panel: quien lo elige
+// crea su primera marca con uno de los dos planes de una marca.
+export type PlanElegido = Plan | "community-manager";
+
+export const PLANES_ELEGIBLES: PlanElegido[] = ["inicial", "avanzado", "community-manager"];
+
+export function planDesdeURL(valor?: string): PlanElegido {
+  return PLANES_ELEGIBLES.find((p) => p === valor) ?? "avanzado";
+}
+
+export interface DatosAlta {
+  plan: PlanElegido;
+  // Plan de la primera marca cuando se elige "Community Manager".
+  planMarca: Plan;
+  nombre: string;
+  rubro: string;
+  instagram: string;
+  email: string;
+  whatsapp: string;
+  trato: Trato;
+  paleta: string;
+}
+
+export const DATOS_VACIOS: Omit<DatosAlta, "plan"> = {
+  planMarca: "avanzado",
+  nombre: "",
+  rubro: "",
+  instagram: "",
+  email: "",
+  whatsapp: "",
+  trato: "vos",
+  paleta: "bosque",
+};
+
+export interface Paleta {
+  id: string;
+  nombre: string;
+  colores: Estudio["colores"];
+  tipografia: string;
+  tipografiaTexto: string;
+}
+
+// Combinaciones listas para arrancar; después se afinan desde el Perfil.
+export const PALETAS: Paleta[] = [
+  {
+    id: "bosque",
+    nombre: "Bosque",
+    colores: { primario: "#1F3D36", secundario: "#4A6B5D", acento: "#B88A44", fondo: "#F4EFE6" },
+    tipografia: "playfair",
+    tipografiaTexto: "dmsans",
+  },
+  {
+    id: "oceano",
+    nombre: "Océano",
+    colores: { primario: "#0B3C5D", secundario: "#328CC1", acento: "#F2A541", fondo: "#EEF4F8" },
+    tipografia: "montserrat",
+    tipografiaTexto: "inter",
+  },
+  {
+    id: "tierra",
+    nombre: "Tierra",
+    colores: { primario: "#3A2618", secundario: "#8C4222", acento: "#E0912F", fondo: "#F3E9DA" },
+    tipografia: "bitter",
+    tipografiaTexto: "dmsans",
+  },
+  {
+    id: "rosa",
+    nombre: "Rosa",
+    colores: { primario: "#4A2B3A", secundario: "#E7C6C9", acento: "#C4576A", fondo: "#F8F0EC" },
+    tipografia: "playfair",
+    tipografiaTexto: "raleway",
+  },
+  {
+    id: "atardecer",
+    nombre: "Atardecer",
+    colores: { primario: "#2B2D42", secundario: "#8D99AE", acento: "#EF476F", fondo: "#F7F4EF" },
+    tipografia: "poppins",
+    tipografiaTexto: "inter",
+  },
+  {
+    id: "pino",
+    nombre: "Pino",
+    colores: { primario: "#1D3B33", secundario: "#4F7566", acento: "#C98A1E", fondo: "#EEF1EA" },
+    tipografia: "poppins",
+    tipografiaTexto: "poppins",
+  },
+];
+
+// Nombres que no pueden ser una cuenta porque ya son rutas de la app (ver docs/ARQUITECTURA.md).
+const RESERVADAS = [
+  "alta",
+  "api",
+  "ingresar",
+  "precios",
+  "ayuda",
+  "admin",
+  "app",
+  "panel",
+  "planes",
+  "contacto",
+  "terminos",
+  "privacidad",
+  "_next",
+  "marca",
+  "aliados",
+];
+
+export function slugificar(texto: string) {
+  return texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+}
+
+// Dirección de la cuenta: el nombre de la marca, sin repetir una existente ni chocar con una ruta fija.
+export function slugLibre(nombre: string, existentes: string[]) {
+  const base = slugificar(nombre) || "mi-marca";
+  const ocupadas = new Set([...existentes, ...RESERVADAS]);
+  if (!ocupadas.has(base)) return base;
+  for (let n = 2; n < 1000; n++) {
+    if (!ocupadas.has(`${base}-${n}`)) return `${base}-${n}`;
+  }
+  return `${base}-${Date.now().toString(36)}`;
+}
+
+export const planDeLaMarca = (d: Pick<DatosAlta, "plan" | "planMarca">): Plan =>
+  d.plan === "community-manager" ? d.planMarca : d.plan;
+
+export function validar(d: DatosAlta) {
+  const errores: Partial<Record<"nombre" | "rubro" | "email" | "instagram" | "whatsapp", string>> = {};
+  if (d.nombre.trim().length < 2) errores.nombre = "Contanos cómo se llama tu marca.";
+  if (!d.rubro) errores.rubro = "Elegí a qué se dedica.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) errores.email = "Escribí un email válido.";
+  if (d.instagram && !/^@?[A-Za-z0-9._]{1,30}$/.test(d.instagram.trim()))
+    errores.instagram = "Solo letras, números, puntos y guiones bajos.";
+  if (d.whatsapp && d.whatsapp.replace(/\D/g, "").length < 8) errores.whatsapp = "Revisá el número.";
+  return errores;
+}
+
+// Cuenta lista para guardar. Arranca con datos genéricos que sirven en cualquier rubro,
+// para que "Completar el mes" ande desde el primer día; el Perfil los reemplaza.
+export function armarEstudio(d: DatosAlta, slug: string): Estudio {
+  const paleta = PALETAS.find((p) => p.id === d.paleta) ?? PALETAS[0];
+  const nombre = d.nombre.trim();
+  const usuario = d.instagram.trim().replace(/^@/, "") || slugificar(nombre).replace(/-/g, "");
+  const usted = d.trato === "usted";
+
+  return {
+    id: slug,
+    slug,
+    plan: planDeLaMarca(d),
+    nombre,
+    bajada: d.rubro,
+    rubro: d.rubro,
+    descripcion: "",
+    usuario,
+    logo: { tipo: "simbolo", simbolo: "monograma" },
+    colores: paleta.colores,
+    tipografia: paleta.tipografia,
+    tipografiaTexto: paleta.tipografiaTexto,
+    voz: {
+      trato: d.trato,
+      formalidad: usted ? 4 : 3,
+      calidez: 3,
+      tecnicismo: 2,
+      extension: 2,
+      emojis: "pocos",
+      palabrasSi: [],
+      palabrasNo: [],
+      frases: [],
+      llamado: "",
+      ejemplos: "",
+      notas: "",
+    },
+    areas: d.rubro ? [d.rubro] : [],
+    diferenciales: [],
+    publico: { descripcion: "", zona: "" },
+    objetivos: ["Generar consultas"],
+    pilares: ["Quiénes somos", "Consejos útiles", "Preguntas frecuentes"],
+    temasPermitidos: [
+      "Quiénes somos y qué hacemos",
+      "Cómo trabajamos, paso a paso",
+      "Las preguntas que más nos hacen",
+      "Un error común y cómo evitarlo",
+      "Qué tener en cuenta antes de consultarnos",
+      `Detrás de escena: un día en ${nombre}`,
+    ],
+    temasProhibidos: [],
+    hashtagsFijos: [],
+    aclaracion: "",
+    contacto: { whatsapp: d.whatsapp.trim(), web: "", email: d.email.trim(), direccion: "", horario: "" },
+  };
+}
+
+// Pasarela de pago. HOY ES UNA SIMULACIÓN: no cobra ni contacta a ningún proveedor.
+// Al sumar servidor, esta función pasa a llamar a una ruta de la app que crea la suscripción
+// en Mercado Pago y devuelve la dirección donde la persona completa el pago (docs/ARQUITECTURA.md).
+export async function procesarPago(pedido: { plan: Plan; email: string }): Promise<{ referencia: string }> {
+  void pedido; // Se usará cuando haya servidor.
+  await new Promise((resolver) => setTimeout(resolver, 1600));
+  return { referencia: `demo-${Date.now().toString(36)}` };
+}

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "@/components/landing/landing.css";
+import { SITIO } from "@/lib/sitio";
 import { Formulario } from "./formulario";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITIO),
   title: "Iniciar sesión · Posty",
   robots: { index: false },
 };
