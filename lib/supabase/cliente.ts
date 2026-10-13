@@ -8,6 +8,11 @@ const CLAVE = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export const hayBaseDeDatos = Boolean(URL && CLAVE);
 
+// El alta con registro real (y envío del email de confirmación) queda apagada hasta que el
+// correo esté resuelto: se enciende con NEXT_PUBLIC_REGISTRO_REAL=1. Apagada, el alta sigue
+// siendo la demostración local aunque la base esté configurada.
+export const registroReal = hayBaseDeDatos && process.env.NEXT_PUBLIC_REGISTRO_REAL === "1";
+
 let cliente: SupabaseClient | null = null;
 
 export function supabase(): SupabaseClient {

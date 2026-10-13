@@ -16,7 +16,7 @@ import {
   type PlanElegido,
 } from "@/lib/alta";
 import { crearAcceso } from "@/lib/accesos";
-import { crearCuentaEnBase, guardarAltaPendiente, hayBaseDeDatos, registrarse } from "@/lib/auth";
+import { crearCuentaEnBase, guardarAltaPendiente, registrarse, registroReal } from "@/lib/auth";
 import { leerAdmin, registrarAlta } from "@/lib/admin/almacen";
 import { repositorio } from "@/lib/datos";
 import { urlCorta } from "@/lib/sitio";
@@ -149,7 +149,7 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
     setProcesando(true);
     setErrorPago("");
     try {
-      if (hayBaseDeDatos) {
+      if (registroReal) {
         // Cuenta real: primero la persona se registra y después se cobra.
         const registro = await registrarse(datos.email, datos.clave);
         if (registro.estado === "ya-existe") {
@@ -184,7 +184,7 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
       setPaso("listo");
     } catch {
       setErrorPago(
-        hayBaseDeDatos
+        registroReal
           ? "No pudimos crear tu cuenta. Revisá que el email sea válido y probá de nuevo en un momento."
           : "No pudimos guardar tu cuenta en este navegador. Probá desde una ventana normal, no una privada.",
       );

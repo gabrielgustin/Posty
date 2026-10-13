@@ -1,10 +1,10 @@
-import { hayBaseDeDatos, supabase } from "@/lib/supabase/cliente";
+import { hayBaseDeDatos, registroReal, supabase } from "@/lib/supabase/cliente";
 import { armarEstudio, slugLibre, type DatosAlta } from "@/lib/alta";
 import { repositorioSupabase } from "@/lib/datos/supabase";
 
 // Ingreso y registro con Supabase (email y contraseña). Si la base no está configurada, nada
 // de esto corre y la app sigue con las cuentas de demostración.
-export { hayBaseDeDatos };
+export { hayBaseDeDatos, registroReal };
 
 export async function iniciarSesionConEmail(email: string, clave: string) {
   const { data, error } = await supabase().auth.signInWithPassword({ email: email.trim().toLowerCase(), password: clave });
