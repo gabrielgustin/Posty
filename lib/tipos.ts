@@ -1,6 +1,7 @@
 export type Formato = "post" | "carrusel" | "historia" | "reel";
 export type Estado = "pendiente" | "aprobada" | "cambios" | "descartada" | "publicada";
 export type Plan = "inicial" | "avanzado";
+export type EstadoCuenta = "activa" | "suspendida";
 export type Trato = "vos" | "usted" | "tu";
 export type Emojis = "nunca" | "pocos" | "frecuentes";
 
@@ -38,6 +39,8 @@ export interface Estudio {
   id: string;
   slug: string;
   plan: Plan;
+  // Sin valor equivale a "activa". La baja del dueño la deja en "suspendida".
+  estado?: EstadoCuenta;
   nombre: string;
   bajada: string;
   rubro: string;
