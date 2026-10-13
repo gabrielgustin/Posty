@@ -21,7 +21,7 @@ export const PRECIO_CM = "";
 export const MARCAS_CM = "";
 
 // Enlace "Ver la demo" del pie. Vacío para no mostrarlo.
-export const DEMO = "/quebracho/calendario";
+export const DEMO = "/cambel/calendario";
 
 // Todos los botones de suscripción llevan a la inscripción de la app. El plan viaja en la dirección
 // para que /alta pueda dejarlo elegido.
