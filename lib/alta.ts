@@ -34,7 +34,9 @@ export const DATOS_VACIOS: Omit<DatosAlta, "plan"> = {
   instagram: "",
   email: "",
   whatsapp: "",
+  // No se pregunta al suscribirse: arranca de vos y se cambia desde el Perfil.
   trato: "vos",
+  // Tampoco se pregunta: arranca con esta paleta y se cambia desde el Perfil.
   paleta: "bosque",
 };
 

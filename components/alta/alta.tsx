@@ -4,12 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clasesBoton, Falta } from "@/components/landing/base";
 import { PRECIO_CM, PRECIOS } from "@/components/landing/contenido";
-import { Publicacion } from "@/components/landing/piezas";
 import { Icono } from "@/components/ui";
 import {
   armarEstudio,
   DATOS_VACIOS,
-  PALETAS,
   planDeLaMarca,
   procesarPago,
   slugLibre,
@@ -19,7 +17,7 @@ import {
 } from "@/lib/alta";
 import { repositorio } from "@/lib/datos";
 import { urlCorta } from "@/lib/sitio";
-import { PLANES, RUBROS, type Plan, type Trato } from "@/lib/tipos";
+import { PLANES, RUBROS, type Plan } from "@/lib/tipos";
 
 type Paso = "plan" | "marca" | "pago" | "listo";
 
@@ -37,12 +35,6 @@ const OPCIONES: { id: PlanElegido; nombre: string; resumen: string }[] = [
     nombre: "Community Manager",
     resumen: "Una cuenta por cada marca que llevás, todas desde el mismo panel.",
   },
-];
-
-const TRATOS: { id: Trato; texto: string }[] = [
-  { id: "vos", texto: "De vos" },
-  { id: "usted", texto: "De usted" },
-  { id: "tu", texto: "De tú" },
 ];
 
 const nombreDelPlan = (plan: PlanElegido) => OPCIONES.find((o) => o.id === plan)?.nombre ?? "";
@@ -92,7 +84,7 @@ function Indicador({ paso }: { paso: Paso }) {
             >
               {hecho ? <Icono nombre="check" className="size-3.5" /> : i + 1}
             </span>
-            <span className={`text-sm ${activo ? "font-semibold" : "text-suave"}`}>{p.nombre}</span>
+            <span className={`whitespace-nowrap text-sm ${activo ? "font-semibold" : "text-suave"}`}>{p.nombre}</span>
             {i < PASOS.length - 1 && <span className={`h-px flex-1 ${hecho ? "bg-tinta" : "bg-linea"}`} />}
           </li>
         );
@@ -126,7 +118,6 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
   const cambiar = <K extends keyof DatosAlta>(clave: K, valor: DatosAlta[K]) =>
     setDatos((d) => ({ ...d, [clave]: valor }));
 
-  const vistaPrevia = useMemo(() => armarEstudio(datos, "vista-previa"), [datos]);
   const errores = useMemo(() => (intentado ? validar(datos) : {}), [intentado, datos]);
   const planMarca: Plan = planDeLaMarca(datos);
 
@@ -264,7 +255,7 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
               Con esto armamos tu espacio. Después lo completás y lo afinás desde tu perfil.
             </p>
 
-            <div className="mt-8 grid gap-10 md:grid-cols-[1.15fr_1fr]">
+            <div className="mt-8 max-w-xl">
               <form
                 className="flex flex-col gap-5"
                 noValidate
@@ -353,54 +344,6 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
                   </fieldset>
                 )}
 
-                <fieldset>
-                  <legend className="text-sm font-medium">¿Cómo le hablás a tu público?</legend>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {TRATOS.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        aria-pressed={datos.trato === t.id}
-                        onClick={() => cambiar("trato", t.id)}
-                        className={`min-h-10 rounded-full px-4 text-sm font-medium transition ${
-                          datos.trato === t.id ? "bg-tinta text-fondo" : "border border-linea bg-panel text-suave hover:text-tinta"
-                        }`}
-                      >
-                        {t.texto}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-
-                <fieldset>
-                  <legend className="text-sm font-medium">Elegí una paleta</legend>
-                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {PALETAS.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        aria-pressed={datos.paleta === p.id}
-                        onClick={() => cambiar("paleta", p.id)}
-                        className={`rounded-xl border bg-panel p-3 text-left transition ${
-                          datos.paleta === p.id ? "border-tinta ring-2 ring-tinta/10" : "border-linea hover:border-tinta/40"
-                        }`}
-                      >
-                        <span className="flex gap-1" aria-hidden>
-                          {Object.values(p.colores).map((c) => (
-                            <span key={c} className="size-5 rounded-full ring-1 ring-black/10" style={{ background: c }} />
-                          ))}
-                        </span>
-                        <span className="mt-2 block text-sm font-medium">{p.nombre}</span>
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-
-                {/* En celular la vista previa va dentro del formulario, antes de los botones. */}
-                <div className="md:hidden">
-                  <VistaPrevia estudio={vistaPrevia} rubro={datos.rubro} />
-                </div>
-
                 <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
                   <button type="button" onClick={() => setPaso("plan")} className={clasesBoton("secundario")}>
                     Volver
@@ -412,11 +355,6 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
                 </div>
               </form>
 
-              <div className="hidden md:block">
-                <div className="sticky top-6">
-                  <VistaPrevia estudio={vistaPrevia} rubro={datos.rubro} />
-                </div>
-              </div>
             </div>
           </section>
         )}
@@ -542,33 +480,5 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
         )}
       </div>
     </main>
-  );
-}
-
-function VistaPrevia({ estudio, rubro }: { estudio: ReturnType<typeof armarEstudio>; rubro: string }) {
-  const nombre = estudio.nombre || "Tu marca";
-  return (
-    <div>
-      <p className="text-sm font-medium">Así se verían tus piezas</p>
-      <div className="mt-3 max-w-[320px]">
-        <Publicacion
-          marca={{ ...estudio, nombre }}
-          pieza={{
-            id: "c",
-            formato: "post",
-            area: rubro || "Tu rubro",
-            contenido: {
-              titulo: "Tu primera publicación",
-              bajada: "Con tu logo, tus colores y tu forma de hablar.",
-              puntos: [{ titulo: "Planificada para el mes" }, { titulo: "Lista para aprobar" }, { titulo: "Para publicar" }],
-              cierre: "Escribinos y contanos.",
-              texto: "",
-              hashtags: [],
-            },
-          }}
-        />
-      </div>
-      <p className="mt-3 text-[13px] leading-relaxed text-suave">Después podés cambiar colores, tipografía y logo desde tu perfil.</p>
-    </div>
   );
 }
