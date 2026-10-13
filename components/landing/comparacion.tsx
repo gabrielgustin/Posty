@@ -18,7 +18,7 @@ const OPCIONES: { id: Quien; nombre: string; quien: Quien[]; costo: string; deta
   },
   {
     id: "cm",
-    nombre: "Un community manager",
+    nombre: "Community manager",
     quien: ["cm", "cm", "cm", "vos"],
     costo: "Honorario a convenir",
     detalle: "Un profesional dedicado: el costo más alto del mes.",
