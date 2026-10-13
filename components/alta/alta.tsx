@@ -105,6 +105,7 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
   const [creada, setCreada] = useState<{ slug: string; nombre: string } | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [emailRepetido, setEmailRepetido] = useState(false);
+  const [acepto, setAcepto] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const primeraVez = useRef(true);
 
@@ -442,6 +443,26 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
               cobro con Mercado Pago, el pago se completa en este paso.
             </p>
 
+            <label className="mt-5 flex items-start gap-3 text-[14px] leading-relaxed">
+              <input
+                type="checkbox"
+                checked={acepto}
+                onChange={(e) => setAcepto(e.target.checked)}
+                className="mt-1 size-4 shrink-0 accent-[var(--coral)]"
+              />
+              <span>
+                Leí y acepto los{" "}
+                <Link href="/terminos" target="_blank" className="font-semibold underline underline-offset-4">
+                  Términos y condiciones
+                </Link>{" "}
+                y la{" "}
+                <Link href="/privacidad" target="_blank" className="font-semibold underline underline-offset-4">
+                  Política de privacidad
+                </Link>
+                .
+              </span>
+            </label>
+
             {errorPago && (
               <p role="alert" className="mt-4 rounded-xl bg-[var(--coral)]/15 px-4 py-3 text-sm">
                 {errorPago}
@@ -454,7 +475,7 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
               </button>
               <button
                 type="button"
-                disabled={procesando}
+                disabled={procesando || !acepto}
                 onClick={suscribirme}
                 className={`${clasesBoton("primario")} disabled:opacity-70 sm:flex-1`}
               >

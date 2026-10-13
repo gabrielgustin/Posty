@@ -49,6 +49,12 @@ export function Pie() {
               Consultas
             </a>
           )}
+          <Link href="/terminos" className="transition hover:text-tinta">
+            Términos
+          </Link>
+          <Link href="/privacidad" className="transition hover:text-tinta">
+            Privacidad
+          </Link>
         </nav>
       </div>
 
