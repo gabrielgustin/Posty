@@ -40,8 +40,13 @@ export function Formulario() {
     if (hayBaseDeDatos && identificador.includes("@")) {
       const sesion = await iniciarSesionConEmail(identificador, String(datos.get("clave") ?? ""));
       if (sesion) {
-        if ((await esAdministrador()) && (await abrirAdminConSesion((await tokenDeSesion()) ?? ""))) {
-          router.push("/admin");
+        if (await esAdministrador()) {
+          if (await abrirAdminConSesion((await tokenDeSesion()) ?? "")) {
+            router.push("/admin");
+            return;
+          }
+          setAviso("Sos administrador, pero falta configurar el secreto de sesión del servidor (POSTY_SECRETO_SESION).");
+          setBuscando(false);
           return;
         }
         let cuenta: string | null = null;

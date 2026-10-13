@@ -1,3 +1,4 @@
+import { autorizarIA } from "@/lib/ia/acceso";
 import { generarTexto, iaDisponible } from "@/lib/ia/generarTexto";
 import type { Solicitud } from "@/lib/ia/tipos";
 import { FORMATOS } from "@/lib/tipos";
@@ -23,5 +24,8 @@ export async function POST(request: Request) {
   // Consulta liviana para que la pantalla sepa si hay IA conectada.
   if (cuerpo?.consulta === "estado") return Response.json({ ia: iaDisponible() });
   if (!esSolicitud(cuerpo)) return Response.json({ error: "Faltan datos para generar la pieza." }, { status: 400 });
+  const acceso = await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "generar");
+  if (!acceso.ok) return acceso.respuesta;
+  await acceso.registrar(cuerpo.formato);
   return Response.json(await generarTexto(cuerpo));
 }

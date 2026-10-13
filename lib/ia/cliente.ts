@@ -1,12 +1,19 @@
+import { hayBaseDeDatos, supabase } from "@/lib/supabase/cliente";
 import type { Recuerdo } from "@/lib/memoria";
 import type { Estudio } from "@/lib/tipos";
 import { perfilDe, type Borrador, type Mensaje, type Respuesta, type Resultado, type Solicitud } from "./tipos";
 
 // Llamadas desde el navegador al generador, que corre en el servidor.
 async function enviar<T>(ruta: string, cuerpo: unknown, error: string): Promise<T> {
+  // Con sesión, el servidor comprueba que la cuenta sea de esta persona y le aplica el tope del plan.
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (hayBaseDeDatos) {
+    const { data } = await supabase().auth.getSession();
+    if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+  }
   const respuesta = await fetch(ruta, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(cuerpo),
   });
   if (!respuesta.ok) throw new Error(error);
