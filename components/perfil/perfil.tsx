@@ -967,6 +967,36 @@ export function Perfil() {
             </div>
           </Seccion>
 
+          <Seccion
+            id="baja"
+            titulo="Baja de la suscripción"
+            ayuda="Sin permanencia. Si pedís la baja, tu cuenta sigue activa hasta el final del mes que ya pagaste."
+          >
+            {estudio.bajaSolicitada ? (
+              <div className="flex flex-col gap-3">
+                <p className="rounded-xl bg-realce px-4 py-3 text-sm">
+                  Pediste la baja el <strong>{estudio.bajaSolicitada}</strong>. Tu cuenta sigue activa hasta el final del
+                  período pagado y después no se renueva.
+                </p>
+                <div>
+                  <Boton onClick={() => cambiar({ bajaSolicitada: undefined })}>Me arrepentí, sigo con Posty</Boton>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <Boton
+                  onClick={() => {
+                    const aviso =
+                      "¿Pedir la baja? Tu cuenta sigue activa hasta el final del mes pagado y después no se renueva. Podés arrepentirte antes de esa fecha.";
+                    if (window.confirm(aviso)) cambiar({ bajaSolicitada: new Date().toISOString().slice(0, 10) });
+                  }}
+                >
+                  Pedir la baja
+                </Boton>
+              </div>
+            )}
+          </Seccion>
+
           <Seccion id="datos" titulo="Mis datos" ayuda="Tu información es tuya: te la podés llevar o borrar cuando quieras.">
             <MisDatos estudio={estudio} />
           </Seccion>

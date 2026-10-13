@@ -14,7 +14,13 @@ export const PRECIOS: Record<Plan, string> = { inicial: formatoPesos(30_000), av
 export const WHATSAPP = "5493512681910";
 
 // Respuestas de las preguntas frecuentes sobre la suscripción.
-export const CONDICIONES = { permanencia: "", cambioDePlan: "", cancelacion: "" };
+export const CONDICIONES = {
+  permanencia: "No. Es una suscripción mensual y no hay permanencia mínima: te quedás mientras te sirva.",
+  cambioDePlan:
+    "Sí, cuando quieras. Lo pedís desde tu perfil, en «Tu plan», y el cambio rige desde tu próximo cobro mensual.",
+  cancelacion:
+    "Desde tu perfil, con el botón «Pedir la baja». Tu cuenta sigue activa hasta el final del mes que ya pagaste y después no se renueva. Antes podés descargar todo tu contenido.",
+};
 
 // Plan "Community Manager" (varias marcas): el precio sube con la cantidad de marcas (lib/precios.ts).
 // PRECIO_CM es el precio de entrada, con las marcas mínimas.

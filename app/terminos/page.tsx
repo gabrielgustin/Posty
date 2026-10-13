@@ -41,14 +41,18 @@ export default function Terminos() {
           El cobro se hace de forma recurrente a través de Mercado Pago. {NOMBRE} no guarda los datos de tu tarjeta.
         </p>
         <p>
-          <Falta>condiciones: permanencia, cambio de plan y falta de pago</Falta>
+          No hay permanencia mínima. Podés pedir un cambio de plan cuando quieras, desde tu perfil; rige desde el próximo
+          cobro mensual.
+        </p>
+        <p>
+          <Falta>qué pasa si un cobro es rechazado (plazos antes de suspender la cuenta)</Falta>
         </p>
       </Apartado>
 
       <Apartado titulo="4. Cancelación y baja">
         <p>
-          Podés pedir la baja cuando quieras. Se hace efectiva al final del período ya pagado, salvo lo que corresponda por
-          tus derechos como consumidor. La baja no borra tus datos de inmediato: ver la Política de privacidad.
+          Podés pedir la baja cuando quieras, con el botón «Pedir la baja» de tu perfil. Se hace efectiva al final del período
+          ya pagado, salvo lo que corresponda por tus derechos como consumidor. La baja no borra tus datos de inmediato: ver la Política de privacidad.
         </p>
         <p>
           <Falta>botón de arrepentimiento y plazos (revisar Ley 24.240 y Resolución 424/2020)</Falta>

@@ -75,6 +75,13 @@ export function DetalleCliente() {
         </div>
       </div>
 
+      {estudio.bajaSolicitada && (
+        <p role="status" className="rounded-2xl border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-400/10 dark:text-amber-100">
+          <strong>Pidió la baja el {estudio.bajaSolicitada}.</strong> Seguí el cobro hasta el final del período pagado y
+          después dala de baja desde acá.
+        </p>
+      )}
+
       {baja && (
         <p role="status" className="rounded-2xl border border-linea bg-realce p-4 text-sm">
           Esta cuenta está de baja: no suma al ingreso ni al consumo del resumen. Los números de abajo son los que tendría si estuviera activa.

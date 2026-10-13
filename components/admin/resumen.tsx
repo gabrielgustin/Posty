@@ -203,6 +203,9 @@ export function Resumen() {
                       {c.estudio.nombre}
                     </Link>
                     <p className="text-xs text-suave">{c.estudio.rubro || c.estudio.bajada}</p>
+                    {c.estudio.bajaSolicitada && (
+                      <p className="text-xs font-semibold text-red-700 dark:text-red-300">Pidió la baja</p>
+                    )}
                   </td>
                   <td className="px-4 py-3.5">{NOMBRE_PLAN(c.estudio.plan)}</td>
                   <td className="px-4 py-3.5 tabular-nums">
