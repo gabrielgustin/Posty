@@ -50,6 +50,22 @@ export function Pie() {
           )}
         </nav>
       </div>
+
+      <div className="border-t border-linea">
+        <div className="mx-auto flex max-w-6xl items-center justify-center gap-3 px-5 py-5 text-sm text-suave md:px-8">
+          <span>Powered by</span>
+          <a
+            href="https://www.autogestiva.com.ar"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Autogestiva (se abre en una pestaña nueva)"
+            className="transition hover:opacity-80"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/aliados/autogestiva.png" alt="Autogestiva" className="h-12 w-auto" />
+          </a>
+        </div>
+      </div>
     </footer>
   );
 }
