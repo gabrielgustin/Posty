@@ -41,13 +41,13 @@ export function Portada() {
 
         {/* Abanico de piezas de tres marcas de ejemplo. */}
         <div className="entrada relative mx-auto aspect-[5/4] w-full max-w-[540px]" style={{ "--retraso": "180ms" } as React.CSSProperties} aria-hidden>
-          <div className="absolute left-[1%] top-[16%] w-[40%] -rotate-6" style={{ translate: "0 calc(var(--sy, 0) * -0.07px)" }}>
+          <div className="absolute left-[1%] top-[16%] w-[40%] -rotate-6">
             <Publicacion marca={ALBA.marca} pieza={ALBA.post} />
           </div>
-          <div className="absolute right-[1%] top-[20%] w-[31%] rotate-6" style={{ translate: "0 calc(var(--sy, 0) * -0.03px)" }}>
+          <div className="absolute right-[1%] top-[20%] w-[31%] rotate-6">
             <Historia marca={NOGAL.marca} pieza={NOGAL.historia} />
           </div>
-          <div className="absolute left-[33%] top-0 z-10 w-[36%]" style={{ translate: "0 calc(var(--sy, 0) * -0.1px)" }}>
+          <div className="absolute left-[33%] top-0 z-10 w-[36%]">
             <Reel marca={LUMBRE.marca} pieza={LUMBRE.reel} />
           </div>
         </div>

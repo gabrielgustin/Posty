@@ -53,15 +53,13 @@ export function Revelar({
   );
 }
 
-// Barra de progreso de lectura, sombra de la barra superior, sección activa en el menú y
-// un desplazamiento mínimo de las piezas de la portada (variable --sy).
+// Barra de progreso de lectura, sombra de la barra superior y sección activa en el menú.
+// No hay paralaje: mover elementos con el scroll se siente como un temblor en el celular.
 export function EfectosScroll() {
   const progreso = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const raiz = document.querySelector<HTMLElement>(".landing");
     const cabecera = document.querySelector<HTMLElement>(".landing > header");
-    const quieto = reducirMovimiento();
     let pendiente = false;
 
     const actualizar = () => {
@@ -70,7 +68,6 @@ export function EfectosScroll() {
       const total = document.documentElement.scrollHeight - window.innerHeight;
       if (progreso.current) progreso.current.style.transform = `scaleX(${total > 0 ? Math.min(1, y / total) : 0})`;
       if (cabecera) cabecera.dataset.scrolled = String(y > 8);
-      if (raiz && !quieto) raiz.style.setProperty("--sy", String(Math.min(y, 900)));
     };
     const alMover = () => {
       if (pendiente) return;
