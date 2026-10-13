@@ -61,8 +61,9 @@ export function Pie() {
             aria-label="Autogestiva (se abre en una pestaña nueva)"
             className="transition hover:opacity-80"
           >
+            {/* Logo recoloreado a Tinta y recortado, para que acompañe la paleta de Posty. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/aliados/autogestiva.png" alt="Autogestiva" className="h-12 w-auto" />
+            <img src="/aliados/autogestiva-tinta.png" alt="Autogestiva" className="h-10 w-auto" />
           </a>
         </div>
       </div>
