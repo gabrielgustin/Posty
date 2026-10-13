@@ -14,7 +14,7 @@ export function Portada() {
             Contenido mensual para tus redes
           </p>
           <h1 className="entrada mt-6 text-balance text-[38px] leading-[1.08] tracking-tight md:text-[56px]">
-            Tu contenido de redes, sin vueltas.
+            Tu contenido de redes, <span className="text-[var(--coral)]">sin vueltas.</span>
           </h1>
           <p className="entrada mt-6 max-w-xl text-lg leading-relaxed text-suave" style={{ "--retraso": "140ms" } as React.CSSProperties}>
             {NOMBRE} planifica el mes y arma cada publicación, historia y reel con tu logo, tus colores y tu forma de
