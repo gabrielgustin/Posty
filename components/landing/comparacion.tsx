@@ -2,31 +2,26 @@ import { Seccion } from "./base";
 import { NOMBRE } from "./contenido";
 import { Revelar } from "./efectos";
 
-// Quién hace cada paso del mes en cada opción. Las tres columnas comparten los mismos pasos,
-// así que se lee de un vistazo cuánto queda de tu lado.
+// Posty frente a un community manager: los mismos pasos del mes y, sobre todo, lo que cuesta cada uno.
 type Quien = "posty" | "cm" | "vos";
 
 const PASOS = ["Pensar qué publicar", "Diseñar las piezas", "Escribir los textos", "Revisar y aprobar", "Publicar"];
 
-const OPCIONES: { id: Quien; nombre: string; quien: Quien[]; costo: string; destacada?: boolean }[] = [
+const OPCIONES: { id: Quien; nombre: string; quien: Quien[]; costo: string; detalle: string; destacada?: boolean }[] = [
   {
     id: "posty",
     nombre: NOMBRE,
     quien: ["posty", "posty", "posty", "vos", "vos"],
-    costo: "Cuota mensual fija, según el plan",
+    costo: "Una cuota mensual fija",
+    detalle: "Sabés lo que pagás cada mes, sin honorarios a convenir.",
     destacada: true,
   },
   {
     id: "cm",
     nombre: "Un community manager",
     quien: ["cm", "cm", "cm", "vos", "cm"],
-    costo: "Honorario mensual a convenir",
-  },
-  {
-    id: "vos",
-    nombre: "Hacerlo vos",
-    quien: ["vos", "vos", "vos", "vos", "vos"],
-    costo: "Tus horas",
+    costo: "Honorario a convenir",
+    detalle: "Un profesional dedicado: el costo más alto del mes.",
   },
 ];
 
@@ -43,11 +38,10 @@ export function Comparacion() {
       banda
       escalonado
       titulo="¿Quién hace qué cada mes?"
-      bajada="El trabajo es el mismo en las tres opciones. Mirá cuánto queda de tu lado."
+      bajada={`${NOMBRE} hace el mismo trabajo que un community manager, con una cuota mucho más accesible.`}
     >
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
         {OPCIONES.map((opcion, n) => {
-          const tuParte = opcion.quien.filter((q) => q === "vos").length;
           return (
             <Revelar
               como="article"
@@ -60,17 +54,12 @@ export function Comparacion() {
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-lg tracking-tight">{opcion.nombre}</h3>
                 {opcion.destacada && (
-                  <span className="rounded-full bg-[var(--coral)] px-3 py-1 text-xs font-bold text-tinta">La más liviana</span>
+                  <span className="rounded-full bg-[var(--coral)] px-3 py-1 text-xs font-bold text-tinta">Más accesible</span>
                 )}
               </div>
 
-              <p className="mt-5 flex items-baseline gap-2">
-                <span className="titulo text-5xl tracking-tight">
-                  {tuParte}
-                  <span className="text-suave"> de {PASOS.length}</span>
-                </span>
-              </p>
-              <p className="mt-1 text-sm text-suave">pasos que hacés vos</p>
+              <p className="titulo mt-5 text-3xl leading-tight tracking-tight md:text-4xl">{opcion.costo}</p>
+              <p className="mt-2 text-[15px] text-suave">{opcion.detalle}</p>
 
               <div className="mt-4 flex gap-1.5" aria-hidden>
                 {opcion.quien.map((q, i) => (
@@ -96,10 +85,6 @@ export function Comparacion() {
                 })}
               </ol>
 
-              <p className="mt-auto border-t border-linea pt-4 text-sm text-suave">
-                <span className="font-semibold text-tinta">Costo: </span>
-                {opcion.costo}
-              </p>
             </Revelar>
           );
         })}
