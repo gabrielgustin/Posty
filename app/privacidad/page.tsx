@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "@/components/landing/landing.css";
 import { NOMBRE } from "@/components/landing/contenido";
-import { Apartado, Falta, PaginaLegal } from "@/components/landing/legal";
+import { Apartado, PaginaLegal } from "@/components/landing/legal";
 import { SITIO } from "@/lib/sitio";
 
 export const metadata: Metadata = {
@@ -12,11 +12,11 @@ export const metadata: Metadata = {
 
 export default function Privacidad() {
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizado="octubre de 2026 (borrador)">
+    <PaginaLegal titulo="Política de privacidad" actualizado="octubre de 2026">
       <Apartado titulo="1. Quién es responsable de tus datos">
         <p>
-          El responsable es <Falta>razón social y CUIT</Falta>, con domicilio en <Falta>domicilio legal</Falta>. Si tenés
-          preguntas sobre tus datos, escribinos a <Falta>email de contacto</Falta>.
+          El responsable es el titular de {NOMBRE}, que presta el servicio desde la República Argentina. Si tenés preguntas
+          sobre tus datos, escribinos por WhatsApp o desde la app.
         </p>
       </Apartado>
 
@@ -51,6 +51,10 @@ export default function Privacidad() {
           <li>Prestarte el servicio: armar, mostrar y entregar tu contenido.</li>
           <li>Cobrar tu suscripción y avisarte lo importante de tu cuenta.</li>
           <li>Mejorar y mantener la plataforma y cuidar su seguridad.</li>
+          <li>
+            Evitar que se repita contenido: las piezas de más de 3 meses salen de tu calendario, pero guardamos un registro
+            mínimo (tema, título, formato y fecha) para no volver a proponerte lo mismo.
+          </li>
         </ul>
         <p>No vendemos tus datos ni los usamos para publicidad de terceros.</p>
       </Apartado>
@@ -58,13 +62,12 @@ export default function Privacidad() {
       <Apartado titulo="4. Con quién los compartimos">
         <p>Para dar el servicio usamos proveedores que tratan datos en nuestro nombre:</p>
         <ul>
-          <li>Alojamiento y base de datos: <Falta>proveedores confirmados (por ejemplo Vercel y Supabase)</Falta>.</li>
+          <li>Alojamiento y base de datos: Vercel y Supabase.</li>
           <li>
-            Inteligencia artificial: el perfil de tu marca y el pedido de contenido se envían al proveedor de IA para
-            generar los textos. <Falta>proveedor y condiciones de uso de datos</Falta>
+            Inteligencia artificial: el perfil de tu marca y el pedido de contenido se envían al proveedor de IA (Anthropic)
+            para generar los textos.
           </li>
           <li>Pagos: Mercado Pago.</li>
-          <li>Envío de emails: <Falta>proveedor</Falta>.</li>
         </ul>
         <p>Algunos de estos proveedores pueden estar en otros países.</p>
       </Apartado>
@@ -72,15 +75,15 @@ export default function Privacidad() {
       <Apartado titulo="5. Cuánto tiempo los conservamos">
         <p>
           Mientras tengas la cuenta activa. Si pedís la baja, conservamos tus datos por un tiempo razonable por si querés
-          volver y luego los eliminamos. <Falta>plazo de conservación</Falta> Podés pedir que los borremos antes.
+          volver. Podés pedir que los borremos antes, o usar «Eliminar mi cuenta» en tu perfil.
         </p>
       </Apartado>
 
       <Apartado titulo="6. Tus derechos">
         <p>
-          Podés acceder a tus datos, corregirlos, pedir que los eliminemos y llevarte una copia. Escribinos y lo gestionamos.
-          La Agencia de Acceso a la Información Pública es el órgano de control de la Ley 25.326 y atiende denuncias y
-          reclamos por incumplimientos.
+          Podés acceder a tus datos, corregirlos, pedir que los eliminemos y llevarte una copia: desde tu perfil o
+          escribiéndonos. La Agencia de Acceso a la Información Pública es el órgano de control de la Ley 25.326 y atiende
+          denuncias y reclamos por incumplimientos.
         </p>
       </Apartado>
 

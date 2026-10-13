@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Falta } from "./base";
 import { enlaceWhatsApp, NOMBRE, WHATSAPP } from "./contenido";
 
 // Cuerpo común de las páginas legales (Términos y Privacidad).
@@ -27,13 +26,6 @@ export function PaginaLegal({
       </header>
 
       <main className="mx-auto max-w-3xl px-5 py-10 md:py-14">
-        <p
-          role="note"
-          className="mb-8 rounded-2xl bg-[var(--sol)]/40 px-4 py-3 text-sm leading-relaxed"
-        >
-          <strong>Borrador para revisión.</strong> Este texto es una base de trabajo: debe revisarlo un abogado y completarse
-          con los datos de la empresa antes de usarse con clientes. Lo que falta está marcado en amarillo.
-        </p>
         <h1 className="text-3xl tracking-tight md:text-4xl">{titulo}</h1>
         <p className="mt-2 text-sm text-suave">Última actualización: {actualizado}</p>
         <div className="mt-8 flex flex-col gap-8 text-[16px] leading-relaxed">{children}</div>
@@ -72,4 +64,3 @@ export function Apartado({ titulo, children }: { titulo: string; children: React
   );
 }
 
-export { Falta };
