@@ -18,7 +18,7 @@ Estado: demo funcional con datos locales. Lo que sigue en "Hoja de ruta" todaví
 app/
   layout.tsx              html, fuentes y tema (compartido)
   page.tsx                landing de venta ........................ área Landing
-  alta/                   inscripción (reservada) ................. panel
+  alta/                   inscripción: plan, marca, pago simulado . panel
   (panel)/                grupo de rutas: no cambia las URLs
     layout.tsx            carga los datos de la cuenta
     [estudio]/            /<cuenta>/perfil|calendario|generador|aprobacion|entrega|historial
@@ -130,7 +130,7 @@ Cobro previsto con Mercado Pago Suscripciones: un webhook actualiza `suscripcion
 2. **Backend**: proyecto Supabase, esquema y RLS, ingreso por mail, implementación de `Repositorio`, tabla `uso_ia` y topes por plan.
 3. **Despliegue**: Vercel conectado al repositorio, dominio propio, variables de entorno.
 4. **Cobro**: Mercado Pago Suscripciones y suspensión automática.
-5. **Alta autoservicio** en `/alta`, con prueba gratuita.
+5. **Alta autoservicio** en `/alta` (hoy solo front, con pago simulado): guardar la cuenta en la base, cobrar de verdad con `procesarPago` y sumar prueba gratuita.
 6. **Planificación automática** al inicio de cada mes y avisos por mail.
 7. **Publicación directa en Instagram** (requiere aprobación de la app en Meta; iniciar el trámite temprano).
 8. **Video en servidor** con Remotion, para pasar de la grabación en el navegador a un MP4 de calidad completa.

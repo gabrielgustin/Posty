@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEstudio } from "@/components/proveedor-datos";
+import { useEstudio, useRestaurarDemo } from "@/components/proveedor-datos";
 import { LogoEstudio } from "@/components/piezas/base";
 import { Icono } from "@/components/ui";
 import { PLANES, porRevisar, type Estudio } from "@/lib/tipos";
@@ -138,7 +138,8 @@ function BotonTema() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { listo, estudio, piezas, restaurar } = useEstudio();
+  const { listo, estudio, piezas } = useEstudio();
+  const restaurarDemo = useRestaurarDemo();
   const avisos: Record<string, number> = {
     aprobacion: piezas.filter(porRevisar).length,
     entrega: piezas.filter((p) => p.estado === "aprobada").length,
@@ -210,7 +211,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center justify-between">
             <button
               type="button"
-              onClick={() => restaurar()}
+              onClick={() => restaurarDemo()}
               className="rounded-lg px-2 py-1.5 text-xs text-suave hover:bg-realce hover:text-tinta"
             >
               Restaurar datos de ejemplo

@@ -27,6 +27,13 @@ export interface Voz {
 
 // Cuenta de un cliente. En el código se llama "estudio" porque el primer
 // cliente fue un estudio jurídico; sirve para cualquier rubro.
+// Cuenta de Instagram que la marca toma como referencia de estilo, temas o formatos.
+export interface Referencia {
+  usuario: string; // sin @
+  nota?: string; // qué le gusta de la cuenta
+  ejemplo?: string; // texto de una publicación, pegado por la marca
+}
+
 export interface Estudio {
   id: string;
   slug: string;
@@ -49,6 +56,8 @@ export interface Estudio {
   temasPermitidos: string[];
   temasProhibidos: string[];
   hashtagsFijos: string[];
+  // Opcional: las cuentas creadas antes de esta función no lo tienen.
+  referencias?: Referencia[];
   aclaracion: string;
   contacto: { whatsapp: string; web: string; email: string; direccion: string; horario: string };
 }

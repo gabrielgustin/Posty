@@ -26,6 +26,12 @@
 - La redacción y el chat con Claude están implementados pero no se probaron con una clave real durante el armado de la demo.
 - No hay límite de uso: cada pieza y cada mensaje del chat consumen créditos de la clave cargada. "Completar el mes" hace un pedido por publicación.
 
+## Cuentas de referencia
+
+- El perfil permite cargar hasta 10 cuentas de Instagram como referencia, pero **la app no lee lo que publican**: no hay conexión con Instagram para eso. Se usa lo que la marca escribe de cada una (qué le gusta y, opcionalmente, un texto pegado) y se le pasa a la IA como inspiración. Sin IA conectada no se usan.
+- La IA tiene la instrucción de no copiar ni parafrasear de cerca lo que se le pasa.
+- Leer las publicaciones de esas cuentas requeriría la API de Instagram de Meta, que exige una aplicación aprobada y permisos, y solo alcanza a cuentas profesionales. Queda para una etapa posterior.
+
 ## Planes y planificación
 
 - "Completar el mes" genera lo que falta desde hoy hasta fin del mes que se está mirando. No corre solo al empezar el mes.
@@ -59,7 +65,7 @@
 
 - Los cambios se guardan en el navegador de cada dispositivo. No se comparten entre la computadora y el celular, y se pierden si se borran los datos del sitio.
 - No hay ingreso con usuario y contraseña ni separación real entre cuentas: el selector deja ver cualquiera.
-- No hay alta de cuentas nuevas ni cobros.
+- El alta (`/alta`) crea la cuenta solo en el navegador de quien la hizo y el pago es simulado: no hay cobro real ni la cuenta existe en otro dispositivo. "Restaurar datos de ejemplo" borra esas cuentas.
 - "Ya la publiqué" lo marca la persona: la app no verifica que la pieza esté en la red.
 - El historial no registra quién hizo cada cosa, porque no hay usuarios.
 

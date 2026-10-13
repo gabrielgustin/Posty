@@ -58,7 +58,8 @@ Antes de cada reunión: Perfil → "Restaurar datos de ejemplo". Las fechas de l
 | --- | --- |
 | `app/page.tsx` y `components/landing` | La landing de venta (`/`). Los datos que faltan definir (precios, WhatsApp y condiciones) se completan en `components/landing/contenido.ts`. |
 | `app/(panel)/[estudio]/…` | Las seis pantallas. Cada cuenta tiene su propia dirección (`/cambel/…`). En el código una cuenta se llama `Estudio`. El grupo `(panel)` no cambia las URLs: sirve para que solo el panel cargue los datos. |
-| `app/alta` | Lugar reservado para la inscripción de nuevas cuentas. |
+| `app/alta`, `components/alta`, `lib/alta.ts` | Inscripción de punta a punta, solo en el navegador: plan, marca con vista previa, pago simulado y cuenta lista. La cuenta nueva se guarda en este navegador. `procesarPago` (en `lib/alta.ts`) es el único punto a cambiar para cobrar con Mercado Pago. |
+| `lib/sitio.ts` | Dominio público (`SITIO`) del que salen los enlaces absolutos, el sitemap y los metadatos. |
 | `app/api/generar` | Servicio que redacta el contenido de una pieza. |
 | `app/api/conversar` | Servicio del asistente del Generador (un turno de chat). |
 | `components/piezas` | Plantillas con la marca del estudio (post, carrusel, historia y reel). |
@@ -77,7 +78,7 @@ Antes de cada reunión: Perfil → "Restaurar datos de ejemplo". Las fechas de l
 | --- | --- | --- |
 | Datos | Arrancan de `data/*.json` y los cambios se guardan en el navegador | Base de datos (Neon o Supabase): escribir otra implementación de `Repositorio` y cambiar una línea en `lib/datos/index.ts` |
 | Usuarios | No hay ingreso; cualquiera cambia de cuenta con el selector | Ingreso, permisos por cuenta y roles (quién genera, quién aprueba) |
-| Alta y planes | Página de aviso en `/alta`; el plan se cambia a mano en el Perfil | Inscripción, cobro mensual y límites por plan |
+| Alta y planes | `/alta` crea la cuenta en el navegador con un pago simulado; el plan se cambia a mano en el Perfil | Guardar la cuenta en la base, cobro real y límites por plan |
 | Textos | Claude si hay clave; si no, ejemplos | Clave propia del servicio, control de gasto por estudio |
 | Planificación | "Completar el mes" a pedido | Generación automática al inicio de cada mes y avisos al cliente |
 | Otros rubros | El modelo y el chequeo los contemplan; los textos de ejemplo son jurídicos | Bancos de ejemplo y reglas por rubro |

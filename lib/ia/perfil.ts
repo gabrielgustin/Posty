@@ -8,6 +8,19 @@ const ESCALA = (valor: number, bajo: string, alto: string) =>
 
 const lista = (items: string[]) => (items.length ? items.join("; ") : "sin definir");
 
+// Cuentas de Instagram que la marca eligió como inspiración. La IA no ve lo que
+// publican: solo lo que la marca cuenta de ellas.
+function referenciasDe(p: Perfil) {
+  const refs = p.referencias ?? [];
+  if (refs.length === 0) return "";
+  const filas = refs.slice(0, 10).map((r) => {
+    const nota = r.nota?.trim() ? ` · lo que le gusta de esa cuenta: ${r.nota.trim().slice(0, 300)}` : "";
+    const ejemplo = r.ejemplo?.trim() ? `\n  Publicación de ejemplo que pegó la marca: ${r.ejemplo.trim().slice(0, 1500)}` : "";
+    return `- @${r.usuario}${nota}${ejemplo}`;
+  });
+  return `Cuentas de Instagram que la marca toma como referencia (no tenés acceso a lo que publican; solo sabés lo que la marca cuenta de ellas):\n${filas.join("\n")}`;
+}
+
 // Todo lo que la marca cargó en su perfil, en texto, para dárselo a la IA.
 export function describirPerfil(p: Perfil) {
   const v = p.voz;
@@ -28,6 +41,7 @@ export function describirPerfil(p: Perfil) {
     `Llamado a la acción preferido: ${v.llamado || "sin definir"}`,
     v.ejemplos ? `Textos que le gustan como referencia de estilo:\n${v.ejemplos}` : "",
     v.notas ? `Otras indicaciones de estilo: ${v.notas}` : "",
+    referenciasDe(p),
     `Temas sobre los que quiere publicar: ${lista(p.temasPermitidos)}`,
     `Temas prohibidos: ${lista(p.temasProhibidos)}`,
     `Hashtags que van siempre: ${p.hashtagsFijos.join(" ") || "ninguno"}`,

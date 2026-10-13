@@ -1,18 +1,20 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useEstudio } from "@/components/proveedor-datos";
+import { useEstudio, useRestaurarDemo } from "@/components/proveedor-datos";
 import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
 import { TIPOGRAFIAS } from "@/lib/marca";
-import { PLANES, RUBROS, type Emojis, type Estudio, type Plan, type Trato, type Voz } from "@/lib/tipos";
+import { MAX_EJEMPLO, MAX_NOTA, MAX_REFERENCIAS, usuarioDeInstagram } from "@/lib/referencias";
+import { PLANES, RUBROS, type Emojis, type Estudio, type Plan, type Referencia, type Trato, type Voz } from "@/lib/tipos";
 
 const SECCIONES = [
   ["negocio", "Tu negocio"],
   ["marca", "Marca"],
   ["voz", "Voz y estilo"],
   ["publico", "Público"],
+  ["referencias", "Referencias"],
   ["contenido", "Contenido"],
   ["contacto", "Contacto"],
   ["plan", "Plan"],
@@ -84,6 +86,7 @@ function pendientes(e: Estudio) {
     [e.objetivos.length > 0, "Elegir objetivos", "publico"],
     [e.pilares.length > 0, "Definir pilares de contenido", "contenido"],
     [e.temasPermitidos.length >= 5, "Cargar al menos 5 temas", "contenido"],
+    [(e.referencias ?? []).length > 0, "Sumar cuentas de referencia", "referencias"],
     [e.temasProhibidos.length > 0, "Indicar temas prohibidos", "contenido"],
     [!!(e.contacto.whatsapp || e.contacto.email), "Sumar un WhatsApp o un mail", "contacto"],
     [!!e.contacto.web.trim(), "Sumar la web", "contacto"],
@@ -101,6 +104,120 @@ function Seccion({ id, titulo, ayuda, children }: { id?: string; titulo: string;
       {ayuda && <p className="mt-1 text-sm text-suave">{ayuda}</p>}
       <div className="mt-5 flex flex-col gap-6">{children}</div>
     </Tarjeta>
+  );
+}
+
+// Cuentas de Instagram que el cliente toma como referencia. No se leen de Instagram:
+// la marca cuenta qué le gusta de cada una y, si quiere, pega un texto de ejemplo.
+function Referencias({
+  valores,
+  onCambio,
+  propio,
+}: {
+  valores: Referencia[];
+  onCambio(valores: Referencia[]): void;
+  propio: string;
+}) {
+  const [texto, setTexto] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  function agregar() {
+    const usuario = usuarioDeInstagram(texto);
+    if (!usuario) return setError("No parece un usuario de Instagram. Escribilo como @usuario o pegá el link del perfil.");
+    if (usuario === propio.toLowerCase()) return setError("Esa es la cuenta de tu propia marca.");
+    if (valores.some((v) => v.usuario === usuario)) return setError("Esa cuenta ya está en la lista.");
+    if (valores.length >= MAX_REFERENCIAS) return setError(`Podés cargar hasta ${MAX_REFERENCIAS} cuentas.`);
+    onCambio([...valores, { usuario }]);
+    setTexto("");
+    setError(null);
+  }
+
+  const cambiar = (usuario: string, cambios: Partial<Referencia>) =>
+    onCambio(valores.map((v) => (v.usuario === usuario ? { ...v, ...cambios } : v)));
+
+  return (
+    <div>
+      <p className="rounded-xl bg-realce px-4 py-3 text-sm leading-relaxed">
+        Hoy no leemos esas cuentas de forma automática. Contanos qué te gusta de cada una y, si querés, pegá el texto de
+        una publicación: lo usamos como referencia de estilo y de temas, sin copiarlo.
+      </p>
+
+      {valores.length > 0 && (
+        <ul className="mt-4 flex flex-col gap-3">
+          {valores.map((r) => (
+            <li key={r.usuario} className="rounded-xl border border-linea p-4">
+              <div className="flex items-center justify-between gap-3">
+                <a
+                  href={`https://www.instagram.com/${r.usuario}/`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="truncate text-sm font-semibold text-coral-profundo underline-offset-4 hover:underline"
+                >
+                  @{r.usuario}
+                </a>
+                <button
+                  type="button"
+                  aria-label={`Quitar @${r.usuario}`}
+                  onClick={() => onCambio(valores.filter((v) => v.usuario !== r.usuario))}
+                  className="grid size-8 shrink-0 place-items-center rounded-lg text-suave hover:bg-realce hover:text-tinta"
+                >
+                  <Icono nombre="cerrar" className="size-4" />
+                </button>
+              </div>
+              <label className="mt-3 block">
+                <span className="mb-1 block text-xs text-suave">¿Qué te gusta de esta cuenta?</span>
+                <textarea
+                  rows={2}
+                  maxLength={MAX_NOTA}
+                  className={CAMPO}
+                  value={r.nota ?? ""}
+                  onChange={(e) => cambiar(r.usuario, { nota: e.target.value })}
+                  placeholder="Por ejemplo: explica trámites en pocas láminas y con humor."
+                />
+              </label>
+              <label className="mt-3 block">
+                <span className="mb-1 block text-xs text-suave">Un texto suyo que te haya gustado (opcional)</span>
+                <textarea
+                  rows={3}
+                  maxLength={MAX_EJEMPLO}
+                  className={CAMPO}
+                  value={r.ejemplo ?? ""}
+                  onChange={(e) => cambiar(r.usuario, { ejemplo: e.target.value })}
+                  placeholder="Pegá acá el texto de una publicación."
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-4 flex gap-2">
+        <div className="relative flex-1">
+          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave">@</span>
+          <input
+            value={texto}
+            onChange={(e) => {
+              setTexto(e.target.value);
+              setError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                agregar();
+              }
+            }}
+            placeholder="usuario o link del perfil"
+            aria-label="Cuenta de Instagram de referencia"
+            className={`${CAMPO} pl-8`}
+          />
+        </div>
+        <Boton onClick={agregar} disabled={!texto.trim()}>
+          <Icono nombre="mas" className="size-4" />
+          <span className="hidden sm:inline">Agregar</span>
+        </Boton>
+      </div>
+      {error && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
+    </div>
   );
 }
 
@@ -300,7 +417,8 @@ function VistaPrevia({ estudio }: { estudio: Estudio }) {
 }
 
 export function Perfil() {
-  const { listo, estudio, guardarEstudio, restaurar } = useEstudio();
+  const { listo, estudio, guardarEstudio } = useEstudio();
+  const restaurarDemo = useRestaurarDemo();
   const archivo = useRef<HTMLInputElement>(null);
   if (!listo || !estudio) return null;
 
@@ -642,6 +760,18 @@ export function Perfil() {
             </div>
           </Seccion>
 
+          <Seccion
+            id="referencias"
+            titulo="Cuentas de referencia"
+            ayuda="Perfiles de Instagram que te inspiran: de tu rubro, de otros rubros o de tu competencia."
+          >
+            <Referencias
+              valores={estudio.referencias ?? []}
+              onCambio={(referencias) => cambiar({ referencias })}
+              propio={estudio.usuario}
+            />
+          </Seccion>
+
           <Seccion id="contenido" titulo="Contenido" ayuda="De qué hablás, de qué no, y qué va siempre al pie.">
             <Lista
               etiqueta="Pilares de contenido"
@@ -740,9 +870,9 @@ export function Perfil() {
             </div>
           </Seccion>
 
-          <Seccion titulo="Datos de la demo" ayuda="Vuelve las cuentas, el calendario y el historial al estado inicial.">
+          <Seccion titulo="Datos de la demo" ayuda="Vuelve todo al estado inicial. Se borran las cuentas que hayas creado en este navegador y los cambios hechos.">
             <div>
-              <Boton onClick={() => restaurar()}>Restaurar datos de ejemplo</Boton>
+              <Boton onClick={() => restaurarDemo()}>Restaurar datos de ejemplo</Boton>
             </div>
           </Seccion>
         </div>

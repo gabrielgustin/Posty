@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import estudiosDeEjemplo from "@/data/estudios.json";
 import { repositorio } from "@/lib/datos";
 import { nuevoId } from "@/lib/texto";
 import type { Accion, Estudio, Evento, Pieza } from "@/lib/tipos";
@@ -109,4 +110,22 @@ export function useEstudio() {
     [datos.historial, estudio?.id],
   );
   return { ...datos, estudio, piezas, historial };
+}
+
+// Vuelve la demo a los datos de ejemplo. Pide confirmación porque borra las
+// cuentas creadas en este navegador; si la cuenta que se estaba viendo era una de
+// ellas, lleva a la primera cuenta de ejemplo en vez de dejar una pantalla vacía.
+export function useRestaurarDemo() {
+  const { restaurar } = useDatos();
+  const router = useRouter();
+  const { estudio: actual } = useParams<{ estudio: string }>();
+  return async () => {
+    const aviso =
+      "Se van a borrar las cuentas que creaste en este navegador y los cambios que hiciste. ¿Volvemos a los datos de ejemplo?";
+    if (!window.confirm(aviso)) return;
+    await restaurar();
+    if (!estudiosDeEjemplo.some((e) => e.slug === actual)) {
+      router.push(`/${estudiosDeEjemplo[0].slug}/calendario`);
+    }
+  };
 }
