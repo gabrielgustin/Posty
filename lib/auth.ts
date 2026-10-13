@@ -1,3 +1,4 @@
+import { salirDeAdmin } from "@/app/admin/acciones";
 import { hayBaseDeDatos, registroReal, supabase } from "@/lib/supabase/cliente";
 import { armarEstudio, slugLibre, type DatosAlta } from "@/lib/alta";
 import { repositorioSupabase } from "@/lib/datos/supabase";
@@ -14,6 +15,20 @@ export async function iniciarSesionConEmail(email: string, clave: string) {
 
 export async function cerrarSesion() {
   if (hayBaseDeDatos) await supabase().auth.signOut();
+}
+
+// Cierra todo: la sesión de la base y la de administración. Termina con una carga completa de
+// la portada para que no quede en pantalla nada de la cuenta anterior.
+export async function cerrarSesionCompleta() {
+  try {
+    await cerrarSesion();
+  } catch {}
+  try {
+    await salirDeAdmin();
+  } catch {}
+  // Carga completa a propósito: así no queda en memoria nada de la sesión anterior.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.href = "/";
 }
 
 // Primera cuenta (slug) a la que pertenece la persona ingresada.

@@ -8,6 +8,7 @@ import { LogoEstudio } from "@/components/piezas/base";
 import { WHATSAPP } from "@/components/landing/contenido";
 import { Icono } from "@/components/ui";
 import { esDueno } from "@/lib/admin/es-dueno";
+import { cerrarSesionCompleta } from "@/lib/auth";
 import { PLANES, porRevisar, type Estudio } from "@/lib/tipos";
 
 const SECCIONES = [
@@ -99,13 +100,14 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
                 Ayuda
               </a>
             )}
-            <Link
-              href="/"
+            <button
+              type="button"
+              onClick={() => void cerrarSesionCompleta()}
               className="flex w-full items-center gap-3 rounded-lg p-2 text-sm text-suave hover:bg-realce hover:text-tinta"
             >
               <Icono nombre="salir" className="size-4" />
               Cerrar sesión
-            </Link>
+            </button>
           </div>
         </div>
       )}
@@ -289,13 +291,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
               Ayuda
             </a>
           )}
-          <Link
-            href="/"
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-suave transition hover:bg-realce hover:text-tinta"
+          <button
+            type="button"
+            onClick={() => void cerrarSesionCompleta()}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-suave transition hover:bg-realce hover:text-tinta"
           >
             <Icono nombre="salir" />
             Cerrar sesión
-          </Link>
+          </button>
           <div className="flex items-center justify-end">
             <BotonTema />
           </div>
@@ -308,13 +311,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <SelectorEstudio estudio={estudio} seccion={seccion} />
         </div>
         <BotonTema />
-        <Link
-          href="/"
+        <button
+          type="button"
           aria-label="Cerrar sesión"
+          onClick={() => void cerrarSesionCompleta()}
           className="grid size-10 place-items-center rounded-xl text-suave transition hover:bg-realce hover:text-tinta"
         >
           <Icono nombre="salir" />
-        </Link>
+        </button>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 md:px-10 md:pb-12 md:pt-10">

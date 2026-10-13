@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { verificarAcceso } from "@/lib/accesos";
 import {
   completarAltaPendiente,
@@ -19,9 +18,20 @@ const CAMPO =
 
 export function Formulario() {
   const [estado, accion, enCurso] = useActionState<EstadoIngreso, FormData>(ingresar, null);
-  const router = useRouter();
   const [buscando, setBuscando] = useState(false);
   const [aviso, setAviso] = useState("");
+  const formulario = useRef<HTMLFormElement>(null);
+
+  // Next conserva la pantalla al navegar: si alguien sale y vuelve a "Iniciar sesión", el
+  // formulario tiene que estar vacío y listo, no con el "Entrando…" de la vez anterior.
+  useEffect(() => {
+    const limpiar = formulario.current;
+    return () => {
+      setBuscando(false);
+      setAviso("");
+      limpiar?.reset();
+    };
+  }, []);
 
   // Primero se prueba con las cuentas creadas en este navegador (lib/accesos.ts); si ninguna
   // coincide, el servidor decide (cuenta de demostración y administración).
@@ -31,7 +41,9 @@ export function Formulario() {
     setBuscando(true);
     const slug = await verificarAcceso(String(datos.get("usuario") ?? ""), String(datos.get("clave") ?? ""));
     if (slug) {
-      router.push(`/${slug}/calendario`);
+      // Carga completa a propósito: así no queda en memoria nada de la sesión anterior.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = `/${slug}/calendario`;
       return;
     }
 
@@ -42,7 +54,9 @@ export function Formulario() {
       if (sesion) {
         if (await esAdministrador()) {
           if (await abrirAdminConSesion((await tokenDeSesion()) ?? "")) {
-            router.push("/admin");
+            // Carga completa a propósito: así no queda en memoria nada de la sesión anterior.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+            window.location.href = "/admin";
             return;
           }
           // Sin el secreto de sesión no se puede abrir /admin: se sigue al panel de su propia cuenta.
@@ -54,7 +68,9 @@ export function Formulario() {
           cuenta = await cuentaDeLaSesion();
         }
         if (cuenta) {
-          router.push(`/${cuenta}/calendario`);
+          // Carga completa a propósito: así no queda en memoria nada de la sesión anterior.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          window.location.href = `/${cuenta}/calendario`;
           return;
         }
         setAviso("Ingresaste, pero tu email todavía no tiene un espacio armado. Empezá desde la suscripción.");
@@ -72,7 +88,7 @@ export function Formulario() {
   }
 
   return (
-    <form onSubmit={enviar} className="mt-8 flex flex-col gap-5">
+    <form ref={formulario} onSubmit={enviar} className="mt-8 flex flex-col gap-5">
       <label className="block text-sm font-medium">
         Usuario o email
         <input

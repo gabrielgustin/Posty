@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { salirDeAdmin } from "@/app/admin/acciones";
+import { cerrarSesionCompleta } from "@/lib/auth";
 import { Icono } from "@/components/ui";
 
 export function MarcoAdmin({ children }: { children: React.ReactNode }) {
@@ -21,15 +21,14 @@ export function MarcoAdmin({ children }: { children: React.ReactNode }) {
           >
             Alta de un cliente
           </Link>
-          <form action={salirDeAdmin}>
-            <button
-              type="submit"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-linea px-3 text-sm font-medium hover:bg-realce"
-            >
-              <Icono nombre="salir" className="size-4" />
-              Cerrar sesión
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={() => void cerrarSesionCompleta()}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-linea px-3 text-sm font-medium hover:bg-realce"
+          >
+            <Icono nombre="salir" className="size-4" />
+            Cerrar sesión
+          </button>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-8 md:py-10">{children}</main>
