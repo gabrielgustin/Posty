@@ -49,13 +49,15 @@ export function paleta(estudio: Estudio, variante: Variante): Paleta {
   const { primario, acento } = estudio.colores;
   const base = estudio.colores[variante];
   const oscuro = esOscuro(base);
-  // Sobre el color secundario el acento puede perder contraste: se usa el texto.
+  // Sobre algunos fondos el acento pierde contraste (por ejemplo coral sobre amarillo): se usa el texto.
+  const [clara, oscura] = [luminancia(base), luminancia(acento)].sort((a, b) => b - a);
+  const pocoLegible = (clara + 0.05) / (oscura + 0.05) < 2;
   const contraste = Math.abs(luminancia(base) - luminancia(acento));
   return {
     fondo: base,
     texto: oscuro ? "#FFFFFF" : esOscuro(primario) ? primario : "#16181C",
     suave: oscuro ? "rgba(255,255,255,0.76)" : "rgba(20,24,28,0.66)",
-    acento: contraste < 0.12 ? (oscuro ? "#FFFFFF" : primario) : acento,
+    acento: contraste < 0.12 || pocoLegible ? (oscuro ? "#FFFFFF" : primario) : acento,
   };
 }
 
