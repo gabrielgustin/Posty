@@ -26,6 +26,11 @@
 - La redacción y el chat con Claude están implementados pero no se probaron con una clave real durante el armado de la demo.
 - No hay límite de uso: cada pieza y cada mensaje del chat consumen créditos de la clave cargada. "Completar el mes" hace un pedido por publicación.
 
+## Cuenta suspendida
+
+- La suspensión la escribe el dueño desde `/admin` y el panel la muestra, pero en la demo **solo se aplica en el navegador**: los datos de las cuentas viven en el navegador de quien las usa, así que quien edite su almacenamiento local puede saltarla. Con backend, el estado se impone en el servidor y en la base (RLS), no en la pantalla.
+- Quien entra al panel como dueño se reconoce por una cookie firmada que valida el servidor (`esDueno()`); ve la cuenta suspendida con un aviso y un botón para volver a Administración.
+
 ## Cuentas de referencia
 
 - El perfil permite cargar hasta 10 cuentas de Instagram como referencia, pero **la app no lee lo que publican**: no hay conexión con Instagram para eso. Se usa lo que la marca escribe de cada una (qué le gusta y, opcionalmente, un texto pegado) y se le pasa a la IA como inspiración. Sin IA conectada no se usan.

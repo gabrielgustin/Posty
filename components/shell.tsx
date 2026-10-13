@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEstudio, useRestaurarDemo } from "@/components/proveedor-datos";
 import { LogoEstudio } from "@/components/piezas/base";
+import { WHATSAPP } from "@/components/landing/contenido";
 import { Icono } from "@/components/ui";
+import { esDueno } from "@/lib/admin/es-dueno";
 import { PLANES, porRevisar, type Estudio } from "@/lib/tipos";
 
 const SECCIONES = [
@@ -137,9 +139,53 @@ function BotonTema() {
   );
 }
 
+// Lo que ve el cliente cuando el dueño de Posty suspendió su cuenta.
+function CuentaSuspendida({ nombre }: { nombre: string }) {
+  const mensaje = `Hola, la cuenta ${nombre} figura suspendida en Posty. ¿Me pueden ayudar a reactivarla?`;
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-16">
+      <LogoPosty className="h-10 w-auto self-start" />
+      <h1 className="mt-8 text-3xl font-bold tracking-tight">Esta cuenta está en pausa</h1>
+      <p className="mt-4 text-[15px] leading-relaxed text-suave">
+        Pausamos el acceso al panel de <strong className="font-semibold text-tinta">{nombre}</strong>. Si fue un error o querés
+        reactivarla, escribinos y lo resolvemos.
+      </p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        {WHATSAPP && (
+          <a
+            href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-coral px-5 font-titulo text-sm font-bold text-sobre-coral hover:brightness-95"
+          >
+            Escribinos por WhatsApp
+          </a>
+        )}
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-linea bg-panel px-5 font-titulo text-sm font-bold hover:bg-realce"
+        >
+          Volver a la portada
+        </Link>
+      </div>
+    </main>
+  );
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const { listo, estudio, piezas } = useEstudio();
   const restaurarDemo = useRestaurarDemo();
+  // El servidor dice si quien mira es el dueño de Posty (null mientras responde).
+  const [dueno, setDueno] = useState<boolean | null>(null);
+  useEffect(() => {
+    let vigente = true;
+    esDueno()
+      .then((valor) => vigente && setDueno(valor))
+      .catch(() => vigente && setDueno(false));
+    return () => {
+      vigente = false;
+    };
+  }, []);
   const avisos: Record<string, number> = {
     aprobacion: piezas.filter(porRevisar).length,
     entrega: piezas.filter((p) => p.estado === "aprobada").length,
@@ -159,6 +205,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </Link>
       </main>
     );
+  }
+
+  const suspendida = estudio.estado === "suspendida";
+  if (suspendida && dueno !== true) {
+    // Mientras se consulta, no se muestra el panel para que no aparezca un instante.
+    return dueno === null ? <div className="min-h-dvh" /> : <CuentaSuspendida nombre={estudio.nombre} />;
   }
 
   return (
@@ -201,6 +253,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
         <div className="mt-auto flex flex-col gap-1">
+          {dueno && (
+            <Link
+              href="/admin"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-coral-profundo transition hover:bg-realce"
+            >
+              <Icono nombre="izquierda" />
+              Volver a Administración
+            </Link>
+          )}
           <Link
             href="/"
             className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-suave transition hover:bg-realce hover:text-tinta"
@@ -237,6 +298,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 md:px-10 md:pb-12 md:pt-10">
+        {dueno && (
+          <div
+            role="status"
+            className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-sol/30 px-4 py-3 text-sm"
+          >
+            <span>
+              {suspendida
+                ? "Esta cuenta está suspendida: solo la ves vos, como administrador."
+                : `Estás viendo la cuenta de ${estudio.nombre} como administrador.`}
+            </span>
+            <Link href="/admin" className="font-titulo font-bold underline underline-offset-4">
+              Volver a Administración
+            </Link>
+          </div>
+        )}
         {children}
       </main>
 
