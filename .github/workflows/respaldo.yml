@@ -1,0 +1,41 @@
+name: Respaldo de la base
+
+# Copia diaria de la base de datos de Posty. Hace falta el secreto SUPABASE_DB_URL
+# (cadena de conexión de Supabase). Sirve además para mantener activo el plan gratuito.
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Instalar el cliente de Postgres 17
+        if: env.SUPABASE_DB_URL != ''
+        run: |
+          sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          wget -qO- https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo tee /etc/apt/trusted.gpg.d/pgdg.asc > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Volcar los datos
+        if: env.SUPABASE_DB_URL != ''
+        run: |
+          pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --no-privileges -f respaldo-public.sql
+          pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --table=auth.users --table=auth.identities -f respaldo-usuarios.sql
+          gzip respaldo-public.sql respaldo-usuarios.sql
+
+      - name: Guardar el respaldo (14 días)
+        if: env.SUPABASE_DB_URL != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: respaldo-*.sql.gz
+          retention-days: 14
+
+      - name: Aviso si falta el secreto
+        if: env.SUPABASE_DB_URL == ''
+        run: echo "::warning::Falta el secreto SUPABASE_DB_URL: no se hizo ningún respaldo."

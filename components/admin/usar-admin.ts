@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDatos } from "@/components/proveedor-datos";
 import {
   AJUSTES_INICIALES,
@@ -11,6 +11,12 @@ import {
   type DatosAdmin,
   type Ficha,
 } from "@/lib/admin/almacen";
+import {
+  agregarCobroEnBase,
+  guardarAjustesEnBase,
+  guardarFichaEnBase,
+  leerAdminDeBase,
+} from "@/lib/admin/base";
 import { calcularCliente, mesDe, type Cliente } from "@/lib/admin/metricas";
 import type { EstadoCuenta, Estudio, Plan } from "@/lib/tipos";
 
@@ -23,21 +29,63 @@ export function useAdmin() {
   // Se fija al cargar, en el navegador: así el render no depende del reloj.
   const [ahora, setAhora] = useState(0);
 
-  useEffect(() => {
-    // Después del primer render, para que servidor y navegador dibujen lo mismo.
-    Promise.resolve().then(() => {
-      setAdmin(leerAdmin());
-      setAhora(Date.now());
-    });
-  }, []);
+  const actual = useRef<DatosAdmin | null>(null);
+  const { listo: datosListos, real } = datos;
 
-  const cambiar = useCallback((cambio: (previo: DatosAdmin) => DatosAdmin) => {
-    setAdmin((previo) => {
-      const siguiente = cambio(previo ?? { ajustes: AJUSTES_INICIALES, fichas: {} });
-      guardarAdmin(siguiente);
-      return siguiente;
-    });
-  }, []);
+  // Con una cuenta real (sesión de administrador) se lee de la base; en la demostración, del navegador.
+  useEffect(() => {
+    if (!datosListos) return;
+    let cancelado = false;
+    (async () => {
+      let cargado: DatosAdmin;
+      try {
+        cargado = real ? await leerAdminDeBase() : leerAdmin();
+      } catch {
+        cargado = leerAdmin();
+      }
+      if (cancelado) return;
+      actual.current = cargado;
+      setAdmin(cargado);
+      setAhora(Date.now());
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [datosListos, real]);
+
+  const cambiar = useCallback(
+    (cambio: (previo: DatosAdmin) => DatosAdmin) => {
+      const previo = actual.current ?? { ajustes: AJUSTES_INICIALES, fichas: {} };
+      const siguiente = cambio(previo);
+      actual.current = siguiente;
+      setAdmin(siguiente);
+      if (!real) {
+        guardarAdmin(siguiente);
+        return;
+      }
+      // Se guarda solo lo que cambió.
+      const pendientes: Promise<void>[] = [];
+      if (siguiente.ajustes !== previo.ajustes) pendientes.push(guardarAjustesEnBase(siguiente.ajustes));
+      for (const [slug, f] of Object.entries(siguiente.fichas)) {
+        const antes = previo.fichas[slug];
+        if (f === antes) continue;
+        if (!antes || f.nota !== antes.nota || f.movimientos !== antes.movimientos || f.desde !== antes.desde) {
+          pendientes.push(guardarFichaEnBase(slug, f));
+        }
+        if (f.cobros.length > (antes?.cobros.length ?? 0)) pendientes.push(agregarCobroEnBase(slug, f.cobros[0]));
+      }
+      Promise.all(pendientes).catch(() => {
+        // Si la base rechaza el cambio, se vuelve a lo guardado.
+        leerAdminDeBase()
+          .then((guardado) => {
+            actual.current = guardado;
+            setAdmin(guardado);
+          })
+          .catch(() => {});
+      });
+    },
+    [real],
+  );
 
   const ajustes = admin?.ajustes ?? AJUSTES_INICIALES;
   const fichas = admin?.fichas;
