@@ -8,7 +8,7 @@ const PUNTOS = [
   },
   {
     titulo: "Todo en un solo lugar",
-    texto: "Pasás de una marca a otra desde el mismo panel, con su calendario y sus piezas por aprobar.",
+    texto: "Pasás de una marca a otra desde el mismo panel, con su calendario y sus piezas por aprobar. En la demo ya lo podés ver con dos cuentas de ejemplo.",
   },
   {
     titulo: "Vos ponés el criterio",
@@ -22,7 +22,7 @@ export function ParaCms() {
       id="community-managers"
       banda
       titulo="¿Llevás las redes de varios emprendimientos?"
-      bajada={`${NOMBRE} también es para vos. Menos tiempo armando piezas, más tiempo para cada cliente.`}
+      bajada={`${NOMBRE} también está pensado para vos: menos tiempo armando piezas, más tiempo para cada cliente. Es lo que estamos armando ahora.`}
     >
       <ul className="grid gap-x-8 gap-y-8 md:grid-cols-3">
         {PUNTOS.map((punto) => (
@@ -33,6 +33,9 @@ export function ParaCms() {
         ))}
       </ul>
       <p className="mt-10 text-[15px] text-suave">
+        Todavía no hay ingreso para que una misma persona lleve varias marcas: es lo próximo que viene.
+      </p>
+      <p className="mt-3 text-[15px] text-suave">
         {CONDICIONES_CM || <Falta>precio y condiciones para community managers y agencias</Falta>}
       </p>
     </Seccion>

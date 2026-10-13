@@ -46,7 +46,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string; falta?: string }[
   {
     pregunta: "¿Me sirve si soy community manager?",
     respuesta:
-      `Sí. Podés llevar varias marcas, cada una con su perfil, su calendario y su plan, y pasar de una a otra desde el mismo lugar. ${NOMBRE} arma las piezas y vos ponés el criterio.`,
+      `Está pensado para eso. En la demo ya se ven dos cuentas de ejemplo, cada una con su perfil, su calendario y su plan, y se pasa de una a otra desde el mismo lugar. Que una misma persona lleve varias marcas con su propio ingreso es lo próximo que viene.`,
   },
   {
     pregunta: "¿Puedo pedir cambios?",
