@@ -85,6 +85,15 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
               {e.id === estudio.id && <Icono nombre="check" className="size-4" />}
             </button>
           ))}
+          <div className="mt-1 border-t border-linea pt-1">
+            <Link
+              href="/"
+              className="flex w-full items-center gap-3 rounded-lg p-2 text-sm text-suave hover:bg-realce hover:text-tinta"
+            >
+              <Icono nombre="salir" className="size-4" />
+              Cerrar sesión
+            </Link>
+          </div>
         </div>
       )}
     </div>
@@ -190,15 +199,24 @@ export function Shell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="mt-auto flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => restaurar()}
-            className="rounded-lg px-2 py-1.5 text-xs text-suave hover:bg-realce hover:text-tinta"
+        <div className="mt-auto flex flex-col gap-1">
+          <Link
+            href="/"
+            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-suave transition hover:bg-realce hover:text-tinta"
           >
-            Restaurar datos de ejemplo
-          </button>
-          <BotonTema />
+            <Icono nombre="salir" />
+            Cerrar sesión
+          </Link>
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => restaurar()}
+              className="rounded-lg px-2 py-1.5 text-xs text-suave hover:bg-realce hover:text-tinta"
+            >
+              Restaurar datos de ejemplo
+            </button>
+            <BotonTema />
+          </div>
         </div>
       </aside>
 
@@ -208,6 +226,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <SelectorEstudio estudio={estudio} seccion={seccion} />
         </div>
         <BotonTema />
+        <Link
+          href="/"
+          aria-label="Cerrar sesión"
+          className="grid size-10 place-items-center rounded-xl text-suave transition hover:bg-realce hover:text-tinta"
+        >
+          <Icono nombre="salir" />
+        </Link>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 md:px-10 md:pb-12 md:pt-10">

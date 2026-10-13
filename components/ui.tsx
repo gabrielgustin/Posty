@@ -22,6 +22,7 @@ const TRAZOS: Record<string, React.ReactNode> = {
     </>
   ),
   entrega: <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" />,
+  salir: <path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M9 12h10" />,
   historial: (
     <>
       <circle cx="12" cy="12" r="8.5" />

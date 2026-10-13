@@ -230,7 +230,7 @@ function Mes() {
         )}
       </Tarjeta>
 
-      <dl className="mb-6 grid grid-cols-4 gap-2 sm:gap-3">
+      <dl className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         {[
           { nombre: "Por revisar", punto: COLOR_ESTADO.pendiente.punto, cantidad: delMes.filter(porRevisar).length },
           { nombre: "Aprobadas", punto: COLOR_ESTADO.aprobada.punto, cantidad: delMes.filter((p) => p.estado === "aprobada").length },
