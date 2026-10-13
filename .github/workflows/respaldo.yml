@@ -38,4 +38,5 @@ jobs:
 
       - name: Aviso si falta el secreto
         if: env.SUPABASE_DB_URL == ''
-        run: echo "::warning::Falta el secreto SUPABASE_DB_URL: no se hizo ningún respaldo."
+        run: |
+          echo "::warning::Falta el secreto SUPABASE_DB_URL, no se hizo ningun respaldo."
