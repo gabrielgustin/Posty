@@ -109,7 +109,7 @@ export function Historia({
 
       {controles && (
         <>
-          <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/45 to-transparent p-[4cqw] pb-[12cqw] text-white">
+          <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/35 to-transparent p-[4cqw] pb-[12cqw] text-white">
             <div className="flex gap-[1.6cqw]">
               <span className="h-[0.9cqw] flex-1 rounded-full bg-white" />
               <span className="h-[0.9cqw] flex-1 rounded-full bg-white" />
@@ -122,7 +122,7 @@ export function Historia({
             </div>
           </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-[3cqw] bg-gradient-to-t from-black/50 to-transparent p-[4cqw] pt-[12cqw] text-white">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-[3cqw] bg-gradient-to-t from-black/40 to-transparent p-[4cqw] pt-[12cqw] text-white">
             <span className="min-w-0 flex-1 truncate rounded-full border border-white/70 px-[4cqw] py-[1.8cqw] text-[4.2cqw]">
               Enviar mensaje
             </span>
@@ -156,7 +156,7 @@ export function Reel({ marca, pieza, controles = true, className = "" }: PropsVe
 
       {controles && (
         <>
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/45 to-transparent px-[5cqw] pb-[12cqw] pt-[5cqw] text-white">
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/35 to-transparent px-[5cqw] pb-[12cqw] pt-[5cqw] text-white">
             <span className="text-[5.4cqw] font-bold drop-shadow">Reels</span>
             <Icono nombre="reel" className="size-[7cqw]" />
           </div>
@@ -167,7 +167,7 @@ export function Reel({ marca, pieza, controles = true, className = "" }: PropsVe
             <Icono nombre="enviar" className="size-[8cqw]" />
           </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-[5cqw] pb-[5cqw] pt-[22cqw] text-white">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-[5cqw] pb-[5cqw] pt-[22cqw] text-white">
             <div className="flex items-center gap-[2.4cqw] pr-[12cqw]">
               <Avatar marca={marca} className="w-[9cqw]" />
               <span className="min-w-0 truncate text-[4.2cqw] font-semibold">{marca.usuario}</span>

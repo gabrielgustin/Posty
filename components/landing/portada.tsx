@@ -45,10 +45,10 @@ export function Portada() {
             <Publicacion marca={ALBA.marca} pieza={ALBA.post} />
           </div>
           <div className="absolute right-[1%] top-[20%] w-[31%] rotate-6" style={{ translate: "0 calc(var(--sy, 0) * -0.03px)" }}>
-            <Historia marca={NOGAL.marca} pieza={NOGAL.historia} controles={false} />
+            <Historia marca={NOGAL.marca} pieza={NOGAL.historia} />
           </div>
           <div className="absolute left-[33%] top-0 z-10 w-[36%]" style={{ translate: "0 calc(var(--sy, 0) * -0.1px)" }}>
-            <Reel marca={LUMBRE.marca} pieza={LUMBRE.reel} controles={false} />
+            <Reel marca={LUMBRE.marca} pieza={LUMBRE.reel} />
           </div>
         </div>
       </div>
