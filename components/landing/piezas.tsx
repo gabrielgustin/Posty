@@ -190,3 +190,35 @@ export function Reel({ marca, pieza, controles = true, className = "" }: PropsVe
     </div>
   );
 }
+
+// Publicación dentro de un feed de Instagram, en un marco 9:16 del mismo tamaño que la historia
+// y el reel: usuario arriba, la pieza 4:5, acciones y texto abajo. Todo se mide en cqw.
+export function PublicacionFeed({ marca, pieza, className = "" }: Props) {
+  return (
+    <div className={`${MARCO} ${CONTENEDOR} aspect-[9/16] bg-white text-tinta ${className}`}>
+      <div className="flex items-center gap-[2.4cqw] px-[3.5cqw] py-[2.6cqw]">
+        <Avatar marca={marca} className="w-[8cqw]" />
+        <span className="min-w-0 flex-1 truncate text-[4cqw] font-semibold">{marca.usuario}</span>
+        <span className="text-[5cqw] leading-none text-suave">···</span>
+      </div>
+
+      <Escalado ancho={POST.ancho} alto={POST.alto}>
+        <PlantillaPost estudio={marca} pieza={pieza} />
+      </Escalado>
+
+      <div className="px-[3.5cqw] pt-[2.6cqw]">
+        <div className="flex items-center gap-[3cqw]">
+          <Icono nombre="corazon" className="size-[6.4cqw]" />
+          <Icono nombre="comentario" className="size-[6.4cqw]" />
+          <Icono nombre="enviar" className="size-[6.4cqw]" />
+          <Icono nombre="guardar" className="ml-auto size-[6.4cqw]" />
+        </div>
+        <p className="mt-[2cqw] text-[3.6cqw] font-semibold">Les gusta a 128 personas</p>
+        <p className="mt-[0.8cqw] line-clamp-2 text-[3.6cqw] leading-snug">
+          <span className="font-semibold">{marca.usuario}</span> {pieza.contenido.titulo}
+        </p>
+        <p className="mt-[1.4cqw] text-[2.8cqw] uppercase tracking-wide text-suave">Hace 2 horas</p>
+      </div>
+    </div>
+  );
+}

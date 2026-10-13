@@ -1,7 +1,7 @@
 import { Icono } from "@/components/ui";
 import { BotonInicio, clasesBoton } from "./base";
 import { ALBA, LUMBRE, NOGAL, NOMBRE } from "./contenido";
-import { Historia, Publicacion, Reel } from "./piezas";
+import { Historia, PublicacionFeed, Reel } from "./piezas";
 
 const CLAVES = ["Para cualquier rubro", "Nada sale sin tu aprobación"];
 
@@ -39,22 +39,21 @@ export function Portada() {
           </ul>
         </div>
 
-        {/* Tres piezas de tres marcas de ejemplo, todas de la misma altura (52 % del ancho del bloque):
-            la publicación es 4:5 y la historia y el reel 9:16, por eso difieren en ancho.
-            En el celular el bloque ocupa todo el ancho de la pantalla. */}
+        {/* Tres piezas de tres marcas de ejemplo, del mismo ancho y alto (marco 9:16): una publicación
+            del feed, un reel y una historia. En el celular el bloque ocupa todo el ancho de la pantalla. */}
         <div
           id="piezas-portada"
           className="entrada -mx-5 flex w-[calc(100%+2.5rem)] items-center justify-center py-[4cqw] [container-type:inline-size] sm:mx-auto sm:w-full sm:max-w-[540px]"
           style={{ "--retraso": "180ms" } as React.CSSProperties}
           aria-hidden
         >
-          <div className="-rotate-[4deg]" style={{ width: "41.6cqw" }}>
-            <Publicacion marca={ALBA.marca} pieza={ALBA.post} />
+          <div className="-rotate-[4deg]" style={{ width: "33cqw" }}>
+            <PublicacionFeed marca={ALBA.marca} pieza={ALBA.post} />
           </div>
-          <div className="z-10 -ml-[2cqw]" style={{ width: "29.2cqw" }}>
+          <div className="z-10 -ml-[2cqw]" style={{ width: "33cqw" }}>
             <Reel marca={LUMBRE.marca} pieza={LUMBRE.reel} />
           </div>
-          <div className="-ml-[2cqw] rotate-[4deg]" style={{ width: "29.2cqw" }}>
+          <div className="-ml-[2cqw] rotate-[4deg]" style={{ width: "33cqw" }}>
             <Historia marca={NOGAL.marca} pieza={NOGAL.historia} />
           </div>
         </div>
