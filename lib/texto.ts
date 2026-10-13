@@ -1,4 +1,4 @@
-const VACIAS = new Set(["de", "del", "la", "las", "el", "los", "y", "o", "con", "en", "a", "un", "una", "por", "que", "sobre"]);
+const VACIAS = new Set(["sin", "para", "como", "cuando", "tus", "sus", "de", "del", "la", "las", "el", "los", "y", "o", "con", "en", "a", "un", "una", "por", "que", "sobre"]);
 
 export function normalizar(texto: string) {
   return texto
@@ -7,7 +7,7 @@ export function normalizar(texto: string) {
     .replace(/[̀-ͯ]/g, "");
 }
 
-function palabrasClave(texto: string) {
+export function palabrasClave(texto: string) {
   return normalizar(texto)
     .split(/[^a-z0-9ñ]+/)
     .filter((p) => p.length > 2 && !VACIAS.has(p));

@@ -1,0 +1,141 @@
+"use client";
+
+import { ACLARACION } from "@/lib/ia/tipos";
+import { paleta, TIPOGRAFIAS } from "@/lib/marca";
+import type { Estudio, Pieza } from "@/lib/tipos";
+import { LogoEstudio, Simbolo } from "./base";
+import { POST, tamanioTitulo } from "./post";
+
+// Una lámina del carrusel (1080 × 1350). La 0 es la portada, la última el cierre
+// y las del medio desarrollan un punto cada una.
+export function LaminaCarrusel({
+  estudio,
+  pieza,
+  indice,
+}: {
+  estudio: Estudio;
+  pieza: Pick<Pieza, "area" | "contenido">;
+  indice: number;
+}) {
+  const { titulo, bajada, puntos, cierre } = pieza.contenido;
+  const total = puntos.length + 2;
+  const esPortada = indice === 0;
+  const esCierre = indice === total - 1;
+  const p = paleta(estudio, esPortada || esCierre ? "primario" : "fondo");
+  const base: React.CSSProperties = {
+    width: POST.ancho,
+    height: POST.alto,
+    background: p.fondo,
+    color: p.texto,
+    fontFamily: TIPOGRAFIAS[estudio.tipografia].familia,
+    padding: 88,
+    display: "flex",
+    flexDirection: "column",
+    position: "relative",
+    overflow: "hidden",
+  };
+  const pie = (
+    <div
+      style={{
+        marginTop: "auto",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        fontSize: 26,
+        color: p.suave,
+        position: "relative",
+      }}
+    >
+      <span style={{ fontWeight: 600, color: p.texto }}>@{estudio.usuario}</span>
+      <span style={{ fontVariantNumeric: "tabular-nums" }}>
+        {indice + 1} / {total}
+      </span>
+    </div>
+  );
+
+  if (esPortada) {
+    return (
+      <div style={base}>
+        <div style={{ position: "absolute", right: -170, top: 260, opacity: 0.1 }}>
+          <Simbolo estudio={estudio} alto={680} color={p.texto} acento={p.acento} />
+        </div>
+        <LogoEstudio estudio={estudio} alto={64} color={p.texto} />
+        <div style={{ marginTop: "auto", marginBottom: 90, position: "relative" }}>
+          <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", color: p.acento }}>
+            {pieza.area}
+          </div>
+          <div
+            style={{
+              marginTop: 30,
+              fontSize: tamanioTitulo(titulo, 108),
+              fontWeight: 700,
+              lineHeight: 1.03,
+              letterSpacing: "-0.02em",
+              textWrap: "balance",
+            }}
+          >
+            {titulo}
+          </div>
+          <div style={{ marginTop: 32, fontSize: 42, lineHeight: 1.3, color: p.suave }}>{bajada}</div>
+          <div
+            style={{
+              marginTop: 64,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 18,
+              fontSize: 30,
+              fontWeight: 600,
+              color: p.fondo,
+              background: p.acento,
+              padding: "18px 34px",
+              borderRadius: 999,
+            }}
+          >
+            {estudio.tono.estilo === "formal" ? "Deslice" : "Deslizá"} <span style={{ fontSize: 34 }}>→</span>
+          </div>
+        </div>
+        {pie}
+      </div>
+    );
+  }
+
+  if (esCierre) {
+    return (
+      <div style={base}>
+        <LogoEstudio estudio={estudio} alto={64} color={p.texto} />
+        <div style={{ marginTop: "auto", marginBottom: 90 }}>
+          <div style={{ width: 96, height: 8, background: p.acento, borderRadius: 8 }} />
+          <div style={{ marginTop: 44, fontSize: 76, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", textWrap: "balance" }}>
+            {cierre}
+          </div>
+          <div style={{ marginTop: 44, fontSize: 30, lineHeight: 1.4, color: p.suave }}>{ACLARACION}</div>
+        </div>
+        {pie}
+      </div>
+    );
+  }
+
+  const punto = puntos[indice - 1];
+  return (
+    <div style={base}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <LogoEstudio estudio={estudio} alto={52} color={p.texto} soloSimbolo={estudio.logo.tipo === "simbolo"} />
+        <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: p.suave }}>
+          {titulo.length > 34 ? pieza.area : titulo}
+        </span>
+      </div>
+      <div style={{ marginTop: "auto", marginBottom: 100 }}>
+        <div style={{ fontSize: 200, fontWeight: 700, lineHeight: 0.9, color: p.acento, letterSpacing: "-0.04em" }}>
+          {String(indice).padStart(2, "0")}
+        </div>
+        <div style={{ marginTop: 48, fontSize: 78, fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", textWrap: "balance" }}>
+          {punto.titulo}
+        </div>
+        {punto.texto && (
+          <div style={{ marginTop: 34, fontSize: 42, lineHeight: 1.35, color: p.suave, textWrap: "pretty" }}>{punto.texto}</div>
+        )}
+      </div>
+      {pie}
+    </div>
+  );
+}

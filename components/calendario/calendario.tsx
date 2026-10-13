@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useEstudio } from "@/components/proveedor-datos";
 import { COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
+import { revisar } from "@/lib/cumplimiento";
 import { DIAS_SEMANA, fechaCorta, fechaLarga, hoyISO, nombreMes, semanasDelMes } from "@/lib/fechas";
 import { ESTADOS, FORMATOS, type Estado, type Formato, type Pieza } from "@/lib/tipos";
 import { PanelPieza } from "./panel-pieza";
@@ -24,6 +25,7 @@ function Ficha({
   onAbrir(): void;
   arrastrable?: boolean;
 }) {
+  const conAlerta = pieza.estado !== "descartada" && pieza.estado !== "aprobada" && revisar(pieza.contenido).length > 0;
   return (
     <button
       type="button"
@@ -43,6 +45,7 @@ function Ficha({
         <span className="flex items-center gap-1 text-[11px] text-suave">
           <Icono nombre={pieza.formato} className="size-3.5" />
           {pieza.hora}
+          {conAlerta && <Icono nombre="alerta" className="ml-auto size-3.5 text-red-600" />}
         </span>
         <span className={`line-clamp-2 font-medium leading-snug ${pieza.estado === "descartada" ? "line-through" : ""}`}>
           {pieza.tema}

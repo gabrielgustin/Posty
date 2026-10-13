@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, CAMPO, EtiquetaEstado, EtiquetaFormato, Icono } from "@/components/ui";
 import { fechaCorta, fechaLarga } from "@/lib/fechas";
+import { pedirContenido } from "@/lib/ia/cliente";
 import { temaProhibido } from "@/lib/texto";
 import type { Pieza } from "@/lib/tipos";
 
@@ -12,6 +14,7 @@ export function PanelPieza({ pieza, onCerrar }: { pieza: Pieza; onCerrar(): void
   const { estudio, guardarPieza } = useEstudio();
   const [tema, setTema] = useState(pieza.tema);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
@@ -37,13 +40,30 @@ export function PanelPieza({ pieza, onCerrar }: { pieza: Pieza; onCerrar(): void
     setAviso("Nueva fecha guardada.");
   }
 
-  function guardarTema() {
-    guardarPieza(
-      { ...pieza, tema: limpio, estado: "pendiente", comentario: undefined, requiereRegenerar: true },
-      "tema",
-      `Antes: ${pieza.tema}`,
-    );
-    setAviso("Tema actualizado. La pieza vuelve a quedar pendiente de aprobación.");
+  async function guardarTema() {
+    setGuardando(true);
+    setAviso(null);
+    try {
+      const r = await pedirContenido(estudio!, { tema: limpio, formato: pieza.formato, area: pieza.area });
+      guardarPieza(
+        {
+          ...pieza,
+          tema: limpio,
+          contenido: r.contenido,
+          estado: "pendiente",
+          comentario: undefined,
+          version: pieza.version + 1,
+          requiereRegenerar: false,
+        },
+        "tema",
+        `Antes: ${pieza.tema}`,
+      );
+      setAviso("Tema actualizado. La pieza se rehízo y vuelve a quedar pendiente de aprobación.");
+    } catch {
+      setAviso("No se pudo rehacer la pieza con el tema nuevo. Probá de nuevo.");
+    } finally {
+      setGuardando(false);
+    }
   }
 
   return (
@@ -147,16 +167,23 @@ export function PanelPieza({ pieza, onCerrar }: { pieza: Pieza; onCerrar(): void
           <Boton
             variante="primario"
             className="mt-5 w-full"
-            disabled={!temaCambio || !!prohibido}
+            disabled={!temaCambio || !!prohibido || guardando}
             onClick={guardarTema}
           >
-            Guardar tema
+            {guardando ? "Rehaciendo la pieza…" : "Guardar tema y rehacer la pieza"}
           </Boton>
         </section>
 
         <p aria-live="polite" className="mt-4 min-h-5 text-sm text-emerald-700 dark:text-emerald-300">
           {aviso}
         </p>
+
+        <Link
+          href={`/${estudio.slug}/aprobacion?pieza=${pieza.id}`}
+          className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-linea text-sm font-medium hover:bg-realce"
+        >
+          Ver la pieza completa
+        </Link>
       </aside>
     </div>
   );

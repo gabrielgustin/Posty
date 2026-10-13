@@ -75,3 +75,29 @@ button,
 .sin-barra::-webkit-scrollbar {
   display: none;
 }
+
+/* Animaciones de las piezas verticales (historias y reels). */
+@keyframes entrar-bloque {
+  from {
+    opacity: 0;
+    transform: translateY(70px);
+  }
+}
+
+@keyframes girar-lento {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes llenar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}

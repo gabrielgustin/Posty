@@ -1,0 +1,76 @@
+import type { Formato, Pieza, Punto } from "@/lib/tipos";
+
+// Una pieza vertical (historia o reel) es una secuencia de escenas.
+export type Escena =
+  | { tipo: "portada" }
+  | { tipo: "lista" }
+  | { tipo: "punto"; indice: number; punto: Punto }
+  | { tipo: "cierre" };
+
+type ConContenido = Pick<Pieza, "formato" | "contenido">;
+
+export function escenasDe(pieza: ConContenido): Escena[] {
+  if (pieza.formato === "historia") return [{ tipo: "portada" }, { tipo: "lista" }, { tipo: "cierre" }];
+  return [
+    { tipo: "portada" },
+    ...pieza.contenido.puntos.map((punto, indice) => ({ tipo: "punto" as const, indice, punto })),
+    { tipo: "cierre" },
+  ];
+}
+
+// Milisegundos que dura cada escena en la vista previa.
+export const DURACION: Record<"historia" | "reel", number> = { historia: 4500, reel: 3000 };
+
+export function laminasDe(pieza: ConContenido) {
+  return pieza.contenido.puntos.length + 2;
+}
+
+// Guion para grabar o editar la pieza vertical fuera de la app.
+export function guionDe(pieza: ConContenido): string[] {
+  const paso = DURACION[pieza.formato === "historia" ? "historia" : "reel"] / 1000;
+  const { titulo, bajada, puntos, cierre } = pieza.contenido;
+  return escenasDe(pieza).map((escena, i) => {
+    const tiempo = `${(i * paso).toFixed(0)}–${((i + 1) * paso).toFixed(0)} s`;
+    if (escena.tipo === "portada") return `${tiempo} · En pantalla: “${titulo}”. ${bajada}`;
+    if (escena.tipo === "lista") return `${tiempo} · En pantalla: ${puntos.map((p) => p.titulo).join(" · ")}`;
+    if (escena.tipo === "punto")
+      return `${tiempo} · En pantalla: “${escena.punto.titulo}”.${escena.punto.texto ? ` Voz: ${escena.punto.texto}` : ""}`;
+    return `${tiempo} · Cierre: ${cierre}`;
+  });
+}
+
+const HORARIOS: Record<Formato, { hora: string; motivo: string }> = {
+  post: { hora: "10:00", motivo: "A media mañana hay más lectura de publicaciones informativas." },
+  carrusel: { hora: "18:30", motivo: "A la tarde hay más tiempo para deslizar y leer." },
+  historia: { hora: "09:30", motivo: "Las historias se miran más a primera hora." },
+  reel: { hora: "19:30", motivo: "A la noche se mira más video." },
+};
+
+// Horario orientativo según el formato. No usa estadísticas de la cuenta.
+export function horarioSugerido(formato: Formato, fecha: string) {
+  const dia = new Date(fecha + "T00:00:00Z").getUTCDay();
+  if (dia === 0 || dia === 6) return { hora: "11:00", motivo: "Los fines de semana la actividad empieza más tarde." };
+  return HORARIOS[formato];
+}
+
+const PISTAS: [RegExp, RegExp][] = [
+  [/despid|trabaj|sueldo|laboral|indemniz|emplead/, /labor|trabajo/],
+  [/sucesi|herenc|testament|hereder/, /sucesi/],
+  [/divorc|aliment|famil|hij/, /famil/],
+  [/compra|garant|consum|producto|arrepent|reclam|ahorro/, /consum/],
+  [/alquil|contrato|boleto|escritura|inmueble|carta documento/, /contrat|inmueble/],
+  [/transito|dano|choque|lesion/, /dano/],
+];
+
+const plano = (texto: string) => texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+// Área de práctica del estudio que mejor corresponde al tema, si alguna coincide.
+export function areaSugerida(tema: string, areas: string[]): string | null {
+  const t = plano(tema);
+  for (const [pista, area] of PISTAS) {
+    if (!pista.test(t)) continue;
+    const hallada = areas.find((a) => area.test(plano(a)));
+    if (hallada) return hallada;
+  }
+  return null;
+}

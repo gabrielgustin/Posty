@@ -1,0 +1,338 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Cumplimiento } from "@/components/cumplimiento";
+import { MarcoInstagram } from "@/components/instagram/marco";
+import { useEstudio } from "@/components/proveedor-datos";
+import { Boton, CAMPO, COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
+import { revisar } from "@/lib/cumplimiento";
+import { fechaCorta, fechaLarga } from "@/lib/fechas";
+import { pedirContenido } from "@/lib/ia/cliente";
+import { guionDe } from "@/lib/piezas";
+import type { Pieza } from "@/lib/tipos";
+
+const PEDIDOS_RAPIDOS = ["Hacelo más corto", "Aclarar que cada caso se evalúa en particular", "Un título más directo"];
+
+type Modo = null | "cambios" | "descartar";
+
+export function Aprobacion() {
+  const { listo, estudio } = useEstudio();
+  return listo && estudio ? <Bandeja key={estudio.id} /> : null;
+}
+
+function Bandeja() {
+  const { estudio, piezas, guardarPieza } = useEstudio();
+  const pedida = useSearchParams().get("pieza");
+  const [verTodas, setVerTodas] = useState(false);
+  const [elegida, setElegida] = useState<string | null>(pedida);
+  const [modo, setModo] = useState<Modo>(null);
+  const [comentario, setComentario] = useState("");
+  const [trabajando, setTrabajando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const porRevisar = useMemo(() => piezas.filter((p) => p.estado === "pendiente" || p.estado === "cambios"), [piezas]);
+  const lista = verTodas ? piezas : porRevisar;
+  const pieza = lista.find((p) => p.id === elegida) ?? lista[0] ?? null;
+  const alertas = useMemo(() => (pieza ? revisar(pieza.contenido) : []), [pieza]);
+
+  if (!estudio) return null;
+
+  const posicion = pieza ? lista.findIndex((p) => p.id === pieza.id) : -1;
+  const revisable = pieza?.estado === "pendiente" || pieza?.estado === "cambios";
+
+  function elegir(id: string | null) {
+    setElegida(id);
+    setModo(null);
+    setComentario("");
+    setError(null);
+  }
+
+  // Después de decidir, pasa a la siguiente pieza por revisar.
+  function siguienteDe(actual: Pieza) {
+    const resto = porRevisar.filter((p) => p.id !== actual.id);
+    const despues = resto.find((p) => p.fecha + p.hora >= actual.fecha + actual.hora);
+    elegir((despues ?? resto[0])?.id ?? null);
+  }
+
+  function aprobar() {
+    if (!pieza || alertas.length > 0) return;
+    guardarPieza({ ...pieza, estado: "aprobada" }, "aprobada");
+    setAviso(`Aprobaste “${pieza.tema}”.`);
+    if (!verTodas) siguienteDe(pieza);
+  }
+
+  function descartar() {
+    if (!pieza) return;
+    const motivo = comentario.trim();
+    guardarPieza({ ...pieza, estado: "descartada", comentario: motivo || undefined }, "descartada", motivo || undefined);
+    setAviso(`Descartaste “${pieza.tema}”.`);
+    if (verTodas) elegir(pieza.id);
+    else siguienteDe(pieza);
+  }
+
+  async function pedirCambios() {
+    if (!pieza) return;
+    const pedido = comentario.trim();
+    if (!pedido) return;
+    setTrabajando(true);
+    setError(null);
+    try {
+      const r = await pedirContenido(estudio!, {
+        tema: pieza.tema,
+        formato: pieza.formato,
+        area: pieza.area,
+        comentario: pedido,
+        anterior: pieza.contenido,
+      });
+      guardarPieza(
+        { ...pieza, contenido: r.contenido, estado: "cambios", comentario: pedido, version: pieza.version + 1, requiereRegenerar: false },
+        "cambios",
+        pedido,
+      );
+      setAviso(r.aviso ?? "Listo: se rehízo la pieza con tu comentario. Revisala de nuevo.");
+      elegir(pieza.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo rehacer la pieza.");
+    } finally {
+      setTrabajando(false);
+    }
+  }
+
+  return (
+    <>
+      <Encabezado
+        titulo="Aprobación"
+        descripcion="Nada se publica sin tu visto bueno. Revisá cada pieza como se vería en Instagram."
+      >
+        <div className="flex rounded-xl border border-linea bg-panel p-1 text-sm font-medium">
+          {[
+            { todas: false, nombre: `Para revisar (${porRevisar.length})` },
+            { todas: true, nombre: "Todas" },
+          ].map((o) => (
+            <button
+              key={o.nombre}
+              type="button"
+              aria-pressed={verTodas === o.todas}
+              onClick={() => {
+                setVerTodas(o.todas);
+                elegir(null);
+              }}
+              className={`min-h-9 rounded-lg px-3.5 transition ${verTodas === o.todas ? "bg-tinta text-fondo" : "text-suave hover:text-tinta"}`}
+            >
+              {o.nombre}
+            </button>
+          ))}
+        </div>
+      </Encabezado>
+
+      {aviso && (
+        <p
+          aria-live="polite"
+          className="mb-5 flex items-center justify-between gap-3 rounded-xl bg-realce px-4 py-3 text-sm animate-[aparecer_.3s_ease-out]"
+        >
+          {aviso}
+          <button type="button" onClick={() => setAviso(null)} aria-label="Cerrar aviso" className="text-suave hover:text-tinta">
+            <Icono nombre="cerrar" className="size-4" />
+          </button>
+        </p>
+      )}
+
+      {!pieza ? (
+        <div className="grid min-h-72 place-items-center rounded-2xl border border-dashed border-linea px-6 py-16 text-center">
+          <div>
+            <Icono nombre="aprobar" className="mx-auto size-8 text-emerald-600" />
+            <p className="mt-3 font-medium">No queda nada por revisar</p>
+            <p className="mt-1 text-sm text-suave">Cuando haya piezas nuevas van a aparecer acá.</p>
+            <Link
+              href={`/${estudio.slug}/generador`}
+              className="mt-5 inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-medium hover:bg-realce"
+            >
+              Generar una pieza
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
+          <nav aria-label="Piezas" className="hidden flex-col gap-1.5 lg:flex">
+            {lista.map((p) => {
+              const activa = p.id === pieza.id;
+              const conAlerta = (p.estado === "pendiente" || p.estado === "cambios") && revisar(p.contenido).length > 0;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-current={activa}
+                  onClick={() => elegir(p.id)}
+                  className={`rounded-xl border p-3 text-left transition ${
+                    activa ? "border-tinta/30 bg-panel shadow-sm" : "border-transparent hover:bg-realce"
+                  }`}
+                >
+                  <span className="flex items-center gap-2 text-xs text-suave">
+                    <span className={`size-2 rounded-full ${COLOR_ESTADO[p.estado].punto}`} />
+                    <span className="first-letter:uppercase">{fechaCorta(p.fecha)}</span>
+                    <Icono nombre={p.formato} className="ml-auto size-4" />
+                    {conAlerta && <Icono nombre="alerta" className="size-4 text-red-600" />}
+                  </span>
+                  <span className="mt-1 block text-sm font-medium leading-snug">{p.tema}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div>
+            <div className="mb-4 flex items-center justify-between gap-3 lg:hidden">
+              <Boton onClick={() => elegir(lista[posicion - 1].id)} disabled={posicion <= 0} aria-label="Pieza anterior" className="px-3">
+                <Icono nombre="izquierda" className="size-4" />
+              </Boton>
+              <span className="text-sm text-suave tabular-nums">
+                {posicion + 1} de {lista.length}
+              </span>
+              <Boton
+                onClick={() => elegir(lista[posicion + 1].id)}
+                disabled={posicion >= lista.length - 1}
+                aria-label="Pieza siguiente"
+                className="px-3"
+              >
+                <Icono nombre="derecha" className="size-4" />
+              </Boton>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+              <div className={trabajando ? "opacity-40 transition" : "transition"}>
+                <MarcoInstagram estudio={estudio} pieza={pieza} />
+              </div>
+
+              <div className="flex flex-col gap-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <EtiquetaEstado estado={pieza.estado} />
+                    <EtiquetaFormato formato={pieza.formato} />
+                    {pieza.version > 1 && <span className="text-xs text-suave">Versión {pieza.version}</span>}
+                  </div>
+                  <h2 className="mt-3 text-xl font-semibold leading-snug tracking-tight">{pieza.tema}</h2>
+                  <p className="mt-1 text-sm text-suave first-letter:uppercase">
+                    {pieza.area} · {fechaLarga(pieza.fecha)}, {pieza.hora} h
+                  </p>
+                </div>
+
+                {pieza.comentario && (
+                  <p className="rounded-xl bg-realce px-4 py-3 text-sm">
+                    <span className="block text-xs text-suave">
+                      {pieza.estado === "descartada" ? "Motivo del descarte" : "Cambios que pediste"}
+                    </span>
+                    {pieza.comentario}
+                  </p>
+                )}
+
+                {revisable && <Cumplimiento alertas={alertas} />}
+
+                <Tarjeta className="p-5">
+                  <h3 className="text-sm font-semibold">Texto de la publicación</h3>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{pieza.contenido.texto}</p>
+                  <p className="mt-3 text-sm text-sky-700 dark:text-sky-400">{pieza.contenido.hashtags.join(" ")}</p>
+                  {(pieza.formato === "reel" || pieza.formato === "historia") && (
+                    <>
+                      <h3 className="mt-5 text-sm font-semibold">Guion</h3>
+                      <ol className="mt-2 flex flex-col gap-2 text-sm leading-relaxed">
+                        {guionDe(pieza).map((linea) => (
+                          <li key={linea}>{linea}</li>
+                        ))}
+                      </ol>
+                    </>
+                  )}
+                </Tarjeta>
+
+                {revisable && modo === null && (
+                  <div className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 grid grid-cols-3 gap-2 rounded-2xl border border-linea bg-panel/95 p-2 shadow-lg shadow-black/10 backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+                    <Boton onClick={() => setModo("descartar")} className="px-2">
+                      Descartar
+                    </Boton>
+                    <Boton
+                      onClick={() => {
+                        setModo("cambios");
+                        setComentario(alertas.length > 0 ? "Sacar las frases marcadas por el chequeo de cumplimiento" : "");
+                      }}
+                      className="px-2"
+                    >
+                      Pedir cambios
+                    </Boton>
+                    <Boton
+                      variante="primario"
+                      onClick={aprobar}
+                      disabled={alertas.length > 0}
+                      title={alertas.length > 0 ? "No se puede aprobar hasta corregir las alertas" : undefined}
+                      className="px-2"
+                    >
+                      <Icono nombre="check" className="size-4" />
+                      Aprobar
+                    </Boton>
+                  </div>
+                )}
+
+                {revisable && modo !== null && (
+                  <Tarjeta className="p-5">
+                    <label className="block">
+                      <span className="mb-1.5 block text-sm font-semibold">
+                        {modo === "cambios" ? "¿Qué querés cambiar?" : "¿Por qué la descartás? (opcional)"}
+                      </span>
+                      <textarea
+                        autoFocus
+                        rows={3}
+                        value={comentario}
+                        onChange={(e) => setComentario(e.target.value)}
+                        placeholder={modo === "cambios" ? "Contalo con tus palabras" : "Queda anotado en el historial"}
+                        className={CAMPO}
+                      />
+                    </label>
+                    {modo === "cambios" && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {PEDIDOS_RAPIDOS.map((p) => (
+                          <button
+                            key={p}
+                            type="button"
+                            onClick={() => setComentario(p)}
+                            className="rounded-full border border-linea px-3 py-1.5 text-sm hover:bg-realce"
+                          >
+                            {p}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {error && <p className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+                    <div className="mt-4 flex gap-2">
+                      <Boton onClick={() => setModo(null)} disabled={trabajando}>
+                        Cancelar
+                      </Boton>
+                      {modo === "cambios" ? (
+                        <Boton variante="primario" className="flex-1" disabled={!comentario.trim() || trabajando} onClick={pedirCambios}>
+                          <Icono nombre="rehacer" className="size-4" />
+                          {trabajando ? "Rehaciendo la pieza…" : "Rehacer la pieza"}
+                        </Boton>
+                      ) : (
+                        <Boton variante="primario" className="flex-1" onClick={descartar}>
+                          Descartar pieza
+                        </Boton>
+                      )}
+                    </div>
+                  </Tarjeta>
+                )}
+
+                {/* Deja lugar para la barra de acciones fija del celular. */}
+                {revisable && modo === null && <div className="h-12 md:hidden" />}
+
+                {!revisable && (
+                  <p className="text-sm text-suave">
+                    {pieza.estado === "aprobada" ? "Ya aprobaste esta pieza." : "Esta pieza fue descartada."}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

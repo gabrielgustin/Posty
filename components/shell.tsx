@@ -9,8 +9,10 @@ import { Icono } from "@/components/ui";
 import type { Estudio } from "@/lib/tipos";
 
 const SECCIONES = [
-  { ruta: "calendario", nombre: "Calendario", icono: "calendario" },
-  { ruta: "perfil", nombre: "Perfil", icono: "perfil" },
+  { ruta: "calendario", nombre: "Calendario", corto: "Calendario", icono: "calendario" },
+  { ruta: "generador", nombre: "Generador", corto: "Generar", icono: "generar" },
+  { ruta: "aprobacion", nombre: "Aprobación", corto: "Aprobar", icono: "aprobar" },
+  { ruta: "perfil", nombre: "Perfil del estudio", corto: "Perfil", icono: "perfil" },
 ];
 
 function Marca({ estudio, tamanio = 36 }: { estudio: Estudio; tamanio?: number }) {
@@ -111,7 +113,8 @@ function BotonTema() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { listo, estudio, restaurar } = useEstudio();
+  const { listo, estudio, piezas, restaurar } = useEstudio();
+  const porRevisar = piezas.filter((p) => p.estado === "pendiente" || p.estado === "cambios").length;
   const seccion = usePathname().split("/")[2] ?? "calendario";
 
   // Mientras cargan los datos se dibuja la página vacía, sin desmontar la ruta.
@@ -151,6 +154,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 <Icono nombre={s.icono} />
                 {s.nombre}
+                {s.ruta === "aprobacion" && porRevisar > 0 && (
+                  <span className="ml-auto rounded-full bg-tinta px-2 py-0.5 text-[11px] font-semibold tabular-nums text-fondo">
+                    {porRevisar}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -194,8 +202,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 activa ? "text-tinta" : "text-suave"
               }`}
             >
-              <Icono nombre={s.icono} />
-              {s.nombre}
+              <span className="relative">
+                <Icono nombre={s.icono} />
+                {s.ruta === "aprobacion" && porRevisar > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-tinta px-1 text-[10px] font-semibold leading-4 text-fondo">
+                    {porRevisar}
+                  </span>
+                )}
+              </span>
+              {s.corto}
             </Link>
           );
         })}

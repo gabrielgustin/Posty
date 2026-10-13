@@ -152,7 +152,7 @@ export function Perfil() {
         descripcion="La marca, el tono y los temas con los que se arma tu contenido. Los cambios se guardan solos."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="flex flex-col gap-6">
           <Seccion titulo="Identidad">
             <div className="grid gap-4 sm:grid-cols-2">

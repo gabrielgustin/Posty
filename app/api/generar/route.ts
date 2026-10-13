@@ -1,0 +1,26 @@
+import { generarTexto, iaDisponible } from "@/lib/ia/generarTexto";
+import type { Solicitud } from "@/lib/ia/tipos";
+import { FORMATOS } from "@/lib/tipos";
+
+function esSolicitud(dato: unknown): dato is Solicitud {
+  const s = dato as Solicitud;
+  return (
+    typeof s?.tema === "string" &&
+    s.tema.trim().length > 2 &&
+    s.tema.length <= 200 &&
+    typeof s.area === "string" &&
+    s.formato in FORMATOS &&
+    typeof s.estudio?.nombre === "string" &&
+    typeof s.estudio.tono?.estilo === "string" &&
+    Array.isArray(s.estudio.temasProhibidos) &&
+    (s.comentario === undefined || (typeof s.comentario === "string" && s.comentario.length <= 600))
+  );
+}
+
+export async function POST(request: Request) {
+  const cuerpo = await request.json().catch(() => null);
+  // Consulta liviana para que la pantalla sepa si hay IA conectada.
+  if (cuerpo?.consulta === "estado") return Response.json({ ia: iaDisponible() });
+  if (!esSolicitud(cuerpo)) return Response.json({ error: "Faltan datos para generar la pieza." }, { status: 400 });
+  return Response.json(await generarTexto(cuerpo));
+}

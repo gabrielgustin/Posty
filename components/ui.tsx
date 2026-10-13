@@ -84,6 +84,19 @@ const TRAZOS: Record<string, React.ReactNode> = {
       <path d="M10.2 9.2v5.6l4.8-2.8-4.8-2.8z" />
     </>
   ),
+  corazon: <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.4 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z" />,
+  comentario: <path d="M20 11.5a8 8 0 01-11.8 7L4 20l1.5-4A8 8 0 1120 11.5z" />,
+  enviar: <path d="M20.5 3.5L10 14m10.5-10.5L14 20.5l-4-6.5-6.5-4 17-6.5z" />,
+  guardar: <path d="M6.5 4h11v16.5l-5.5-4-5.5 4V4z" />,
+  pausa: <path d="M9 6v12M15 6v12" />,
+  play: <path d="M8 5.5v13l10.5-6.5L8 5.5z" />,
+  escudo: (
+    <>
+      <path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-2.5z" />
+      <path d="M9 12l2.2 2.2L15.2 10" />
+    </>
+  ),
+  rehacer: <path d="M19 8.5A8 8 0 104.6 15M19 4v4.5h-4.5" />,
 };
 
 export function Icono({ nombre, className = "size-5" }: { nombre: string; className?: string }) {
@@ -181,7 +194,7 @@ export function Boton({
     <button
       type="button"
       {...props}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${BOTON[variante]} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${BOTON[variante]} ${className}`}
     />
   );
 }
