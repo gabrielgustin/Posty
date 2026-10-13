@@ -45,9 +45,7 @@ export function Formulario() {
             router.push("/admin");
             return;
           }
-          setAviso("Sos administrador, pero falta configurar el secreto de sesión del servidor (POSTY_SECRETO_SESION).");
-          setBuscando(false);
-          return;
+          // Sin el secreto de sesión no se puede abrir /admin: se sigue al panel de su propia cuenta.
         }
         let cuenta: string | null = null;
         try {
