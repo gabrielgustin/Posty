@@ -1,0 +1,48 @@
+{
+  "marca": "Posty",
+  "colores": {
+    "coral": {
+      "hex": "#FF6B4A",
+      "uso": "Color de marca, botones, destacados"
+    },
+    "crema": {
+      "hex": "#FFF6EC",
+      "uso": "Fondo principal"
+    },
+    "tinta": {
+      "hex": "#1F3A34",
+      "uso": "Texto y fondos oscuros"
+    },
+    "sol": {
+      "hex": "#FFC857",
+      "uso": "Acento, avisos, insignias"
+    },
+    "cielo": {
+      "hex": "#7CC6E8",
+      "uso": "Acento secundario"
+    },
+    "coral_profundo": {
+      "hex": "#BA4E36",
+      "uso": "Texto o links en coral sobre crema"
+    },
+    "gris_texto": {
+      "hex": "#5B6B66",
+      "uso": "Texto secundario"
+    },
+    "borde": {
+      "hex": "#EADFD0",
+      "uso": "Bordes y separadores"
+    }
+  },
+  "tipografia": {
+    "titulos": "Poppins Bold",
+    "texto": "Inter (Regular, Medium, Bold)",
+    "escala": [
+      "48/56",
+      "32/40",
+      "22/32",
+      "18/28",
+      "14/20"
+    ]
+  }
+}

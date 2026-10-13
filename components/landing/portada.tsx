@@ -10,15 +10,15 @@ export function Portada() {
     <section id="inicio" className="overflow-hidden">
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 md:px-8 md:pb-28 md:pt-20 lg:grid-cols-[1.05fr_1fr]">
         <div>
-          <p className="inline-flex rounded-full border border-linea bg-panel px-3.5 py-1.5 text-[13px] font-medium text-suave">
-            Suscripción mensual para emprendimientos
+          <p className="inline-flex rounded-full bg-[var(--sol)] px-3.5 py-1.5 text-[13px] font-semibold text-tinta">
+            Contenido mensual para tus redes
           </p>
-          <h1 className="mt-6 text-balance text-[40px] font-semibold leading-[1.05] tracking-tight md:text-6xl">
-            El contenido de tu marca para redes, listo cada mes.
+          <h1 className="mt-6 text-balance text-[38px] leading-[1.08] tracking-tight md:text-[56px]">
+            Tu contenido de redes, sin vueltas.
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-suave">
             {NOMBRE} planifica el mes y arma cada publicación, historia y reel con tu logo, tus colores y tu forma de
-            hablar. Vos revisás, aprobás y publicás, sin contratar un community manager.
+            hablar. Vos revisás, aprobás y publicás, sin pagarle a un community manager todos los meses.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <BotonInicio>

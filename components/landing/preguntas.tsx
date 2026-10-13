@@ -4,7 +4,7 @@ import { PREGUNTAS } from "./contenido";
 
 export function Preguntas() {
   return (
-    <Seccion id="preguntas" banda titulo="Preguntas frecuentes">
+    <Seccion id="preguntas" titulo="Preguntas frecuentes">
       <div className="max-w-3xl border-t border-linea">
         {PREGUNTAS.map((p) => (
           <details key={p.pregunta} className="group border-b border-linea">

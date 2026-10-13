@@ -4,20 +4,22 @@ import { Cierre, Pie } from "@/components/landing/cierre";
 import { ComoFunciona } from "@/components/landing/como-funciona";
 import { Comparacion } from "@/components/landing/comparacion";
 import { Ejemplos } from "@/components/landing/ejemplos";
+import "@/components/landing/landing.css";
+import { ParaCms } from "@/components/landing/para-cms";
 import { Planes } from "@/components/landing/planes";
 import { Portada } from "@/components/landing/portada";
 import { Preguntas } from "@/components/landing/preguntas";
 
 export const metadata: Metadata = {
-  title: "Posty · El contenido de tu marca para redes, listo cada mes",
+  title: "Posty · Tu contenido de redes, sin vueltas",
   description:
-    "Suscripción mensual que planifica y arma tus publicaciones, historias y reels con tu marca. Vos revisás, aprobás y publicás.",
+    "Posty planifica y arma cada mes tus publicaciones, historias y reels con tu marca. Vos revisás, aprobás y publicás.",
 };
 
 // Landing de venta. Sus secciones viven en components/landing.
 export default function PaginaInicio() {
   return (
-    <>
+    <div className="landing min-h-dvh">
       <Barra />
       <main>
         <Portada />
@@ -25,10 +27,11 @@ export default function PaginaInicio() {
         <Ejemplos />
         <Comparacion />
         <Planes />
+        <ParaCms />
         <Preguntas />
         <Cierre />
       </main>
       <Pie />
-    </>
+    </div>
   );
 }

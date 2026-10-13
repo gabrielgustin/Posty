@@ -49,16 +49,16 @@ function Tarjeta({ plan, destacado = false }: { plan: Plan; destacado?: boolean 
       }`}
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-xl font-semibold tracking-tight">{nombre}</h3>
+        <h3 className="text-xl tracking-tight">{nombre}</h3>
         {destacado && (
-          <span className="rounded-full bg-tinta px-3 py-1 text-xs font-medium text-fondo">El más completo</span>
+          <span className="rounded-full bg-[var(--sol)] px-3 py-1 text-xs font-semibold text-tinta">El más completo</span>
         )}
       </div>
 
       <div className="mt-5 flex min-h-12 items-baseline gap-2">
         {PRECIOS[plan] ? (
           <>
-            <span className="text-4xl font-semibold tracking-tight">{PRECIOS[plan]}</span>
+            <span className="titulo text-4xl tracking-tight">{PRECIOS[plan]}</span>
             <span className="text-sm text-suave">por mes</span>
           </>
         ) : (

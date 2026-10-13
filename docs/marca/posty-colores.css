@@ -1,0 +1,12 @@
+:root {
+  --posty-coral: #FF6B4A;
+  --posty-crema: #FFF6EC;
+  --posty-tinta: #1F3A34;
+  --posty-sol: #FFC857;
+  --posty-cielo: #7CC6E8;
+  --posty-coral-profundo: #BA4E36;
+  --posty-gris-texto: #5B6B66;
+  --posty-borde: #EADFD0;
+  --posty-font-titulos: 'Poppins', system-ui, sans-serif;
+  --posty-font-texto: 'Inter', system-ui, sans-serif;
+}

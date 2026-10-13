@@ -37,12 +37,12 @@ export function ComoFunciona() {
         {PASOS.map((paso, i) => (
           <li key={paso.titulo} className="border-t border-linea pt-6">
             <div className="flex items-center justify-between">
-              <span className="grid size-11 place-items-center rounded-xl bg-realce">
+              <span className="grid size-11 place-items-center rounded-xl bg-[var(--coral)]/15">
                 <Icono nombre={paso.icono} />
               </span>
               <span className="text-sm font-medium tabular-nums text-suave">{String(i + 1).padStart(2, "0")}</span>
             </div>
-            <h3 className="mt-5 text-lg font-semibold tracking-tight">{paso.titulo}</h3>
+            <h3 className="mt-5 text-lg tracking-tight">{paso.titulo}</h3>
             <p className="mt-2 text-[15px] leading-relaxed text-suave">{paso.texto}</p>
           </li>
         ))}

@@ -8,13 +8,13 @@ export function Cierre() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">
       <div className="rounded-3xl bg-tinta px-6 py-16 text-center text-fondo md:px-12 md:py-20">
-        <h2 className="mx-auto max-w-2xl text-balance text-3xl font-semibold tracking-tight md:text-5xl md:leading-[1.08]">
+        <h2 className="mx-auto max-w-2xl text-balance text-3xl tracking-tight md:text-5xl md:leading-[1.08]">
           Empezá el mes con el contenido resuelto.
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed opacity-75">
           Elegí tu plan, cargá tu marca y recibí el calendario listo para aprobar.
         </p>
-        <BotonInicio variante="invertido" className="mt-9">
+        <BotonInicio className="mt-9">
           Quiero empezar
           <Icono nombre="flecha" className="size-4" />
         </BotonInicio>
@@ -33,8 +33,9 @@ export function Pie() {
     <footer className="border-t border-linea">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 text-sm text-suave md:flex-row md:items-center md:justify-between md:px-8">
         <div>
-          <p className="text-lg font-semibold tracking-tight text-tinta">{NOMBRE}</p>
-          <p className="mt-1">Tu contenido para redes, cada mes.</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/marca/logo/posty-logo-horizontal.svg" alt={NOMBRE} className="h-8 w-auto" />
+          <p className="mt-3">Tu contenido de redes, sin vueltas.</p>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-2">
           {SECCIONES.map((s) => (

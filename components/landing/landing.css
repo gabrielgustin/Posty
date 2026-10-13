@@ -1,0 +1,30 @@
+/* Marca de Posty para la landing (docs/marca/guia-de-marca.md).
+   Redefine los colores del tema solo dentro de .landing, así el panel no cambia.
+   La landing es siempre clara: la marca no tiene versión oscura de página. */
+.landing {
+  --fondo: #fff6ec; /* Crema */
+  --panel: #ffffff;
+  --realce: #f8ebdc; /* Crema apenas más oscuro, para bloques sobre el fondo */
+  --tinta: #1f3a34;
+  --suave: #5b6b66; /* Gris texto */
+  --linea: #eadfd0; /* Borde */
+  --coral: #ff6b4a;
+  --coral-profundo: #ba4e36; /* Texto o links en coral sobre Crema */
+  --sol: #ffc857;
+  --cielo: #7cc6e8;
+
+  color-scheme: light;
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+}
+
+/* Poppins Bold en títulos, botones y logo. */
+.landing h1,
+.landing h2,
+.landing h3,
+.landing a[class*="bg-[var(--coral)]"],
+.landing .titulo {
+  font-family: "Poppins", system-ui, sans-serif;
+  font-weight: 700;
+}

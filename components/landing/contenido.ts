@@ -15,6 +15,9 @@ export const WHATSAPP = "";
 // Respuestas de las preguntas frecuentes sobre la suscripción.
 export const CONDICIONES = { permanencia: "", cambioDePlan: "", cancelacion: "" };
 
+// Precio y condiciones para community managers y agencias que llevan varias marcas.
+export const CONDICIONES_CM = "";
+
 // Enlace "Ver la demo" del pie. Vacío para no mostrarlo.
 export const DEMO = "/quebracho/calendario";
 
@@ -39,6 +42,11 @@ export const PREGUNTAS: { pregunta: string; respuesta: string; falta?: string }[
   {
     pregunta: "¿Quién arma el contenido?",
     respuesta: `${NOMBRE} lo genera con inteligencia artificial a partir del perfil de tu marca. Nada queda listo para publicar hasta que vos lo aprobás.`,
+  },
+  {
+    pregunta: "¿Me sirve si soy community manager?",
+    respuesta:
+      `Sí. Podés llevar varias marcas, cada una con su perfil, su calendario y su plan, y pasar de una a otra desde el mismo lugar. ${NOMBRE} arma las piezas y vos ponés el criterio.`,
   },
   {
     pregunta: "¿Puedo pedir cambios?",
