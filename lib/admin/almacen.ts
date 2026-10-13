@@ -16,15 +16,12 @@ export interface Ajustes {
   margenMinimo: number;
 }
 
-export type EstadoCuenta = "activa" | "suspendida";
-
 export interface Movimiento {
   fecha: string;
   texto: string;
 }
 
 export interface Ficha {
-  estado: EstadoCuenta;
   nota: string;
   movimientos: Movimiento[];
 }
@@ -41,7 +38,7 @@ export const AJUSTES_INICIALES: Ajustes = {
   margenMinimo: 60,
 };
 
-export const FICHA_VACIA: Ficha = { estado: "activa", nota: "", movimientos: [] };
+export const FICHA_VACIA: Ficha = { nota: "", movimientos: [] };
 
 export function leerAdmin(): DatosAdmin {
   try {

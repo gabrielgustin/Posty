@@ -1,5 +1,5 @@
-import { FORMATOS, PLANES, type Estudio, type Evento, type Formato, type Pieza, type Plan } from "@/lib/tipos";
-import type { Ajustes, EstadoCuenta } from "./almacen";
+import { FORMATOS, PLANES, type EstadoCuenta, type Estudio, type Evento, type Formato, type Pieza, type Plan } from "@/lib/tipos";
+import type { Ajustes } from "./almacen";
 
 // Consumo estimado de IA por pieza, en dólares. NO ES UNA MEDICIÓN: hasta que exista la tabla
 // `uso_ia` (docs/ARQUITECTURA.md) se calcula con estos valores, que parten de la estimación de

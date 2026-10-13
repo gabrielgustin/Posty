@@ -9,11 +9,10 @@ import {
   leerAdmin,
   type Ajustes,
   type DatosAdmin,
-  type EstadoCuenta,
   type Ficha,
 } from "@/lib/admin/almacen";
 import { calcularCliente, mesDe, type Cliente } from "@/lib/admin/metricas";
-import type { Estudio, Plan } from "@/lib/tipos";
+import type { EstadoCuenta, Estudio, Plan } from "@/lib/tipos";
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -47,9 +46,9 @@ export function useAdmin() {
 
   const clientes = useMemo<Cliente[]>(() => {
     return datos.estudios.map((e) =>
-      calcularCliente(e, fichas?.[e.slug]?.estado ?? "activa", datos.piezas, datos.historial, ajustes, mes, ahora),
+      calcularCliente(e, e.estado ?? "activa", datos.piezas, datos.historial, ajustes, mes, ahora),
     );
-  }, [datos.estudios, datos.piezas, datos.historial, fichas, ajustes, mes, ahora]);
+  }, [datos.estudios, datos.piezas, datos.historial, ajustes, mes, ahora]);
 
   const ficha = (slug: string): Ficha => fichas?.[slug] ?? FICHA_VACIA;
 
@@ -68,8 +67,9 @@ export function useAdmin() {
     cambiarEstado(estudio: Estudio, estado: EstadoCuenta) {
       const actual = ficha(estudio.slug);
       const texto = estado === "suspendida" ? "Dada de baja" : "Dada de alta";
+      // El estado vive en la cuenta: es lo que lee el panel del cliente.
+      datos.guardarEstudio({ ...estudio, estado });
       guardarFicha(estudio.slug, {
-        estado,
         movimientos: [{ fecha: hoy(), texto }, ...actual.movimientos],
       });
     },
