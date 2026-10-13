@@ -5,13 +5,13 @@ import { Revelar } from "./efectos";
 // Posty frente a un community manager: los mismos pasos del mes y, sobre todo, lo que cuesta cada uno.
 type Quien = "posty" | "cm" | "vos";
 
-const PASOS = ["Pensar qué publicar", "Diseñar las piezas", "Escribir los textos", "Revisar y aprobar", "Publicar"];
+const PASOS = ["Pensar qué publicar", "Diseñar las piezas", "Escribir los textos", "Revisar y aprobar"];
 
 const OPCIONES: { id: Quien; nombre: string; quien: Quien[]; costo: string; detalle: string; destacada?: boolean }[] = [
   {
     id: "posty",
     nombre: NOMBRE,
-    quien: ["posty", "posty", "posty", "vos", "vos"],
+    quien: ["posty", "posty", "posty", "vos"],
     costo: "Una cuota mensual fija",
     detalle: "Sabés lo que pagás cada mes, sin honorarios a convenir.",
     destacada: true,
@@ -19,7 +19,7 @@ const OPCIONES: { id: Quien; nombre: string; quien: Quien[]; costo: string; deta
   {
     id: "cm",
     nombre: "Un community manager",
-    quien: ["cm", "cm", "cm", "vos", "cm"],
+    quien: ["cm", "cm", "cm", "vos"],
     costo: "Honorario a convenir",
     detalle: "Un profesional dedicado: el costo más alto del mes.",
   },
