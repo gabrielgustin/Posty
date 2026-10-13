@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEstudio, useRestaurarDemo } from "@/components/proveedor-datos";
+import { useEstudio } from "@/components/proveedor-datos";
 import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
@@ -503,7 +503,6 @@ function VistaPrevia({ estudio }: { estudio: Estudio }) {
 
 export function Perfil() {
   const { listo, estudio, guardarEstudio, real } = useEstudio();
-  const restaurarDemo = useRestaurarDemo();
   const archivo = useRef<HTMLInputElement>(null);
   if (!listo || !estudio) return null;
 
@@ -972,13 +971,6 @@ export function Perfil() {
             <MisDatos estudio={estudio} />
           </Seccion>
 
-          {!real && (
-            <Seccion titulo="Datos de la demo" ayuda="Vuelve todo al estado inicial. Se borran las cuentas que hayas creado en este navegador y los cambios hechos.">
-              <div>
-                <Boton onClick={() => restaurarDemo()}>Restaurar datos de ejemplo</Boton>
-              </div>
-            </Seccion>
-          )}
         </div>
 
         <aside className="sticky top-16 hidden lg:block">

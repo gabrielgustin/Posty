@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEstudio, useRestaurarDemo } from "@/components/proveedor-datos";
+import { useEstudio } from "@/components/proveedor-datos";
 import { LogoEstudio } from "@/components/piezas/base";
 import { WHATSAPP } from "@/components/landing/contenido";
 import { Icono } from "@/components/ui";
@@ -191,7 +191,6 @@ function CuentaSuspendida({ nombre }: { nombre: string }) {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const { listo, estudio, piezas } = useEstudio();
-  const restaurarDemo = useRestaurarDemo();
   // El servidor dice si quien mira es el dueño de Posty (null mientras responde).
   const [dueno, setDueno] = useState<boolean | null>(null);
   useEffect(() => {
@@ -297,14 +296,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Icono nombre="salir" />
             Cerrar sesión
           </Link>
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => restaurarDemo()}
-              className="rounded-lg px-2 py-1.5 text-xs text-suave hover:bg-realce hover:text-tinta"
-            >
-              Restaurar datos de ejemplo
-            </button>
+          <div className="flex items-center justify-end">
             <BotonTema />
           </div>
         </div>
