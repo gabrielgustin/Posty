@@ -1,5 +1,6 @@
 import { Icono } from "@/components/ui";
 import { Seccion } from "./base";
+import { Revelar } from "./efectos";
 import { NOMBRE } from "./contenido";
 
 const PASOS = [
@@ -30,12 +31,13 @@ export function ComoFunciona() {
     <Seccion
       id="como-funciona"
       banda
+      escalonado
       titulo="Cómo funciona"
       bajada="Tu parte es revisar y publicar. Lo demás llega armado."
     >
       <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
         {PASOS.map((paso, i) => (
-          <li key={paso.titulo} className="border-t border-linea pt-6">
+          <Revelar como="li" retraso={i * 90} key={paso.titulo} className="border-t border-linea pt-6">
             <div className="flex items-center justify-between">
               <span className="grid size-11 place-items-center rounded-xl bg-[var(--coral)]/15">
                 <Icono nombre={paso.icono} />
@@ -44,7 +46,7 @@ export function ComoFunciona() {
             </div>
             <h3 className="mt-5 text-lg tracking-tight">{paso.titulo}</h3>
             <p className="mt-2 text-[15px] leading-relaxed text-suave">{paso.texto}</p>
-          </li>
+          </Revelar>
         ))}
       </ol>
     </Seccion>

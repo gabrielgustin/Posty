@@ -2,6 +2,7 @@ import { LogoEstudio } from "@/components/piezas/base";
 import { Icono } from "@/components/ui";
 import { PLANES, type Plan } from "@/lib/tipos";
 import { BotonInicio, Falta, Seccion } from "./base";
+import { Revelar } from "./efectos";
 import { ALBA, LUMBRE, MARCAS_CM, NOGAL, PRECIO_CM, PRECIOS, TILO } from "./contenido";
 
 type Dia = "publicacion" | "historia" | null;
@@ -37,7 +38,7 @@ function Marca({ dia }: { dia: Dia }) {
   return <span className="size-1.5 rounded-full bg-linea" />;
 }
 
-function Tarjeta({ plan, destacado = false }: { plan: Plan; destacado?: boolean }) {
+function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destacado?: boolean; retraso?: number }) {
   const { nombre, publicaciones, historias, reels } = PLANES[plan];
   const incluye: { texto: string; vineta: Viñeta }[] = [
     { texto: `${plural(publicaciones, "publicación", "publicaciones")} por semana`, vineta: "publicacion" },
@@ -47,7 +48,9 @@ function Tarjeta({ plan, destacado = false }: { plan: Plan; destacado?: boolean 
   ];
 
   return (
-    <article
+    <Revelar
+      como="article"
+      retraso={retraso}
       className={`flex flex-col rounded-3xl border bg-panel p-7 md:p-9 ${
         destacado ? "border-tinta shadow-xl shadow-black/5" : "border-linea"
       }`}
@@ -80,7 +83,7 @@ function Tarjeta({ plan, destacado = false }: { plan: Plan; destacado?: boolean 
           {semanaTipo(plan).map((dia, i) => (
             <div key={i} className="flex flex-col items-center gap-2.5">
               <span className="text-[11px] font-medium text-suave">{DIAS[i]}</span>
-              <span className="grid h-4 place-items-center">
+              <span className="dia grid h-4 place-items-center" style={{ "--i": i } as React.CSSProperties}>
                 <Marca dia={dia} />
               </span>
             </div>
@@ -108,7 +111,7 @@ function Tarjeta({ plan, destacado = false }: { plan: Plan; destacado?: boolean 
       <BotonInicio plan={plan} variante={destacado ? "primario" : "secundario"} className="mt-auto w-full">
         Elegir {nombre}
       </BotonInicio>
-    </article>
+    </Revelar>
   );
 }
 
@@ -123,7 +126,11 @@ const INCLUYE_CM = [
 // administre tendrá el suyo (Constante o Imparable).
 function TarjetaCm() {
   return (
-    <article className="flex flex-col rounded-3xl border border-linea bg-panel p-7 md:col-span-2 md:p-9 lg:col-span-1">
+    <Revelar
+      como="article"
+      retraso={240}
+      className="flex flex-col rounded-3xl border border-linea bg-panel p-7 md:col-span-2 md:p-9 lg:col-span-1"
+    >
       <h3 className="text-xl tracking-tight">Community Manager</h3>
 
       <div className="mt-5 flex min-h-12 items-baseline gap-2">
@@ -176,7 +183,7 @@ function TarjetaCm() {
       <BotonInicio plan="community-manager" variante="secundario" className="mt-auto w-full">
         Elegir Community Manager
       </BotonInicio>
-    </article>
+    </Revelar>
   );
 }
 
@@ -184,12 +191,13 @@ export function Planes() {
   return (
     <Seccion
       id="planes"
+      escalonado
       titulo="Tres planes, según lo que necesites"
       bajada="Suscripción mensual. Los dos primeros son para una marca; el tercero, para quien lleva las redes de varias."
     >
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Tarjeta plan="inicial" />
-        <Tarjeta plan="avanzado" destacado />
+        <Tarjeta plan="avanzado" destacado retraso={120} />
         <TarjetaCm />
       </div>
     </Seccion>

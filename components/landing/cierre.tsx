@@ -3,11 +3,12 @@ import { Icono } from "@/components/ui";
 import { SECCIONES } from "./barra";
 import { BotonInicio } from "./base";
 import { DEMO, enlaceWhatsApp, NOMBRE, WHATSAPP } from "./contenido";
+import { Revelar } from "./efectos";
 
 export function Cierre() {
   return (
-    <section className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">
-      <div className="rounded-3xl bg-tinta px-6 py-16 text-center text-fondo md:px-12 md:py-20">
+    <section id="cierre" className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">
+      <Revelar className="rounded-3xl bg-tinta px-6 py-16 text-center text-fondo md:px-12 md:py-20">
         <h2 className="mx-auto max-w-2xl text-balance text-3xl tracking-tight md:text-5xl md:leading-[1.08]">
           Empezá el mes con el contenido resuelto.
         </h2>
@@ -18,7 +19,7 @@ export function Cierre() {
           Quiero empezar
           <Icono nombre="flecha" className="size-4" />
         </BotonInicio>
-      </div>
+      </Revelar>
     </section>
   );
 }

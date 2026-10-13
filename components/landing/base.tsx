@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Plan } from "@/lib/tipos";
 import { enlaceInicio } from "./contenido";
+import { Revelar } from "./efectos";
 
 // Marca visible de un dato que falta definir (ver contenido.ts).
 export function Falta({ children }: { children: React.ReactNode }) {
@@ -62,6 +63,7 @@ export function Seccion({
   titulo,
   bajada,
   banda = false,
+  escalonado = false,
   children,
 }: {
   id: string;
@@ -69,16 +71,24 @@ export function Seccion({
   bajada?: string;
   // Fondo blanco con borde, para alternar con el fondo de la página.
   banda?: boolean;
+  // Cada elemento del contenido aparece por su cuenta: no se anima también el bloque entero.
+  escalonado?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <section id={id} className={`scroll-mt-16 ${banda ? "border-y border-linea bg-panel" : ""}`}>
       <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">
-        <header className="max-w-2xl">
+        <Revelar como="header" className="max-w-2xl">
           <h2 className="text-balance text-3xl tracking-tight md:text-[40px] md:leading-[1.1]">{titulo}</h2>
           {bajada && <p className="mt-4 text-[17px] leading-relaxed text-suave">{bajada}</p>}
-        </header>
-        <div className="mt-12">{children}</div>
+        </Revelar>
+        {escalonado ? (
+          <div className="mt-12">{children}</div>
+        ) : (
+          <Revelar className="mt-12" retraso={120}>
+            {children}
+          </Revelar>
+        )}
       </div>
     </section>
   );

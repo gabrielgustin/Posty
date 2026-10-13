@@ -3,6 +3,7 @@ import { Barra } from "@/components/landing/barra";
 import { Cierre, Pie } from "@/components/landing/cierre";
 import { ComoFunciona } from "@/components/landing/como-funciona";
 import { Comparacion } from "@/components/landing/comparacion";
+import { BarraInferior, EfectosScroll } from "@/components/landing/efectos";
 import { Ejemplos } from "@/components/landing/ejemplos";
 import "@/components/landing/landing.css";
 import { Planes } from "@/components/landing/planes";
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
 export default function PaginaInicio() {
   return (
     <div className="landing min-h-dvh">
+      <EfectosScroll />
       <Barra />
       <main>
         <Portada />
@@ -30,6 +32,7 @@ export default function PaginaInicio() {
         <Cierre />
       </main>
       <Pie />
+      <BarraInferior />
     </div>
   );
 }

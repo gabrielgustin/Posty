@@ -1,5 +1,6 @@
 import { Seccion } from "./base";
 import { NOMBRE } from "./contenido";
+import { Revelar } from "./efectos";
 
 // Quién hace cada paso del mes en cada opción. Las tres columnas comparten los mismos pasos,
 // así que se lee de un vistazo cuánto queda de tu lado.
@@ -40,14 +41,17 @@ export function Comparacion() {
     <Seccion
       id="comparacion"
       banda
+      escalonado
       titulo="¿Quién hace qué cada mes?"
       bajada="El trabajo es el mismo en las tres opciones. Mirá cuánto queda de tu lado."
     >
       <div className="grid gap-5 lg:grid-cols-3">
-        {OPCIONES.map((opcion) => {
+        {OPCIONES.map((opcion, n) => {
           const tuParte = opcion.quien.filter((q) => q === "vos").length;
           return (
-            <article
+            <Revelar
+              como="article"
+              retraso={n * 110}
               key={opcion.id}
               className={`flex flex-col rounded-3xl border bg-fondo p-6 md:p-7 ${
                 opcion.destacada ? "border-tinta shadow-xl shadow-black/5" : "border-linea"
@@ -70,7 +74,11 @@ export function Comparacion() {
 
               <div className="mt-4 flex gap-1.5" aria-hidden>
                 {opcion.quien.map((q, i) => (
-                  <span key={i} className={`h-2 flex-1 rounded-full ${ETIQUETA[q].barra}`} />
+                  <span
+                    key={i}
+                    className={`segmento h-2 flex-1 rounded-full ${ETIQUETA[q].barra}`}
+                    style={{ "--i": i } as React.CSSProperties}
+                  />
                 ))}
               </div>
 
@@ -92,7 +100,7 @@ export function Comparacion() {
                 <span className="font-semibold text-tinta">Costo: </span>
                 {opcion.costo}
               </p>
-            </article>
+            </Revelar>
           );
         })}
       </div>

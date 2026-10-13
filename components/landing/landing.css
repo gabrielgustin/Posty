@@ -28,3 +28,94 @@
   font-family: "Poppins", system-ui, sans-serif;
   font-weight: 700;
 }
+
+/* ── Efectos de scroll (components/landing/efectos.tsx) ─────────────────────────────
+   Todo lo que se mueve tiene alternativa estática con "reducir movimiento". */
+
+html:has(.landing) {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.landing) {
+    scroll-behavior: auto;
+  }
+}
+
+/* Aparición al llegar a la pantalla. Sin atributo, el elemento se ve normal. */
+.landing [data-revelar] {
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--retraso, 0ms),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--retraso, 0ms);
+}
+.landing [data-revelar="oculto"] {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+}
+.landing [data-revelar="visible"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Entrada de la portada al cargar. */
+.landing .entrada {
+  animation: subir 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--retraso, 0ms);
+}
+
+/* Barra de progreso de lectura y barra superior. */
+.landing .barra-progreso {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 3px;
+  background: var(--coral);
+  transform-origin: left;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+.landing > header {
+  transition: box-shadow 0.25s ease;
+}
+.landing > header[data-scrolled="true"] {
+  box-shadow: 0 8px 24px -14px rgba(31, 58, 52, 0.35);
+}
+
+/* Sección activa en el menú. */
+.landing > header nav a {
+  position: relative;
+}
+.landing > header nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -8px 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--coral);
+  transform: scaleX(0);
+  transition: transform 0.25s ease;
+}
+.landing > header nav a[data-activa="true"] {
+  color: var(--tinta);
+}
+.landing > header nav a[data-activa="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Elementos que se llenan en secuencia cuando su tarjeta aparece. */
+.landing .segmento {
+  transform-origin: left;
+  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 90ms + 250ms);
+}
+.landing [data-revelar="oculto"] .segmento {
+  transform: scaleX(0);
+}
+.landing .dia {
+  transition:
+    transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i, 0) * 70ms + 300ms),
+    opacity 0.3s ease calc(var(--i, 0) * 70ms + 300ms);
+}
+.landing [data-revelar="oculto"] .dia {
+  transform: scale(0.3);
+  opacity: 0;
+}
