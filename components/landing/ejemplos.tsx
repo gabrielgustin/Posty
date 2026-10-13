@@ -6,7 +6,7 @@ import { fuentes, TIPOGRAFIAS } from "@/lib/marca";
 import { PLANES } from "@/lib/tipos";
 import { Seccion } from "./base";
 import { EJEMPLOS, NOMBRE, type Ejemplo } from "./contenido";
-import { Carrusel, Historia, Publicacion, Reel } from "./piezas";
+import { CarruselFeed, Historia, PublicacionFeed, Reel } from "./piezas";
 
 const TRATO = { vos: "De vos", usted: "De usted", tu: "De tú" };
 
@@ -61,8 +61,8 @@ export function Ejemplos() {
   const [elegido, setElegido] = useState(0);
   const ejemplo = EJEMPLOS[elegido];
   const { marca } = ejemplo;
-  const ancha = "w-[72vw] min-w-0 max-w-80 shrink-0 snap-center md:w-auto md:max-w-none";
-  const angosta = "w-[50.6vw] min-w-0 max-w-[225px] shrink-0 snap-center md:w-auto md:max-w-none";
+  // Las cuatro piezas tienen el mismo ancho y alto (marco 9:16), como la pantalla de un celular.
+  const tarjeta = "w-[58vw] min-w-0 max-w-[250px] shrink-0 snap-center md:w-auto md:max-w-none";
 
   return (
     <Seccion
@@ -90,23 +90,24 @@ export function Ejemplos() {
       <div role="tabpanel" aria-label={marca.rubro} className="mt-6">
         <Ficha ejemplo={ejemplo} />
 
-        {/* En el celular las piezas se recorren de costado; desde tablet van las cuatro en fila, a la misma altura. */}
+        {/* En el celular las piezas se recorren de costado; desde tablet van las cuatro en fila. */}
         <div
           key={marca.id}
-          className="sin-barra -mx-5 mt-8 flex snap-x gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.703fr)_minmax(0,0.703fr)] md:gap-5 md:overflow-visible md:px-0"
+          className="sin-barra -mx-5 mt-8 flex snap-x gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0"
         >
-          <div className={ancha}>
-            <Publicacion marca={marca} pieza={ejemplo.post} />
-            <Etiqueta>Publicación</Etiqueta>
+          <div className={tarjeta}>
+            <PublicacionFeed marca={marca} pieza={ejemplo.post} />
+            <Etiqueta>Publicación del feed</Etiqueta>
           </div>
-          <div className={ancha}>
-            <Carrusel marca={marca} pieza={ejemplo.carrusel} />
+          <div className={tarjeta}>
+            <CarruselFeed marca={marca} pieza={ejemplo.carrusel} />
+            <Etiqueta>Carrusel · se desliza</Etiqueta>
           </div>
-          <div className={angosta}>
+          <div className={tarjeta}>
             <Historia marca={marca} pieza={ejemplo.historia} escena="lista" />
             <Etiqueta>Historia · dura 24 horas</Etiqueta>
           </div>
-          <div className={angosta}>
+          <div className={tarjeta}>
             <Reel marca={marca} pieza={ejemplo.reel} />
             <Etiqueta>Reel · video corto · plan {PLANES.avanzado.nombre}</Etiqueta>
           </div>

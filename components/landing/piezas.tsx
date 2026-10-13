@@ -6,7 +6,6 @@ import { LaminaCarrusel } from "@/components/piezas/carrusel";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { EscenaVertical, VERTICAL } from "@/components/piezas/vertical";
 import { Icono } from "@/components/ui";
-import { paleta, variantePorId } from "@/lib/marca";
 import { DURACION, escenasDe, laminasDe } from "@/lib/piezas";
 import type { Estudio } from "@/lib/tipos";
 import type { PiezaEjemplo } from "./contenido";
@@ -19,54 +18,6 @@ interface Props {
   marca: Estudio;
   pieza: PiezaEjemplo;
   className?: string;
-}
-
-export function Publicacion({ marca, pieza, className = "" }: Props) {
-  return (
-    <div className={`${MARCO} ${className}`} style={{ background: paleta(marca, variantePorId(pieza.id)).fondo }}>
-      <Escalado ancho={POST.ancho} alto={POST.alto}>
-        <PlantillaPost estudio={marca} pieza={pieza} />
-      </Escalado>
-    </div>
-  );
-}
-
-// Carrusel que se pasa con los botones de abajo: no compite con el desplazamiento
-// de la página ni tapa el contenido de las láminas.
-export function Carrusel({ marca, pieza, className = "" }: Props) {
-  const total = laminasDe(pieza);
-  const [actual, setActual] = useState(0);
-  const flecha = "grid size-8 place-items-center rounded-full border border-linea bg-panel text-tinta transition hover:bg-realce disabled:opacity-35";
-
-  return (
-    <div className={className}>
-      <div className={MARCO} style={{ background: marca.colores.primario }}>
-        <div
-          className="flex transition-transform duration-500 ease-out"
-          style={{ transform: `translateX(-${actual * 100}%)` }}
-        >
-          {Array.from({ length: total }, (_, i) => (
-            <div key={i} className="w-full shrink-0" aria-hidden={i !== actual}>
-              <Escalado ancho={POST.ancho} alto={POST.alto}>
-                <LaminaCarrusel estudio={marca} pieza={pieza} indice={i} />
-              </Escalado>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="mt-2 flex items-center justify-center gap-3 text-[13px] text-suave">
-        <button type="button" disabled={actual === 0} onClick={() => setActual(actual - 1)} aria-label="Lámina anterior" className={flecha}>
-          <Icono nombre="izquierda" className="size-4" />
-        </button>
-        <span className="tabular-nums">
-          Carrusel · {actual + 1} de {total}
-        </span>
-        <button type="button" disabled={actual === total - 1} onClick={() => setActual(actual + 1)} aria-label="Lámina siguiente" className={flecha}>
-          <Icono nombre="derecha" className="size-4" />
-        </button>
-      </div>
-    </div>
-  );
 }
 
 // Los controles de Instagram de historias y reels se miden en cqw (ancho de la propia tarjeta),
@@ -191,9 +142,22 @@ export function Reel({ marca, pieza, controles = true, className = "" }: PropsVe
   );
 }
 
-// Publicación dentro de un feed de Instagram, en un marco 9:16 del mismo tamaño que la historia
-// y el reel: usuario arriba, la pieza 4:5, acciones y texto abajo. Todo se mide en cqw.
-export function PublicacionFeed({ marca, pieza, className = "" }: Props) {
+// Marco de una publicación del feed de Instagram, en 9:16 y del mismo tamaño que la historia y el
+// reel: usuario arriba, la pieza (4:5), acciones y texto abajo. Todo se mide en cqw.
+function MarcoFeed({
+  marca,
+  titulo,
+  imagen,
+  puntos,
+  className = "",
+}: {
+  marca: Estudio;
+  titulo: string;
+  imagen: React.ReactNode;
+  // Indicador de láminas de un carrusel, centrado entre las acciones.
+  puntos?: { total: number; actual: number };
+  className?: string;
+}) {
   return (
     <div className={`${MARCO} ${CONTENEDOR} aspect-[9/16] bg-white text-tinta ${className}`}>
       <div className="flex items-center gap-[2.4cqw] px-[3.5cqw] py-[2.6cqw]">
@@ -202,23 +166,93 @@ export function PublicacionFeed({ marca, pieza, className = "" }: Props) {
         <span className="text-[5cqw] leading-none text-suave">···</span>
       </div>
 
-      <Escalado ancho={POST.ancho} alto={POST.alto}>
-        <PlantillaPost estudio={marca} pieza={pieza} />
-      </Escalado>
+      {imagen}
 
       <div className="px-[3.5cqw] pt-[2.6cqw]">
-        <div className="flex items-center gap-[3cqw]">
+        <div className="relative flex items-center gap-[3cqw]">
           <Icono nombre="corazon" className="size-[6.4cqw]" />
           <Icono nombre="comentario" className="size-[6.4cqw]" />
           <Icono nombre="enviar" className="size-[6.4cqw]" />
+          {puntos && (
+            <span className="pointer-events-none absolute inset-x-0 flex justify-center gap-[1.1cqw]" aria-hidden>
+              {Array.from({ length: puntos.total }, (_, i) => (
+                <span
+                  key={i}
+                  className={`size-[1.5cqw] rounded-full ${i === puntos.actual ? "bg-[var(--coral)]" : "bg-black/20"}`}
+                />
+              ))}
+            </span>
+          )}
           <Icono nombre="guardar" className="ml-auto size-[6.4cqw]" />
         </div>
         <p className="mt-[2cqw] text-[3.6cqw] font-semibold">Les gusta a 128 personas</p>
         <p className="mt-[0.8cqw] line-clamp-2 text-[3.6cqw] leading-snug">
-          <span className="font-semibold">{marca.usuario}</span> {pieza.contenido.titulo}
+          <span className="font-semibold">{marca.usuario}</span> {titulo}
         </p>
         <p className="mt-[1.4cqw] text-[2.8cqw] uppercase tracking-wide text-suave">Hace 2 horas</p>
       </div>
     </div>
+  );
+}
+
+// Publicación fija dentro del feed.
+export function PublicacionFeed({ marca, pieza, className = "" }: Props) {
+  return (
+    <MarcoFeed
+      marca={marca}
+      titulo={pieza.contenido.titulo}
+      className={className}
+      imagen={
+        <Escalado ancho={POST.ancho} alto={POST.alto}>
+          <PlantillaPost estudio={marca} pieza={pieza} />
+        </Escalado>
+      }
+    />
+  );
+}
+
+// Carrusel dentro del feed: se pasa con las flechas de la propia imagen.
+export function CarruselFeed({ marca, pieza, className = "" }: Props) {
+  const total = laminasDe(pieza);
+  const [actual, setActual] = useState(0);
+  const flecha =
+    "absolute top-1/2 grid size-[8cqw] -translate-y-1/2 place-items-center rounded-full bg-white/90 text-black shadow";
+
+  return (
+    <MarcoFeed
+      marca={marca}
+      titulo={pieza.contenido.titulo}
+      puntos={{ total, actual }}
+      className={className}
+      imagen={
+        <div className="relative overflow-hidden">
+          <div
+            className="flex transition-transform duration-500 ease-out"
+            style={{ transform: `translateX(-${actual * 100}%)` }}
+          >
+            {Array.from({ length: total }, (_, i) => (
+              <div key={i} className="w-full shrink-0" aria-hidden={i !== actual}>
+                <Escalado ancho={POST.ancho} alto={POST.alto}>
+                  <LaminaCarrusel estudio={marca} pieza={pieza} indice={i} />
+                </Escalado>
+              </div>
+            ))}
+          </div>
+          {actual > 0 && (
+            <button type="button" onClick={() => setActual(actual - 1)} aria-label="Lámina anterior" className={`${flecha} left-[2cqw]`}>
+              <Icono nombre="izquierda" className="size-[4.4cqw]" />
+            </button>
+          )}
+          {actual < total - 1 && (
+            <button type="button" onClick={() => setActual(actual + 1)} aria-label="Lámina siguiente" className={`${flecha} right-[2cqw]`}>
+              <Icono nombre="derecha" className="size-[4.4cqw]" />
+            </button>
+          )}
+          <span className="pointer-events-none absolute right-[2.5cqw] top-[2.5cqw] rounded-full bg-black/60 px-[2cqw] py-[0.6cqw] text-[3cqw] font-medium tabular-nums text-white">
+            {actual + 1}/{total}
+          </span>
+        </div>
+      }
+    />
   );
 }

@@ -47,13 +47,13 @@ export function Portada() {
           style={{ "--retraso": "180ms" } as React.CSSProperties}
           aria-hidden
         >
-          <div className="-rotate-[4deg]" style={{ width: "33cqw" }}>
+          <div style={{ width: "33cqw" }}>
             <PublicacionFeed marca={ALBA.marca} pieza={ALBA.post} />
           </div>
           <div className="z-10 -ml-[2cqw]" style={{ width: "33cqw" }}>
             <Reel marca={LUMBRE.marca} pieza={LUMBRE.reel} />
           </div>
-          <div className="-ml-[2cqw] rotate-[4deg]" style={{ width: "33cqw" }}>
+          <div className="-ml-[2cqw]" style={{ width: "33cqw" }}>
             <Historia marca={NOGAL.marca} pieza={NOGAL.historia} />
           </div>
         </div>
