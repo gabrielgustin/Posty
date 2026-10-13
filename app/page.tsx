@@ -5,7 +5,6 @@ import { ComoFunciona } from "@/components/landing/como-funciona";
 import { Comparacion } from "@/components/landing/comparacion";
 import { Ejemplos } from "@/components/landing/ejemplos";
 import "@/components/landing/landing.css";
-import { ParaCms } from "@/components/landing/para-cms";
 import { Planes } from "@/components/landing/planes";
 import { Portada } from "@/components/landing/portada";
 import { Preguntas } from "@/components/landing/preguntas";
@@ -27,7 +26,6 @@ export default function PaginaInicio() {
         <Ejemplos />
         <Comparacion />
         <Planes />
-        <ParaCms />
         <Preguntas />
         <Cierre />
       </main>

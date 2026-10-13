@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LogoEstudio } from "@/components/piezas/base";
 import { fuentes, TIPOGRAFIAS } from "@/lib/marca";
+import { PLANES } from "@/lib/tipos";
 import { Seccion } from "./base";
 import { EJEMPLOS, NOMBRE, type Ejemplo } from "./contenido";
 import { Carrusel, Historia, Publicacion, Reel } from "./piezas";
@@ -107,7 +108,7 @@ export function Ejemplos() {
           </div>
           <div className={angosta}>
             <Reel marca={marca} pieza={ejemplo.reel} />
-            <Etiqueta>Reel · video corto · plan Avanzado</Etiqueta>
+            <Etiqueta>Reel · video corto · plan {PLANES.avanzado.nombre}</Etiqueta>
           </div>
         </div>
       </div>

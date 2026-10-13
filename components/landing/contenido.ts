@@ -1,4 +1,4 @@
-import type { Estudio, Pieza, Plan, Trato } from "@/lib/tipos";
+import { PLANES, type Estudio, type Pieza, type Plan, type Trato } from "@/lib/tipos";
 
 export const NOMBRE = "Posty";
 
@@ -15,15 +15,17 @@ export const WHATSAPP = "5493512681910";
 // Respuestas de las preguntas frecuentes sobre la suscripción.
 export const CONDICIONES = { permanencia: "", cambioDePlan: "", cancelacion: "" };
 
-// Precio y condiciones para community managers y agencias que llevan varias marcas.
-export const CONDICIONES_CM = "";
+// Plan "Community Manager" (varias marcas). Tiene los mismos datos pendientes que los otros dos.
+export const PRECIO_CM = "";
+// Cantidad de marcas incluidas, tal como se quiere mostrar. Ej.: "Hasta 5 marcas".
+export const MARCAS_CM = "";
 
 // Enlace "Ver la demo" del pie. Vacío para no mostrarlo.
 export const DEMO = "/quebracho/calendario";
 
 // Todos los botones de suscripción llevan a la inscripción de la app. El plan viaja en la dirección
 // para que /alta pueda dejarlo elegido.
-export function enlaceInicio(plan?: Plan) {
+export function enlaceInicio(plan?: Plan | "community-manager") {
   return plan ? `/alta?plan=${plan}` : "/alta";
 }
 
@@ -50,7 +52,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string; falta?: string }[
   {
     pregunta: "¿Me sirve si soy community manager?",
     respuesta:
-      `Está pensado para eso. En la demo ya se ven dos cuentas de ejemplo, cada una con su perfil, su calendario y su plan, y se pasa de una a otra desde el mismo lugar. Que una misma persona lleve varias marcas con su propio ingreso es lo próximo que viene.`,
+      `Sí, para eso está el plan Community Manager: una cuenta por marca y todas desde el mismo panel. En la demo ya se ven dos cuentas de ejemplo, cada una con su perfil, su calendario y su plan. Que una misma persona lleve varias marcas con su propio ingreso es lo próximo que viene.`,
   },
   {
     pregunta: "¿Puedo pedir cambios?",
@@ -59,7 +61,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string; falta?: string }[
   {
     pregunta: "¿Qué formatos incluye?",
     respuesta:
-      "Publicaciones (posts y carruseles) e historias en los dos planes. El plan Avanzado suma un reel por mes, animado y con texto en pantalla. Son piezas de diseño con tu marca, como las de los ejemplos.",
+      `Publicaciones (posts y carruseles) e historias en los planes de una marca. El plan ${PLANES.avanzado.nombre} suma un reel por mes, animado y con texto en pantalla. Son piezas de diseño con tu marca, como las de los ejemplos.`,
   },
   { pregunta: "¿Hay permanencia mínima?", respuesta: CONDICIONES.permanencia, falta: "si hay permanencia mínima" },
   { pregunta: "¿Puedo cambiar de plan?", respuesta: CONDICIONES.cambioDePlan, falta: "cuándo se puede cambiar de plan" },

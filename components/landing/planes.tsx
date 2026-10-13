@@ -1,7 +1,8 @@
+import { LogoEstudio } from "@/components/piezas/base";
 import { Icono } from "@/components/ui";
 import { PLANES, type Plan } from "@/lib/tipos";
 import { BotonInicio, Falta, Seccion } from "./base";
-import { PRECIOS } from "./contenido";
+import { ALBA, LUMBRE, MARCAS_CM, NOGAL, PRECIO_CM, PRECIOS, TILO } from "./contenido";
 
 type Dia = "publicacion" | "historia" | null;
 
@@ -111,12 +112,85 @@ function Tarjeta({ plan, destacado = false }: { plan: Plan; destacado?: boolean 
   );
 }
 
+const INCLUYE_CM = [
+  "Una cuenta por cada marca que llevás",
+  "Cada marca con su logo, sus colores, su voz y su plan",
+  "Todas desde el mismo panel",
+  "Revisión y aprobación antes de publicar",
+];
+
+// Plan para quien lleva las redes de varias marcas. No es un Plan del panel: cada marca que
+// administre tendrá el suyo (Arranque o Despegue).
+function TarjetaCm() {
+  return (
+    <article className="flex flex-col rounded-3xl border border-linea bg-panel p-7 md:col-span-2 md:p-9 lg:col-span-1">
+      <h3 className="text-xl tracking-tight">Community Manager</h3>
+
+      <div className="mt-5 flex min-h-12 items-baseline gap-2">
+        {PRECIO_CM ? (
+          <>
+            <span className="titulo text-4xl tracking-tight">{PRECIO_CM}</span>
+            <span className="text-sm text-suave">por mes</span>
+          </>
+        ) : (
+          <Falta>precio del plan Community Manager</Falta>
+        )}
+      </div>
+      <p className="mt-2 text-[15px] text-suave">
+        {MARCAS_CM || <Falta>cantidad de marcas incluidas</Falta>}
+      </p>
+
+      <div className="mt-7 rounded-2xl bg-realce/70 p-4">
+        <p className="text-xs font-medium text-suave">Una cuenta por marca</p>
+        <div className="mt-3 flex items-center">
+          <div className="flex -space-x-2" aria-hidden>
+            {[LUMBRE, ALBA, NOGAL, TILO].map(({ marca }) => (
+              <span
+                key={marca.id}
+                className="grid size-10 place-items-center overflow-hidden rounded-full ring-2 ring-panel"
+                style={{ background: marca.colores.primario }}
+              >
+                <LogoEstudio estudio={marca} alto={22} color="#fff" soloSimbolo />
+              </span>
+            ))}
+          </div>
+          <span className="ml-3 text-sm text-suave">y las que sumes</span>
+        </div>
+      </div>
+
+      <ul className="mb-4 mt-7 flex flex-col gap-3 text-[15px]">
+        {INCLUYE_CM.map((texto) => (
+          <li key={texto} className="flex items-start gap-3">
+            <span className="mt-0.5 grid size-4 shrink-0 place-items-center">
+              <Icono nombre="check" className="size-4" />
+            </span>
+            <span>{texto}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mb-9 text-[13px] leading-relaxed text-suave">
+        En la demo ya se ve con dos cuentas de ejemplo. El ingreso de una misma persona con varias marcas es lo
+        próximo que viene.
+      </p>
+
+      <BotonInicio plan="community-manager" variante="secundario" className="mt-auto w-full">
+        Elegir Community Manager
+      </BotonInicio>
+    </article>
+  );
+}
+
 export function Planes() {
   return (
-    <Seccion id="planes" titulo="Dos planes, según cuánto quieras publicar" bajada="Suscripción mensual.">
-      <div className="grid gap-6 md:grid-cols-2">
+    <Seccion
+      id="planes"
+      titulo="Tres planes, según lo que necesites"
+      bajada="Suscripción mensual. Los dos primeros son para una marca; el tercero, para quien lleva las redes de varias."
+    >
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Tarjeta plan="inicial" />
         <Tarjeta plan="avanzado" destacado />
+        <TarjetaCm />
       </div>
     </Seccion>
   );

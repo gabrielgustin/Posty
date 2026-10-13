@@ -27,7 +27,7 @@ export function clasesBoton(variante: keyof typeof BOTON = "primario", tamanio: 
   return `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full transition ${BOTON[variante]} ${TAMANIO[tamanio]}`;
 }
 
-// Botón que inicia la contratación: abre WhatsApp si hay número cargado y, si no, va a /alta.
+// Botón que inicia la suscripción: lleva a la inscripción de la app (/alta), con el plan elegido.
 export function BotonInicio({
   plan,
   variante,
@@ -35,7 +35,7 @@ export function BotonInicio({
   className = "",
   children,
 }: {
-  plan?: Plan;
+  plan?: Plan | "community-manager";
   variante?: keyof typeof BOTON;
   tamanio?: keyof typeof TAMANIO;
   className?: string;
