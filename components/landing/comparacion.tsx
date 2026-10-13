@@ -1,76 +1,100 @@
 import { Seccion } from "./base";
 import { NOMBRE } from "./contenido";
 
-const COLUMNAS = [NOMBRE, "Community manager", "Hacerlo vos"];
+// Quién hace cada paso del mes en cada opción. Las tres columnas comparten los mismos pasos,
+// así que se lee de un vistazo cuánto queda de tu lado.
+type Quien = "posty" | "cm" | "vos";
 
-const FILAS: { criterio: string; celdas: [string, string, string] }[] = [
+const PASOS = ["Pensar qué publicar", "Diseñar las piezas", "Escribir los textos", "Revisar y aprobar", "Publicar"];
+
+const OPCIONES: { id: Quien; nombre: string; quien: Quien[]; costo: string; destacada?: boolean }[] = [
   {
-    criterio: "Constancia",
-    celdas: [
-      "El mes llega planificado según tu plan.",
-      "Depende de su agenda y de sus otros clientes.",
-      "Publicás cuando te queda tiempo.",
-    ],
+    id: "posty",
+    nombre: NOMBRE,
+    quien: ["posty", "posty", "posty", "vos", "vos"],
+    costo: "Cuota mensual fija, según el plan",
+    destacada: true,
   },
   {
-    criterio: "Tu tiempo",
-    celdas: [
-      "Revisás, aprobás y publicás.",
-      "Reuniones, pedidos y correcciones.",
-      "Pensás, diseñás y escribís cada pieza.",
-    ],
+    id: "cm",
+    nombre: "Un community manager",
+    quien: ["cm", "cm", "cm", "vos", "cm"],
+    costo: "Honorario mensual a convenir",
   },
   {
-    criterio: "Tu marca",
-    celdas: [
-      "La cargás una vez y todas las piezas la respetan.",
-      "Hay que transmitírsela y revisar que la respete.",
-      "La conocés, pero sin plantillas cada pieza sale distinta.",
-    ],
-  },
-  {
-    criterio: "Costo",
-    celdas: ["Cuota mensual fija según el plan.", "Honorario mensual a convenir.", "Tus horas."],
-  },
-  {
-    criterio: "Publicar y responder mensajes",
-    celdas: [`Lo hacés vos: ${NOMBRE} te deja la pieza lista.`, "Puede hacerlo por vos.", "Lo hacés vos."],
+    id: "vos",
+    nombre: "Hacerlo vos",
+    quien: ["vos", "vos", "vos", "vos", "vos"],
+    costo: "Tus horas",
   },
 ];
 
-const GRILLA = "md:grid md:grid-cols-[0.8fr_1.2fr_1fr_1fr]";
+const ETIQUETA: Record<Quien, { texto: string; chip: string; barra: string }> = {
+  posty: { texto: NOMBRE, chip: "bg-[var(--coral)]/20 text-tinta", barra: "bg-[var(--coral)]" },
+  cm: { texto: "El CM", chip: "bg-[var(--sol)]/50 text-tinta", barra: "bg-[var(--sol)]" },
+  vos: { texto: "Vos", chip: "bg-tinta text-fondo", barra: "bg-tinta" },
+};
 
 export function Comparacion() {
   return (
     <Seccion
       id="comparacion"
       banda
-      titulo={`${NOMBRE}, un community manager o hacerlo vos`}
-      bajada="Depende de cuánto tiempo y presupuesto tengas. Así se comparan."
+      titulo="¿Quién hace qué cada mes?"
+      bajada="El trabajo es el mismo en las tres opciones. Mirá cuánto queda de tu lado."
     >
-      <div className="overflow-hidden rounded-2xl border border-linea bg-fondo">
-        <div className={`hidden border-b border-linea text-sm font-semibold ${GRILLA}`}>
-          <div />
-          {COLUMNAS.map((columna, i) => (
-            <div key={columna} className={`px-5 py-4 ${i === 0 ? "bg-realce" : ""}`}>
-              {columna}
-            </div>
-          ))}
-        </div>
-        {FILAS.map((fila) => (
-          <div key={fila.criterio} className={`border-b border-linea pb-3 last:border-0 md:pb-0 ${GRILLA}`}>
-            <div className="px-5 pb-1 pt-5 text-[15px] font-semibold md:py-5">{fila.criterio}</div>
-            {fila.celdas.map((celda, i) => (
-              <div
-                key={i}
-                className={`px-5 py-2 text-[15px] leading-relaxed md:py-5 ${i === 0 ? "font-medium md:bg-realce" : "text-suave"}`}
-              >
-                <span className="block text-xs font-medium text-suave md:hidden">{COLUMNAS[i]}</span>
-                {celda}
+      <div className="grid gap-5 lg:grid-cols-3">
+        {OPCIONES.map((opcion) => {
+          const tuParte = opcion.quien.filter((q) => q === "vos").length;
+          return (
+            <article
+              key={opcion.id}
+              className={`flex flex-col rounded-3xl border bg-fondo p-6 md:p-7 ${
+                opcion.destacada ? "border-tinta shadow-xl shadow-black/5" : "border-linea"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-lg tracking-tight">{opcion.nombre}</h3>
+                {opcion.destacada && (
+                  <span className="rounded-full bg-[var(--coral)] px-3 py-1 text-xs font-bold text-tinta">La más liviana</span>
+                )}
               </div>
-            ))}
-          </div>
-        ))}
+
+              <p className="mt-5 flex items-baseline gap-2">
+                <span className="titulo text-5xl tracking-tight">
+                  {tuParte}
+                  <span className="text-suave"> de {PASOS.length}</span>
+                </span>
+              </p>
+              <p className="mt-1 text-sm text-suave">pasos que hacés vos</p>
+
+              <div className="mt-4 flex gap-1.5" aria-hidden>
+                {opcion.quien.map((q, i) => (
+                  <span key={i} className={`h-2 flex-1 rounded-full ${ETIQUETA[q].barra}`} />
+                ))}
+              </div>
+
+              <ol className="mt-6 flex flex-col">
+                {PASOS.map((paso, i) => {
+                  const etiqueta = ETIQUETA[opcion.quien[i]];
+                  return (
+                    <li key={paso} className="flex items-center justify-between gap-3 border-t border-linea py-3 text-[15px]">
+                      <span>{paso}</span>
+                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${etiqueta.chip}`}>
+                        {etiqueta.texto}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              <p className="mt-auto border-t border-linea pt-4 text-sm text-suave">
+                <span className="font-semibold text-tinta">Costo: </span>
+                {opcion.costo}
+              </p>
+            </article>
+          );
+        })}
       </div>
     </Seccion>
   );

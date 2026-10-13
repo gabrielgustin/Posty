@@ -103,11 +103,11 @@ export function Ejemplos() {
           </div>
           <div className={angosta}>
             <Historia marca={marca} pieza={ejemplo.historia} escena="lista" />
-            <Etiqueta>Historia</Etiqueta>
+            <Etiqueta>Historia · dura 24 horas</Etiqueta>
           </div>
           <div className={angosta}>
             <Reel marca={marca} pieza={ejemplo.reel} />
-            <Etiqueta>Reel · plan Avanzado</Etiqueta>
+            <Etiqueta>Reel · video corto · plan Avanzado</Etiqueta>
           </div>
         </div>
       </div>
