@@ -1,3 +1,4 @@
+import { formatoPesos, MARCAS_MINIMAS, precioCm } from "@/lib/precios";
 import { PLANES, type Estudio, type Pieza, type Plan, type Trato } from "@/lib/tipos";
 
 export const NOMBRE = "Posty";
@@ -6,7 +7,7 @@ export const NOMBRE = "Posty";
 // muestra una marca "Falta" en su lugar; al completarlo desaparece sola.
 
 // Precio mensual de cada plan, tal como se quiere mostrar. Ej.: "$ 45.000".
-export const PRECIOS: Record<Plan, string> = { inicial: "", avanzado: "" };
+export const PRECIOS: Record<Plan, string> = { inicial: formatoPesos(30_000), avanzado: formatoPesos(45_000) };
 
 // WhatsApp de consultas, con código de país y sin signos (549 + código de área + número, sin el 15).
 // Solo se ofrece como contacto discreto en el pie: la suscripción se hace en la app (/alta).
@@ -15,18 +16,19 @@ export const WHATSAPP = "5493512681910";
 // Respuestas de las preguntas frecuentes sobre la suscripción.
 export const CONDICIONES = { permanencia: "", cambioDePlan: "", cancelacion: "" };
 
-// Plan "Community Manager" (varias marcas). Tiene los mismos datos pendientes que los otros dos.
-export const PRECIO_CM = "";
-// Cantidad de marcas incluidas, tal como se quiere mostrar. Ej.: "Hasta 5 marcas".
-export const MARCAS_CM = "";
+// Plan "Community Manager" (varias marcas): el precio sube con la cantidad de marcas (lib/precios.ts).
+// PRECIO_CM es el precio de entrada, con las marcas mínimas.
+export const PRECIO_CM = formatoPesos(precioCm(MARCAS_MINIMAS));
+export const MARCAS_CM = `Desde ${MARCAS_MINIMAS} marcas. El precio se ajusta según cuántas lleves.`;
 
 // Enlace "Ver la demo" del pie. Vacío para no mostrarlo.
 export const DEMO = "/cambel/calendario";
 
 // Todos los botones de suscripción llevan a la inscripción de la app. El plan viaja en la dirección
 // para que /alta pueda dejarlo elegido.
-export function enlaceInicio(plan?: Plan | "community-manager") {
-  return plan ? `/alta?plan=${plan}` : "/alta";
+export function enlaceInicio(plan?: Plan | "community-manager", marcas?: number) {
+  if (!plan) return "/alta";
+  return marcas ? `/alta?plan=${plan}&marcas=${marcas}` : `/alta?plan=${plan}`;
 }
 
 // Contacto por WhatsApp para dudas puntuales (no para suscribirse).

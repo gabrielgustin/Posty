@@ -31,18 +31,21 @@ export function clasesBoton(variante: keyof typeof BOTON = "primario", tamanio: 
 // Botón que inicia la suscripción: lleva a la inscripción de la app (/alta), con el plan elegido.
 export function BotonInicio({
   plan,
+  marcas,
   variante,
   tamanio,
   className = "",
   children,
 }: {
   plan?: Plan | "community-manager";
+  // Solo para Community Manager: cuántas marcas eligió en el contador.
+  marcas?: number;
   variante?: keyof typeof BOTON;
   tamanio?: keyof typeof TAMANIO;
   className?: string;
   children: React.ReactNode;
 }) {
-  const href = enlaceInicio(plan);
+  const href = enlaceInicio(plan, marcas);
   const clases = `${clasesBoton(variante, tamanio)} ${className}`;
   if (href.startsWith("http")) {
     return (

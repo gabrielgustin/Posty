@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clasesBoton, Falta } from "@/components/landing/base";
-import { PRECIO_CM, PRECIOS } from "@/components/landing/contenido";
+import { PRECIOS } from "@/components/landing/contenido";
+import { formatoPesos, MARCAS_MAXIMAS, MARCAS_MINIMAS, precioCm } from "@/lib/precios";
 import { Icono } from "@/components/ui";
 import {
   armarEstudio,
@@ -41,7 +42,8 @@ const OPCIONES: { id: PlanElegido; nombre: string; resumen: string }[] = [
 ];
 
 const nombreDelPlan = (plan: PlanElegido) => OPCIONES.find((o) => o.id === plan)?.nombre ?? "";
-const precioDe = (plan: PlanElegido) => (plan === "community-manager" ? PRECIO_CM : PRECIOS[plan]);
+const precioDe = (plan: PlanElegido, marcas = MARCAS_MINIMAS) =>
+  plan === "community-manager" ? formatoPesos(precioCm(marcas)) : PRECIOS[plan];
 
 const CAMPO =
   "mt-2 w-full rounded-xl border border-linea bg-panel px-4 py-3 text-[16px] text-tinta outline-none transition placeholder:text-suave/70 focus:border-tinta/50 focus:ring-4 focus:ring-tinta/10";
@@ -96,9 +98,15 @@ function Indicador({ paso }: { paso: Paso }) {
   );
 }
 
-export function Alta({ planInicial }: { planInicial: PlanElegido }) {
+export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegido; marcasIniciales?: number }) {
   const [paso, setPaso] = useState<Paso>("plan");
-  const [datos, setDatos] = useState<DatosAlta>({ ...DATOS_VACIOS, plan: planInicial });
+  const [datos, setDatos] = useState<DatosAlta>({
+    ...DATOS_VACIOS,
+    plan: planInicial,
+    marcas: Number.isFinite(marcasIniciales)
+      ? Math.min(Math.max(Math.round(marcasIniciales as number), MARCAS_MINIMAS), MARCAS_MAXIMAS)
+      : MARCAS_MINIMAS,
+  });
   // Los errores se muestran recién después del primer intento y se van solos al corregir.
   const [intentado, setIntentado] = useState(false);
   const [procesando, setProcesando] = useState(false);
@@ -203,7 +211,7 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
     }
   }
 
-  const precio = precioDe(datos.plan);
+  const precio = precioDe(datos.plan, datos.marcas);
   const tituloClase = "text-balance text-2xl tracking-tight outline-none md:text-[32px] md:leading-[1.15]";
 
   return (
@@ -238,7 +246,7 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
             <div role="radiogroup" aria-label="Plan" className="mt-8 flex flex-col gap-3">
               {OPCIONES.map((o) => {
                 const elegido = datos.plan === o.id;
-                const p = precioDe(o.id);
+                const p = precioDe(o.id, datos.marcas);
                 return (
                   <button
                     key={o.id}
@@ -272,7 +280,7 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
                       {p ? (
                         <>
                           <span className="titulo block text-lg">{p}</span>
-                          <span className="text-suave">por mes</span>
+                          <span className="text-suave">{o.id === "community-manager" ? `${datos.marcas} marcas · por mes` : "por mes"}</span>
                         </>
                       ) : (
                         <Falta>precio</Falta>
@@ -282,6 +290,40 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
                 );
               })}
             </div>
+
+            {datos.plan === "community-manager" && (
+              <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-linea bg-panel p-4">
+                <div>
+                  <p className="text-[15px] font-semibold">¿Cuántas marcas llevás?</p>
+                  <p className="text-sm text-suave">
+                    Cada marca extra baja el precio por marca. Desde la 6ª, {formatoPesos(15_000)} cada una.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <button
+                    type="button"
+                    aria-label="Una marca menos"
+                    disabled={datos.marcas <= MARCAS_MINIMAS}
+                    onClick={() => cambiar("marcas", datos.marcas - 1)}
+                    className="grid size-10 place-items-center rounded-full border border-linea text-lg font-bold hover:border-tinta disabled:opacity-40"
+                  >
+                    −
+                  </button>
+                  <span className="titulo w-6 text-center text-xl" aria-live="polite">
+                    {datos.marcas}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Una marca más"
+                    disabled={datos.marcas >= MARCAS_MAXIMAS}
+                    onClick={() => cambiar("marcas", datos.marcas + 1)}
+                    className="grid size-10 place-items-center rounded-full border border-linea text-lg font-bold hover:border-tinta disabled:opacity-40"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            )}
 
             <button type="button" onClick={() => setPaso("marca")} className={`${clasesBoton("primario")} mt-8 w-full md:w-auto`}>
               Continuar
@@ -448,7 +490,10 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
                   <dd className="mt-0.5 font-semibold">
                     {nombreDelPlan(datos.plan)}
                     {datos.plan === "community-manager" && (
-                      <span className="font-normal text-suave"> · primera marca en {PLANES[planMarca].nombre}</span>
+                      <span className="font-normal text-suave">
+                        {" "}
+                        · {datos.marcas} marcas, la primera en {PLANES[planMarca].nombre}
+                      </span>
                     )}
                   </dd>
                 </div>

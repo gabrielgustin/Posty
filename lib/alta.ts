@@ -1,3 +1,4 @@
+import { MARCAS_MINIMAS } from "@/lib/precios";
 import type { Estudio, Plan, Trato } from "@/lib/tipos";
 
 // Lógica de la inscripción (/alta): qué se pide, cómo se arma la cuenta y cómo se cobra.
@@ -16,6 +17,8 @@ export function planDesdeURL(valor?: string): PlanElegido {
 
 export interface DatosAlta {
   plan: PlanElegido;
+  // Solo para "Community Manager": cuántas marcas lleva.
+  marcas: number;
   // Plan de la primera marca cuando se elige "Community Manager".
   planMarca: Plan;
   nombre: string;
@@ -30,6 +33,7 @@ export interface DatosAlta {
 }
 
 export const DATOS_VACIOS: Omit<DatosAlta, "plan"> = {
+  marcas: MARCAS_MINIMAS,
   planMarca: "avanzado",
   nombre: "",
   rubro: "",
@@ -204,6 +208,7 @@ export function armarEstudio(d: DatosAlta, slug: string): Estudio {
     hashtagsFijos: [],
     aclaracion: "",
     contacto: { whatsapp: d.whatsapp.trim(), web: "", email: d.email.trim(), direccion: "", horario: "" },
+    ...(d.plan === "community-manager" ? { marcasContratadas: d.marcas } : {}),
   };
 }
 

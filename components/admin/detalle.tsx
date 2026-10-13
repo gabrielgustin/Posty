@@ -6,6 +6,7 @@ import { useAdmin } from "@/components/admin/usar-admin";
 import { Dato, EtiquetaCobro, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { Boton, CAMPO, EtiquetaEstado, Tarjeta } from "@/components/ui";
 import { dolares, nombreMes, pesos } from "@/lib/admin/metricas";
+import { formatoPesos, precioCm } from "@/lib/precios";
 import { ESTADOS, FORMATOS, PLANES, type Estado, type Formato, type Plan } from "@/lib/tipos";
 
 const fechaCorta = (iso: string) =>
@@ -198,6 +199,12 @@ export function DetalleCliente() {
               ))}
             </select>
           </label>
+          {estudio.marcasContratadas && (
+            <p className="mt-4 rounded-xl bg-realce px-3 py-2 text-sm">
+              Plan Community Manager: contrató <strong>{estudio.marcasContratadas} marcas</strong>, que a la tabla de
+              precios son <strong>{formatoPesos(precioCm(estudio.marcasContratadas))}</strong> por mes.
+            </p>
+          )}
           <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-suave">Email</dt>

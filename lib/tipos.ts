@@ -41,6 +41,8 @@ export interface Estudio {
   plan: Plan;
   // Sin valor equivale a "activa". La baja del dueño la deja en "suspendida".
   estado?: EstadoCuenta;
+  // Solo en cuentas del plan Community Manager: cuántas marcas contrató la persona al suscribirse.
+  marcasContratadas?: number;
   nombre: string;
   bajada: string;
   rubro: string;
