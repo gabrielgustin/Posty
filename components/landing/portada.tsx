@@ -3,7 +3,7 @@ import { BotonInicio, clasesBoton } from "./base";
 import { ALBA, LUMBRE, NOGAL, NOMBRE } from "./contenido";
 import { Historia, Publicacion, Reel } from "./piezas";
 
-const CLAVES = ["Para cualquier rubro", "Nada sale sin tu aprobación", "Dos planes, cuota mensual"];
+const CLAVES = ["Para cualquier rubro", "Nada sale sin tu aprobación"];
 
 export function Portada() {
   return (

@@ -1,4 +1,4 @@
-import { PLANES, type Estudio, type Pieza, type Plan, type Trato } from "@/lib/tipos";
+import type { Estudio, Pieza, Plan, Trato } from "@/lib/tipos";
 
 export const NOMBRE = "Posty";
 
@@ -8,9 +8,9 @@ export const NOMBRE = "Posty";
 // Precio mensual de cada plan, tal como se quiere mostrar. Ej.: "$ 45.000".
 export const PRECIOS: Record<Plan, string> = { inicial: "", avanzado: "" };
 
-// WhatsApp de ventas, con código de país y sin signos. Ej.: "5493511234567".
-// Sin número, los botones de inicio llevan a /alta.
-export const WHATSAPP = "";
+// WhatsApp de consultas, con código de país y sin signos (549 + código de área + número, sin el 15).
+// Solo se ofrece como contacto discreto en el pie: la suscripción se hace en la app (/alta).
+export const WHATSAPP = "5493512681910";
 
 // Respuestas de las preguntas frecuentes sobre la suscripción.
 export const CONDICIONES = { permanencia: "", cambioDePlan: "", cancelacion: "" };
@@ -21,11 +21,15 @@ export const CONDICIONES_CM = "";
 // Enlace "Ver la demo" del pie. Vacío para no mostrarlo.
 export const DEMO = "/quebracho/calendario";
 
+// Todos los botones de suscripción llevan a la inscripción de la app. El plan viaja en la dirección
+// para que /alta pueda dejarlo elegido.
 export function enlaceInicio(plan?: Plan) {
-  if (!WHATSAPP) return "/alta";
-  const mensaje = plan
-    ? `Hola, quiero empezar con el plan ${PLANES[plan].nombre} de ${NOMBRE}.`
-    : `Hola, quiero saber más sobre ${NOMBRE}.`;
+  return plan ? `/alta?plan=${plan}` : "/alta";
+}
+
+// Contacto por WhatsApp para dudas puntuales (no para suscribirse).
+export function enlaceWhatsApp() {
+  const mensaje = `Hola, tengo una consulta sobre ${NOMBRE}.`;
   return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
 }
 

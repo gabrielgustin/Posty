@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Icono } from "@/components/ui";
 import { SECCIONES } from "./barra";
-import { BotonInicio, Falta } from "./base";
-import { DEMO, NOMBRE, WHATSAPP } from "./contenido";
+import { BotonInicio } from "./base";
+import { DEMO, enlaceWhatsApp, NOMBRE, WHATSAPP } from "./contenido";
 
 export function Cierre() {
   return (
@@ -18,11 +18,6 @@ export function Cierre() {
           Quiero empezar
           <Icono nombre="flecha" className="size-4" />
         </BotonInicio>
-        {!WHATSAPP && (
-          <p className="mt-5">
-            <Falta>número de WhatsApp de ventas (por ahora los botones llevan a /alta)</Falta>
-          </p>
-        )}
       </div>
     </section>
   );
@@ -47,6 +42,11 @@ export function Pie() {
             <Link href={DEMO} className="transition hover:text-tinta">
               Ver la demo
             </Link>
+          )}
+          {WHATSAPP && (
+            <a href={enlaceWhatsApp()} target="_blank" rel="noopener noreferrer" className="transition hover:text-tinta">
+              Consultas
+            </a>
           )}
         </nav>
       </div>
