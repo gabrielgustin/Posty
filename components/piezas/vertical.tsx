@@ -1,7 +1,6 @@
 "use client";
 
-import { ACLARACION } from "@/lib/ia/tipos";
-import { paleta, TIPOGRAFIAS } from "@/lib/marca";
+import { fuentes, paleta, type Variante } from "@/lib/marca";
 import type { Escena } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { LogoEstudio, Simbolo } from "./base";
@@ -25,8 +24,10 @@ export function EscenaVertical({
   animada?: boolean;
 }) {
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
-  const clara = escena.tipo === "lista" || (escena.tipo === "punto" && escena.indice % 2 === 0);
-  const p = paleta(estudio, clara ? "fondo" : "primario");
+  const variante: Variante =
+    escena.tipo === "lista" ? "fondo" : escena.tipo === "punto" ? (escena.indice % 2 === 0 ? "fondo" : "secundario") : "primario";
+  const p = paleta(estudio, variante);
+  const f = fuentes(estudio);
   let orden = 0;
   const entra = (extra: React.CSSProperties = {}): React.CSSProperties =>
     animada ? { ...extra, animation: `entrar-bloque .7s cubic-bezier(.2,.8,.2,1) ${orden++ * 0.16 + 0.1}s both` } : extra;
@@ -38,7 +39,7 @@ export function EscenaVertical({
         height: VERTICAL.alto,
         background: p.fondo,
         color: p.texto,
-        fontFamily: TIPOGRAFIAS[estudio.tipografia].familia,
+        fontFamily: f.texto,
         padding: "270px 96px 330px",
         display: "flex",
         flexDirection: "column",
@@ -79,6 +80,7 @@ export function EscenaVertical({
           <div
             style={entra({
               marginTop: 36,
+              fontFamily: f.titulo,
               fontSize: tamanioTitulo(titulo, 128),
               fontWeight: 700,
               lineHeight: 1.03,
@@ -94,7 +96,7 @@ export function EscenaVertical({
 
       {escena.tipo === "lista" && (
         <div style={{ position: "relative" }}>
-          <div style={entra({ fontSize: 58, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", textWrap: "balance" })}>
+          <div style={entra({ fontFamily: f.titulo, fontSize: 58, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", textWrap: "balance" })}>
             {titulo}
           </div>
           <div style={{ marginTop: 80, display: "flex", flexDirection: "column", gap: 62 }}>
@@ -117,7 +119,7 @@ export function EscenaVertical({
                   {i + 1}
                 </span>
                 <div>
-                  <div style={{ fontSize: 60, fontWeight: 700, lineHeight: 1.12, letterSpacing: "-0.015em" }}>{punto.titulo}</div>
+                  <div style={{ fontFamily: f.titulo, fontSize: 60, fontWeight: 700, lineHeight: 1.12, letterSpacing: "-0.015em" }}>{punto.titulo}</div>
                   {punto.texto && <div style={{ marginTop: 14, fontSize: 40, lineHeight: 1.32, color: p.suave }}>{punto.texto}</div>}
                 </div>
               </div>
@@ -128,12 +130,13 @@ export function EscenaVertical({
 
       {escena.tipo === "punto" && (
         <div style={{ position: "relative" }}>
-          <div style={entra({ fontSize: 300, fontWeight: 700, lineHeight: 0.85, color: p.acento, letterSpacing: "-0.05em" })}>
+          <div style={entra({ fontFamily: f.titulo, fontSize: 300, fontWeight: 700, lineHeight: 0.85, color: p.acento, letterSpacing: "-0.05em" })}>
             {String(escena.indice + 1).padStart(2, "0")}
           </div>
           <div
             style={entra({
               marginTop: 64,
+              fontFamily: f.titulo,
               fontSize: tamanioTitulo(escena.punto.titulo, 124),
               fontWeight: 700,
               lineHeight: 1.04,
@@ -157,6 +160,7 @@ export function EscenaVertical({
           <div
             style={entra({
               marginTop: 56,
+              fontFamily: f.titulo,
               fontSize: 96,
               fontWeight: 700,
               lineHeight: 1.08,
@@ -170,7 +174,9 @@ export function EscenaVertical({
             <LogoEstudio estudio={estudio} alto={92} color={p.texto} />
           </div>
           <div style={entra({ marginTop: 36, fontSize: 40, fontWeight: 600 })}>@{estudio.usuario}</div>
-          <div style={entra({ marginTop: 70, fontSize: 32, lineHeight: 1.4, color: p.suave })}>{ACLARACION}</div>
+          {estudio.aclaracion && (
+            <div style={entra({ marginTop: 70, fontSize: 32, lineHeight: 1.4, color: p.suave })}>{estudio.aclaracion}</div>
+          )}
         </div>
       )}
     </div>

@@ -1,7 +1,6 @@
 "use client";
 
-import { ACLARACION } from "@/lib/ia/tipos";
-import { paleta, TIPOGRAFIAS } from "@/lib/marca";
+import { fuentes, paleta } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { LogoEstudio, Simbolo } from "./base";
 import { POST, tamanioTitulo } from "./post";
@@ -22,12 +21,14 @@ export function LaminaCarrusel({
   const esPortada = indice === 0;
   const esCierre = indice === total - 1;
   const p = paleta(estudio, esPortada || esCierre ? "primario" : "fondo");
+  const f = fuentes(estudio);
+  const deslizar = { vos: "Deslizá", usted: "Deslice", tu: "Desliza" }[estudio.voz.trato];
   const base: React.CSSProperties = {
     width: POST.ancho,
     height: POST.alto,
     background: p.fondo,
     color: p.texto,
-    fontFamily: TIPOGRAFIAS[estudio.tipografia].familia,
+    fontFamily: f.texto,
     padding: 88,
     display: "flex",
     flexDirection: "column",
@@ -67,6 +68,7 @@ export function LaminaCarrusel({
           <div
             style={{
               marginTop: 30,
+              fontFamily: f.titulo,
               fontSize: tamanioTitulo(titulo, 108),
               fontWeight: 700,
               lineHeight: 1.03,
@@ -91,7 +93,7 @@ export function LaminaCarrusel({
               borderRadius: 999,
             }}
           >
-            {estudio.tono.estilo === "formal" ? "Deslice" : "Deslizá"} <span style={{ fontSize: 34 }}>→</span>
+            {deslizar} <span style={{ fontSize: 34 }}>→</span>
           </div>
         </div>
         {pie}
@@ -105,10 +107,10 @@ export function LaminaCarrusel({
         <LogoEstudio estudio={estudio} alto={64} color={p.texto} />
         <div style={{ marginTop: "auto", marginBottom: 90 }}>
           <div style={{ width: 96, height: 8, background: p.acento, borderRadius: 8 }} />
-          <div style={{ marginTop: 44, fontSize: 76, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", textWrap: "balance" }}>
+          <div style={{ marginTop: 44, fontFamily: f.titulo, fontSize: 76, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", textWrap: "balance" }}>
             {cierre}
           </div>
-          <div style={{ marginTop: 44, fontSize: 30, lineHeight: 1.4, color: p.suave }}>{ACLARACION}</div>
+          {estudio.aclaracion && <div style={{ marginTop: 44, fontSize: 30, lineHeight: 1.4, color: p.suave }}>{estudio.aclaracion}</div>}
         </div>
         {pie}
       </div>
@@ -125,10 +127,10 @@ export function LaminaCarrusel({
         </span>
       </div>
       <div style={{ marginTop: "auto", marginBottom: 100 }}>
-        <div style={{ fontSize: 200, fontWeight: 700, lineHeight: 0.9, color: p.acento, letterSpacing: "-0.04em" }}>
+        <div style={{ fontFamily: f.titulo, fontSize: 200, fontWeight: 700, lineHeight: 0.9, color: p.acento, letterSpacing: "-0.04em" }}>
           {String(indice).padStart(2, "0")}
         </div>
-        <div style={{ marginTop: 48, fontSize: 78, fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", textWrap: "balance" }}>
+        <div style={{ marginTop: 48, fontFamily: f.titulo, fontSize: 78, fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", textWrap: "balance" }}>
           {punto.titulo}
         </div>
         {punto.texto && (

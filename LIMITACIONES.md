@@ -11,18 +11,33 @@
 - Funciona con una lista de frases y expresiones. Detecta las formulaciones típicas de promesas de resultado, testimonios, comparaciones y sensacionalismo, pero una frase redactada de otra manera puede pasar.
 - Puede marcar de más: por ejemplo, cualquier mención a "un cliente" se considera testimonio.
 - No evalúa si una afirmación legal es correcta.
-- No contempla las reglas de publicidad de cada colegio de abogados, que varían por jurisdicción.
+- No contempla las reglas de publicidad de cada colegio profesional, que varían por jurisdicción.
+- Fuera de los rubros regulados (jurídico, salud, contable) solo se revisa el lenguaje sensacionalista.
 
-## Textos sin clave de IA
+## Sin clave de IA (modo demo)
 
-- Solo hay textos prearmados para los temas permitidos de los dos estudios. Para cualquier otro tema sale un texto general, y la pantalla lo avisa.
-- "Pedir cambios" entiende pocas indicaciones: acortar, aclarar que cada situación se evalúa en particular y cambiar el título.
-- Cada ejemplo está escrito en un solo trato (de vos o de usted). Si se cambia el tono del estudio en el Perfil, los ejemplos pasan al texto general.
+- Solo hay textos prearmados para los temas cargados en las dos cuentas de ejemplo, que son jurídicas. Para cualquier otro tema o rubro sale un texto general, y la pantalla lo avisa.
+- El asistente del Generador entiende un conjunto acotado de pedidos: armar una pieza sobre un tema, acortar, cambiar el título o el cierre, pasar a otro formato, sumar hashtags y hacer otra versión. Ante otro pedido responde que no lo sabe interpretar.
+- Del perfil solo se aplican el trato (de vos o de usted), la aclaración al pie, los hashtags fijos y el llamado a la acción. Las escalas de voz, las palabras propias, el público y los textos de referencia se usan únicamente con la IA conectada.
+- Los ejemplos están escritos en un solo trato. Si una cuenta cambia de "vos" a "usted" (o al revés), pasa al texto general. El trato "de tú" usa los ejemplos de "vos".
 
-## Textos con clave de IA
+## Con clave de IA
 
-- El camino con Claude está implementado pero no se probó con una clave real durante el armado de la demo.
-- No hay límite de uso: cada pieza generada consume créditos de la clave cargada.
+- La redacción y el chat con Claude están implementados pero no se probaron con una clave real durante el armado de la demo.
+- No hay límite de uso: cada pieza y cada mensaje del chat consumen créditos de la clave cargada. "Completar el mes" hace un pedido por publicación.
+
+## Planes y planificación
+
+- "Completar el mes" genera lo que falta desde hoy hasta fin del mes que se está mirando. No corre solo al empezar el mes.
+- Las historias no se redactan desde cero: acompañan a la publicación más cercana (un dato suelto, el aviso de que salió o la invitación a consultar).
+- En semanas incompletas el cupo se prorratea.
+- El plan se cambia a mano en el Perfil; no hay cobro ni bloqueo al superar el cupo.
+
+## No repetir contenido
+
+- La memoria son las piezas guardadas en la app. No hay forma todavía de cargar publicaciones anteriores de la cuenta de Instagram.
+- En modo demo, "no repetir" significa otro título y otro orden de los puntos sobre el mismo texto base. Con IA se pide otro ángulo.
+- El parecido entre temas se mide por palabras en común: dos temas dichos con palabras distintas no se detectan como el mismo.
 
 ## Reels e historias
 
@@ -35,7 +50,7 @@
 ## Imágenes
 
 - Las piezas son tipográficas: no llevan fotos ni ilustraciones.
-- Hay un diseño por formato, con dos combinaciones de color.
+- Hay un diseño por formato, con tres combinaciones de color de la marca.
 - El logo de Cambel está redibujado como aproximación. El real se sube desde Perfil → "Subir logo".
 - Un logo subido se muestra tal cual sobre fondos oscuros y claros; si es blanco, no se va a ver en las láminas de fondo claro.
 - Un título muy largo puede desbordar la plantilla. Los textos de la IA se piden con límite de caracteres, pero no se recortan.
@@ -43,17 +58,17 @@
 ## Datos y cuentas
 
 - Los cambios se guardan en el navegador de cada dispositivo. No se comparten entre la computadora y el celular, y se pierden si se borran los datos del sitio.
-- No hay ingreso con usuario y contraseña ni separación real entre estudios: el selector deja ver cualquiera.
-- No hay alta de estudios nuevos, planes ni cobros.
+- No hay ingreso con usuario y contraseña ni separación real entre cuentas: el selector deja ver cualquiera.
+- No hay alta de cuentas nuevas ni cobros.
+- "Ya la publiqué" lo marca la persona: la app no verifica que la pieza esté en la red.
 - El historial no registra quién hizo cada cosa, porque no hay usuarios.
 
-## Calendario y publicación
+## Publicación
 
-- El calendario del mes viene cargado; la demo no arma sola un mes nuevo.
 - El horario sugerido depende solo del formato y del día de la semana. No usa estadísticas de la cuenta.
 - No se conecta con Instagram ni con ninguna red: nada se publica ni se programa.
-- No hay avisos por mail o WhatsApp cuando hay piezas para aprobar.
+- No hay avisos por mail o WhatsApp cuando hay piezas para aprobar o publicar.
 
-## Marca del estudio real
+## Marca real
 
-- La demo usa el nombre, los colores y las áreas de práctica públicas de Cambel. Antes de mostrársela a otro estudio conviene pasar al estudio ficticio o cargar la marca de ese estudio.
+- La demo usa el nombre, los colores y las áreas de práctica públicas de Cambel. Antes de mostrársela a otro cliente conviene pasar a la cuenta ficticia o cargar la marca de ese cliente.

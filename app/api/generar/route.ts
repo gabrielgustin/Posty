@@ -11,7 +11,8 @@ function esSolicitud(dato: unknown): dato is Solicitud {
     typeof s.area === "string" &&
     s.formato in FORMATOS &&
     typeof s.estudio?.nombre === "string" &&
-    typeof s.estudio.tono?.estilo === "string" &&
+    typeof s.estudio.voz?.trato === "string" &&
+    typeof s.estudio.rubro === "string" &&
     Array.isArray(s.estudio.temasProhibidos) &&
     (s.comentario === undefined || (typeof s.comentario === "string" && s.comentario.length <= 600))
   );

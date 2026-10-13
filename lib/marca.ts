@@ -1,10 +1,26 @@
-import type { Estudio, Tipografia } from "@/lib/tipos";
+import type { Estudio } from "@/lib/tipos";
 
-export const TIPOGRAFIAS: Record<Tipografia, { nombre: string; familia: string }> = {
-  montserrat: { nombre: "Moderna", familia: "var(--font-montserrat), system-ui, sans-serif" },
-  lora: { nombre: "Clásica", familia: "var(--font-lora), Georgia, serif" },
-  neutra: { nombre: "Neutra", familia: "var(--font-geist-sans), system-ui, sans-serif" },
+export const TIPOGRAFIAS: Record<string, { nombre: string; estilo: string; familia: string }> = {
+  montserrat: { nombre: "Montserrat", estilo: "Moderna", familia: '"Montserrat Variable", system-ui, sans-serif' },
+  poppins: { nombre: "Poppins", estilo: "Geométrica", familia: '"Poppins", system-ui, sans-serif' },
+  inter: { nombre: "Inter", estilo: "Neutra", familia: '"Inter Variable", system-ui, sans-serif' },
+  dmsans: { nombre: "DM Sans", estilo: "Amigable", familia: '"DM Sans Variable", system-ui, sans-serif' },
+  raleway: { nombre: "Raleway", estilo: "Elegante", familia: '"Raleway Variable", system-ui, sans-serif' },
+  nunito: { nombre: "Nunito", estilo: "Redondeada", familia: '"Nunito Variable", system-ui, sans-serif' },
+  oswald: { nombre: "Oswald", estilo: "Con impacto", familia: '"Oswald Variable", system-ui, sans-serif' },
+  geist: { nombre: "Geist", estilo: "Técnica", familia: '"Geist Variable", system-ui, sans-serif' },
+  lora: { nombre: "Lora", estilo: "Clásica", familia: '"Lora Variable", Georgia, serif' },
+  playfair: { nombre: "Playfair", estilo: "Editorial", familia: '"Playfair Display Variable", Georgia, serif' },
+  sourceserif: { nombre: "Source Serif", estilo: "De lectura", familia: '"Source Serif 4 Variable", Georgia, serif' },
+  bitter: { nombre: "Bitter", estilo: "Con carácter", familia: '"Bitter Variable", Georgia, serif' },
 };
+
+const familia = (clave: string) => (TIPOGRAFIAS[clave] ?? TIPOGRAFIAS.montserrat).familia;
+
+// Tipografía de los títulos y de los textos de las piezas de una marca.
+export function fuentes(estudio: Estudio) {
+  return { titulo: familia(estudio.tipografia), texto: familia(estudio.tipografiaTexto) };
+}
 
 function luminancia(hex: string) {
   const limpio = hex.replace("#", "");
@@ -19,31 +35,35 @@ export function esOscuro(hex: string) {
   return luminancia(hex) < 0.4;
 }
 
+export type Variante = "primario" | "secundario" | "fondo";
+
 export interface Paleta {
   fondo: string;
   texto: string;
   suave: string;
   acento: string;
-  logo: "claro" | "oscuro";
 }
 
-// Cada pieza usa una de dos paletas del estudio para que el feed no quede uniforme.
-export function paleta(estudio: Estudio, variante: "primario" | "fondo"): Paleta {
-  const { primario, acento, fondo } = estudio.colores;
-  const base = variante === "primario" ? primario : fondo;
+// Combinación de colores de una pieza, a partir de uno de los fondos de la marca.
+export function paleta(estudio: Estudio, variante: Variante): Paleta {
+  const { primario, acento } = estudio.colores;
+  const base = estudio.colores[variante];
   const oscuro = esOscuro(base);
-  const texto = oscuro ? "#FFFFFF" : esOscuro(primario) ? primario : "#16181C";
+  // Sobre el color secundario el acento puede perder contraste: se usa el texto.
+  const contraste = Math.abs(luminancia(base) - luminancia(acento));
   return {
     fondo: base,
-    texto,
-    suave: oscuro ? "rgba(255,255,255,0.72)" : "rgba(20,24,28,0.66)",
-    acento,
-    logo: oscuro ? "claro" : "oscuro",
+    texto: oscuro ? "#FFFFFF" : esOscuro(primario) ? primario : "#16181C",
+    suave: oscuro ? "rgba(255,255,255,0.76)" : "rgba(20,24,28,0.66)",
+    acento: contraste < 0.12 ? (oscuro ? "#FFFFFF" : primario) : acento,
   };
 }
 
-export function variantePorId(id: string): "primario" | "fondo" {
+const VARIANTES: Variante[] = ["primario", "fondo", "secundario"];
+
+// Cada pieza usa uno de los tres fondos de la marca para que el feed no quede uniforme.
+export function variantePorId(id: string): Variante {
   let suma = 0;
   for (const letra of id) suma += letra.charCodeAt(0);
-  return suma % 2 === 0 ? "primario" : "fondo";
+  return VARIANTES[suma % VARIANTES.length];
 }

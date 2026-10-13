@@ -56,7 +56,7 @@ export function horarioSugerido(formato: Formato, fecha: string) {
 const PISTAS: [RegExp, RegExp][] = [
   [/despid|trabaj|sueldo|laboral|indemniz|emplead/, /labor|trabajo/],
   [/sucesi|herenc|testament|hereder/, /sucesi/],
-  [/divorc|aliment|famil|hij/, /famil/],
+  [/divorc|aliment|famil|hij|convivenc|pareja|matrimon/, /famil/],
   [/compra|garant|consum|producto|arrepent|reclam|ahorro/, /consum/],
   [/alquil|contrato|boleto|escritura|inmueble|carta documento/, /contrat|inmueble/],
   [/transito|dano|choque|lesion/, /dano/],

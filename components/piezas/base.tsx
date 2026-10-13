@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { fuentes } from "@/lib/marca";
 import type { Estudio } from "@/lib/tipos";
 
 // Las plantillas se dibujan siempre a tamaño real (1080 px de ancho) y se
@@ -90,7 +91,7 @@ export function Simbolo({
         fontSize="21"
         fontWeight="600"
         fill={acento}
-        style={{ fontFamily: "var(--font-lora), Georgia, serif" }}
+        style={{ fontFamily: fuentes(estudio).titulo }}
       >
         {estudio.nombre.replace(/^Estudio\s+/i, "").charAt(0).toUpperCase()}
       </text>
@@ -116,7 +117,7 @@ export function LogoEstudio({
     );
   }
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: alto * 0.3, color }}>
+    <div style={{ display: "flex", alignItems: "center", gap: alto * 0.3, color, fontFamily: fuentes(estudio).titulo }}>
       <Simbolo estudio={estudio} alto={alto} color={color} acento={estudio.colores.acento} />
       {!soloSimbolo && (
         <div style={{ lineHeight: 1 }}>

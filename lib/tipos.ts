@@ -1,25 +1,56 @@
 export type Formato = "post" | "carrusel" | "historia" | "reel";
-export type Estado = "pendiente" | "aprobada" | "cambios" | "descartada";
-export type Tipografia = "montserrat" | "lora" | "neutra";
-export type EstiloTono = "cercano" | "formal" | "didactico";
+export type Estado = "pendiente" | "aprobada" | "cambios" | "descartada" | "publicada";
+export type Plan = "inicial" | "avanzado";
+export type Trato = "vos" | "usted" | "tu";
+export type Emojis = "nunca" | "pocos" | "frecuentes";
 
 export type Logo =
   | { tipo: "simbolo"; simbolo: "asterisco" | "monograma" }
   | { tipo: "imagen"; src: string };
 
+// Cómo habla la marca. Todo esto se le pasa al generador de contenido.
+export interface Voz {
+  trato: Trato;
+  // Escalas de 1 a 5.
+  formalidad: number; // 1 relajada · 5 formal
+  calidez: number; // 1 sobria · 5 cálida
+  tecnicismo: number; // 1 simple · 5 técnica
+  extension: number; // 1 breve · 5 detallada
+  emojis: Emojis;
+  palabrasSi: string[];
+  palabrasNo: string[];
+  frases: string[];
+  llamado: string;
+  ejemplos: string;
+  notas: string;
+}
+
+// Cuenta de un cliente. En el código se llama "estudio" porque el primer
+// cliente fue un estudio jurídico; sirve para cualquier rubro.
 export interface Estudio {
   id: string;
   slug: string;
+  plan: Plan;
   nombre: string;
   bajada: string;
+  rubro: string;
+  descripcion: string;
   usuario: string;
   logo: Logo;
-  colores: { primario: string; acento: string; fondo: string };
-  tipografia: Tipografia;
-  tono: { estilo: EstiloTono; notas: string };
+  colores: { primario: string; secundario: string; acento: string; fondo: string };
+  tipografia: string; // títulos
+  tipografiaTexto: string;
+  voz: Voz;
   areas: string[];
+  diferenciales: string[];
+  publico: { descripcion: string; zona: string };
+  objetivos: string[];
+  pilares: string[];
   temasPermitidos: string[];
   temasProhibidos: string[];
+  hashtagsFijos: string[];
+  aclaracion: string;
+  contacto: { whatsapp: string; web: string; email: string; direccion: string; horario: string };
 }
 
 export interface Punto {
@@ -49,11 +80,17 @@ export interface Pieza {
   version: number;
   actualizada: string;
   contenido: Contenido;
-  // El tema cambió y el contenido todavía corresponde al tema anterior.
-  requiereRegenerar?: boolean;
 }
 
-export type Accion = "generada" | "aprobada" | "cambios" | "descartada" | "reprogramada" | "tema";
+export type Accion =
+  | "generada"
+  | "planificada"
+  | "editada"
+  | "aprobada"
+  | "cambios"
+  | "descartada"
+  | "publicada"
+  | "reprogramada";
 
 export interface Evento {
   id: string;
@@ -75,7 +112,41 @@ export const FORMATOS: Record<Formato, string> = {
 
 export const ESTADOS: Record<Estado, string> = {
   pendiente: "Pendiente",
-  aprobada: "Aprobada",
   cambios: "Con cambios",
+  aprobada: "Aprobada",
+  publicada: "Publicada",
   descartada: "Descartada",
 };
+
+export const esPublicacion = (formato: Formato) => formato === "post" || formato === "carrusel";
+export const porRevisar = (pieza: Pieza) => pieza.estado === "pendiente" || pieza.estado === "cambios";
+
+export const PLANES: Record<Plan, { nombre: string; publicaciones: number; historias: number; reels: number; resumen: string }> = {
+  inicial: {
+    nombre: "Inicial",
+    publicaciones: 2,
+    historias: 3,
+    reels: 0,
+    resumen: "2 publicaciones y 3 historias por semana",
+  },
+  avanzado: {
+    nombre: "Avanzado",
+    publicaciones: 3,
+    historias: 4,
+    reels: 1,
+    resumen: "3 publicaciones y 4 historias por semana, más 1 reel al mes",
+  },
+};
+
+export const RUBROS = [
+  "Estudio jurídico",
+  "Salud y bienestar",
+  "Estudio contable",
+  "Gastronomía",
+  "Comercio y tiendas",
+  "Belleza y estética",
+  "Inmobiliaria",
+  "Educación",
+  "Servicios profesionales",
+  "Otro",
+];

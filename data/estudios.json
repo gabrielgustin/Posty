@@ -5,14 +5,22 @@
     "nombre": "Cambel",
     "bajada": "Red Jurídica",
     "usuario": "cambel.redjuridica",
-    "logo": { "tipo": "simbolo", "simbolo": "asterisco" },
-    "colores": { "primario": "#072740", "acento": "#EB654D", "fondo": "#E4DFD2" },
-    "tipografia": "montserrat",
-    "tono": {
-      "estilo": "cercano",
-      "notas": "Hablamos de vos, con frases cortas y sin tecnicismos. Explicamos, no vendemos."
+    "logo": {
+      "tipo": "simbolo",
+      "simbolo": "asterisco"
     },
-    "areas": ["Laboral", "Familia y Sucesiones", "Defensa del Consumidor"],
+    "colores": {
+      "primario": "#072740",
+      "secundario": "#6386AC",
+      "acento": "#EB654D",
+      "fondo": "#E4DFD2"
+    },
+    "tipografia": "montserrat",
+    "areas": [
+      "Laboral",
+      "Familia y Sucesiones",
+      "Defensa del Consumidor"
+    ],
     "temasPermitidos": [
       "Qué hacer si te despiden",
       "Cómo se tramita una sucesión",
@@ -21,7 +29,12 @@
       "Arrepentimiento en compras online",
       "Accidente de trabajo: primeros pasos",
       "Divorcio: cómo es el trámite",
-      "Cómo leer tu recibo de sueldo"
+      "Cómo leer tu recibo de sueldo",
+      "Renuncia al trabajo: cómo se comunica",
+      "Régimen de comunicación con los hijos",
+      "Unión convivencial: qué es",
+      "Qué documentos guardar de tu trabajo",
+      "Quiénes heredan cuando no hay testamento"
     ],
     "temasProhibidos": [
       "Casos del estudio",
@@ -29,7 +42,63 @@
       "Opiniones políticas",
       "Honorarios y promociones",
       "Críticas a jueces o colegas"
-    ]
+    ],
+    "plan": "avanzado",
+    "rubro": "Estudio jurídico",
+    "descripcion": "Red de abogados que trabaja en conjunto para dar soluciones jurídicas integrales, con atención cercana y personalizada.",
+    "tipografiaTexto": "montserrat",
+    "voz": {
+      "trato": "vos",
+      "formalidad": 2,
+      "calidez": 4,
+      "tecnicismo": 1,
+      "extension": 2,
+      "emojis": "nunca",
+      "palabrasSi": [
+        "tus derechos",
+        "paso a paso",
+        "consultá"
+      ],
+      "palabrasNo": [
+        "garantizamos",
+        "urgente",
+        "el mejor"
+      ],
+      "frases": [
+        "Conectamos especialidades para brindarte asesoramiento cercano y profesional."
+      ],
+      "llamado": "Cada situación es distinta. Consultá con un profesional.",
+      "ejemplos": "",
+      "notas": "Frases cortas y sin tecnicismos. Explicamos, no vendemos."
+    },
+    "diferenciales": [
+      "Trabajo en red entre especialidades",
+      "Atención personalizada y humana"
+    ],
+    "publico": {
+      "descripcion": "Personas y familias sin formación jurídica que necesitan entender un trámite o un problema legal.",
+      "zona": "Córdoba, Argentina"
+    },
+    "objetivos": [
+      "Educar",
+      "Generar consultas"
+    ],
+    "pilares": [
+      "Derechos explicados simple",
+      "Paso a paso de trámites",
+      "Preguntas frecuentes"
+    ],
+    "hashtagsFijos": [
+      "#CambelRedJurídica"
+    ],
+    "aclaracion": "Contenido orientativo. No reemplaza el asesoramiento legal.",
+    "contacto": {
+      "whatsapp": "",
+      "web": "cambelredjuridica.com.ar",
+      "email": "",
+      "direccion": "",
+      "horario": "Lunes a viernes de 9 a 18 h"
+    }
   },
   {
     "id": "quebracho",
@@ -37,14 +106,22 @@
     "nombre": "Estudio Quebracho",
     "bajada": "Civil y Sucesiones",
     "usuario": "estudioquebracho",
-    "logo": { "tipo": "simbolo", "simbolo": "monograma" },
-    "colores": { "primario": "#1F3D36", "acento": "#B88A44", "fondo": "#F4EFE6" },
-    "tipografia": "lora",
-    "tono": {
-      "estilo": "formal",
-      "notas": "Tratamos de usted. Redacción sobria y precisa, con oraciones completas."
+    "logo": {
+      "tipo": "simbolo",
+      "simbolo": "monograma"
     },
-    "areas": ["Sucesiones", "Contratos e Inmuebles", "Daños"],
+    "colores": {
+      "primario": "#1F3D36",
+      "secundario": "#4A6B5D",
+      "acento": "#B88A44",
+      "fondo": "#F4EFE6"
+    },
+    "tipografia": "lora",
+    "areas": [
+      "Sucesiones",
+      "Contratos e Inmuebles",
+      "Daños"
+    ],
     "temasPermitidos": [
       "Declaratoria de herederos",
       "Documentación para iniciar una sucesión",
@@ -52,13 +129,64 @@
       "Boleto de compraventa y escritura",
       "Qué es una carta documento",
       "Planificación sucesoria",
-      "Herencia y deudas"
+      "Herencia y deudas",
+      "Qué es un poder y para qué sirve",
+      "Reserva de compra de un inmueble"
     ],
     "temasProhibidos": [
       "Casos del estudio",
       "Montos obtenidos en juicios",
       "Opiniones políticas",
       "Comparaciones con otros estudios"
-    ]
+    ],
+    "plan": "inicial",
+    "rubro": "Estudio jurídico",
+    "descripcion": "Estudio dedicado al derecho civil, con foco en sucesiones, contratos e inmuebles.",
+    "tipografiaTexto": "lora",
+    "voz": {
+      "trato": "usted",
+      "formalidad": 5,
+      "calidez": 2,
+      "tecnicismo": 3,
+      "extension": 3,
+      "emojis": "nunca",
+      "palabrasSi": [
+        "asesoramiento",
+        "análisis particular"
+      ],
+      "palabrasNo": [
+        "garantía de resultado",
+        "urgente"
+      ],
+      "frases": [],
+      "llamado": "Cada situación requiere un análisis particular.",
+      "ejemplos": "",
+      "notas": "Redacción sobria y precisa, con oraciones completas."
+    },
+    "diferenciales": [
+      "Trayectoria en derecho sucesorio"
+    ],
+    "publico": {
+      "descripcion": "Familias y propietarios que necesitan ordenar su patrimonio o firmar un contrato.",
+      "zona": "Argentina"
+    },
+    "objetivos": [
+      "Educar",
+      "Posicionar la marca"
+    ],
+    "pilares": [
+      "Sucesiones explicadas",
+      "Antes de firmar",
+      "Conceptos clave"
+    ],
+    "hashtagsFijos": [],
+    "aclaracion": "Contenido orientativo. No reemplaza el asesoramiento legal.",
+    "contacto": {
+      "whatsapp": "",
+      "web": "",
+      "email": "",
+      "direccion": "",
+      "horario": ""
+    }
   }
 ]

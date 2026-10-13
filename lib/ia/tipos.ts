@@ -1,13 +1,28 @@
+import type { Recuerdo } from "@/lib/memoria";
 import type { Contenido, Estudio, Formato } from "@/lib/tipos";
 
+// Perfil de la marca que recibe el generador (sin el logo, que no aporta al texto).
+export type Perfil = Omit<Estudio, "logo" | "colores" | "tipografia" | "tipografiaTexto">;
+
+export function perfilDe(estudio: Estudio): Perfil {
+  const perfil: Partial<Estudio> = { ...estudio };
+  delete perfil.logo;
+  delete perfil.colores;
+  delete perfil.tipografia;
+  delete perfil.tipografiaTexto;
+  return perfil as Perfil;
+}
+
 export interface Solicitud {
-  estudio: Pick<Estudio, "nombre" | "tono" | "areas" | "temasProhibidos">;
+  estudio: Perfil;
   tema: string;
   formato: Formato;
   area: string;
-  // Pedido de cambios del estudio y la versión que se quiere mejorar.
+  // Pedido de cambios y la versión que se quiere mejorar.
   comentario?: string;
   anterior?: Contenido;
+  // Lo que la marca ya generó, para no repetirlo.
+  memoria?: Recuerdo[];
 }
 
 // "claude": escrito por la IA. "ejemplo": texto prearmado para ese tema.
@@ -20,6 +35,31 @@ export interface Resultado {
   aviso?: string;
 }
 
-export const MAX_PUNTOS: Record<Formato, number> = { post: 4, carrusel: 5, historia: 3, reel: 3 };
+// Borrador que se va armando en la conversación con el asistente.
+export interface Borrador {
+  tema: string;
+  formato: Formato;
+  area: string;
+  contenido: Contenido;
+}
 
-export const ACLARACION = "Contenido orientativo. No reemplaza el asesoramiento legal.";
+export interface Mensaje {
+  rol: "usuario" | "asistente";
+  texto: string;
+}
+
+export interface Charla {
+  estudio: Perfil;
+  mensajes: Mensaje[];
+  borrador: Borrador | null;
+  memoria: Recuerdo[];
+}
+
+export interface Respuesta {
+  texto: string;
+  borrador: Borrador | null;
+  sugerencias: string[];
+  origen: Origen;
+}
+
+export const MAX_PUNTOS: Record<Formato, number> = { post: 4, carrusel: 5, historia: 3, reel: 3 };

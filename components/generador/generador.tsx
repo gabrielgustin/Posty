@@ -1,27 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Cumplimiento } from "@/components/cumplimiento";
 import { MarcoInstagram } from "@/components/instagram/marco";
+import { Miniatura } from "@/components/piezas/miniatura";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
-import { revisar, revisarTexto } from "@/lib/cumplimiento";
-import { aISO, fechaLarga, hoyISO } from "@/lib/fechas";
-import { consultarIA, pedirContenido } from "@/lib/ia/cliente";
-import type { Origen } from "@/lib/ia/tipos";
-import { areaSugerida, guionDe, horarioSugerido } from "@/lib/piezas";
-import { nuevoId, temaProhibido } from "@/lib/texto";
-import { FORMATOS, type Formato, type Pieza } from "@/lib/tipos";
+import { revisar } from "@/lib/cumplimiento";
+import { aISO, fechaCorta, hoyISO } from "@/lib/fechas";
+import { consultarIA, conversarCon } from "@/lib/ia/cliente";
+import type { Borrador, Mensaje, Origen } from "@/lib/ia/tipos";
+import { memoriaDe, sobreElMismoTema } from "@/lib/memoria";
+import { guionDe, horarioSugerido } from "@/lib/piezas";
+import { nuevoId } from "@/lib/texto";
+import { FORMATOS, type Pieza } from "@/lib/tipos";
 
-const DETALLE: Record<Formato, string> = {
-  post: "Una imagen con la idea central",
-  carrusel: "Varias láminas, paso a paso",
-  historia: "Vertical, breve, 24 horas",
-  reel: "Video corto con guion",
-};
+interface Burbuja extends Mensaje {
+  sugerencias?: string[];
+  // El asistente entregó una pieza nueva o modificada en este mensaje.
+  conPieza?: boolean;
+}
 
-// Primer día hábil, desde mañana, en el que el estudio no tiene nada planificado.
+// Primer día hábil, desde mañana, en el que la marca no tiene nada planificado.
 function proximoDiaLibre(piezas: Pieza[]) {
   const ocupados = new Set(piezas.filter((p) => p.estado !== "descartada").map((p) => p.fecha));
   const dia = new Date(hoyISO() + "T00:00:00Z");
@@ -33,107 +35,133 @@ function proximoDiaLibre(piezas: Pieza[]) {
   return hoyISO();
 }
 
-const ORIGEN: Record<Origen, string> = {
-  claude: "Texto redactado por la IA para este tema.",
+const NOTA_ORIGEN: Partial<Record<Origen, string>> = {
   ejemplo: "Texto de ejemplo prearmado para este tema.",
-  generico:
-    "Texto de ejemplo general: todavía no hay uno prearmado para este tema. Con la IA conectada se redacta a medida.",
+  generico: "Texto de ejemplo general. Con la IA conectada se redacta a medida.",
 };
 
 export function Generador() {
-  const { listo, estudio } = useEstudio();
-  return listo && estudio ? <Formulario key={estudio.id} /> : null;
+  const { listo, estudio, piezas } = useEstudio();
+  const pedida = useSearchParams().get("pieza");
+  if (!listo || !estudio) return null;
+  const editando = piezas.find((p) => p.id === pedida && p.estado !== "publicada") ?? null;
+  return <Taller key={`${estudio.id}-${editando?.id ?? "nueva"}`} editando={editando} />;
 }
 
-function Formulario() {
+function Taller({ editando }: { editando: Pieza | null }) {
   const { estudio, piezas, guardarPieza } = useEstudio();
-  const [tema, setTema] = useState("");
-  const [formato, setFormato] = useState<Formato>("post");
-  const [areaElegida, setAreaElegida] = useState<string | null>(null);
-  const [fecha, setFecha] = useState(() => proximoDiaLibre(piezas));
-  const [horaElegida, setHoraElegida] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [borrador, setBorrador] = useState<{ pieza: Pieza; origen: Origen; aviso?: string } | null>(null);
-  const [enviada, setEnviada] = useState(false);
+  const marca = estudio!;
+  const usted = marca.voz.trato === "usted";
+  const memoria = useMemo(() => memoriaDe(piezas, editando?.id), [piezas, editando?.id]);
+
+  const saludo = (): Burbuja =>
+    editando
+      ? {
+          rol: "asistente",
+          texto: `Estás editando “${editando.tema}” (${FORMATOS[editando.formato].toLowerCase()} del ${fechaCorta(editando.fecha)}). Decime qué querés cambiar y lo ajusto.`,
+          sugerencias: ["Hacelo más corto", "Otro título", "Otra versión"],
+        }
+      : {
+          rol: "asistente",
+          texto: usted
+            ? "Hola. Soy su asistente de contenido. Cuénteme qué desea publicar y lo armamos juntos: puede indicarme el tema, el formato o simplemente una idea."
+            : "Hola. Soy tu asistente de contenido. Contame qué querés publicar y lo armamos juntos: podés decirme el tema, el formato o solo una idea.",
+          sugerencias: (() => {
+            const sinUsar = marca.temasPermitidos.filter((t) => sobreElMismoTema(t, memoria).length === 0);
+            return (sinUsar.length >= 3 ? sinUsar : marca.temasPermitidos).slice(0, 4);
+          })(),
+        };
+
+  const [mensajes, setMensajes] = useState<Burbuja[]>(() => [saludo()]);
+  const [borrador, setBorrador] = useState<Borrador | null>(() =>
+    editando ? { tema: editando.tema, formato: editando.formato, area: editando.area, contenido: editando.contenido } : null,
+  );
+  const [origen, setOrigen] = useState<Origen | null>(null);
+  const [texto, setTexto] = useState("");
+  const [pensando, setPensando] = useState(false);
+  const [fecha, setFecha] = useState(() => editando?.fecha ?? proximoDiaLibre(piezas));
+  const [horaElegida, setHoraElegida] = useState<string | null>(editando?.hora ?? null);
+  const [guardada, setGuardada] = useState<string | null>(null);
+  const [vista, setVista] = useState<"chat" | "pieza">("chat");
   const [ia, setIa] = useState<boolean | null>(null);
-  const resultado = useRef<HTMLDivElement>(null);
+  const [idNueva] = useState(() => nuevoId("p"));
+  const fin = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     consultarIA().then(setIa);
   }, []);
 
-  if (!estudio) return null;
+  useEffect(() => {
+    fin.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [mensajes, pensando]);
 
-  const sugerido = horarioSugerido(formato, fecha);
-  const hora = horaElegida ?? sugerido.hora;
-  const limpio = tema.trim();
-  // El área se propone según el tema, salvo que la persona elija otra.
-  const area = areaElegida ?? areaSugerida(limpio, estudio.areas) ?? estudio.areas[0] ?? "";
-  const prohibido = temaProhibido(limpio, estudio.temasProhibidos);
-  const temaConAlerta = revisarTexto(limpio).length > 0;
-  const puedeGenerar = limpio.length > 3 && !prohibido && !temaConAlerta && !!fecha && !cargando;
-
-  async function generar(otraVersion = false) {
-    setCargando(true);
-    setError(null);
-    setEnviada(false);
+  async function enviar(contenido: string) {
+    const limpio = contenido.trim();
+    if (!limpio || pensando) return;
+    const charla: Burbuja[] = [...mensajes, { rol: "usuario", texto: limpio }];
+    setMensajes(charla);
+    setTexto("");
+    setPensando(true);
+    setGuardada(null);
     try {
-      const r = await pedirContenido(estudio!, {
-        tema: limpio,
-        formato,
-        area,
-        anterior: otraVersion ? borrador?.pieza.contenido : undefined,
-      });
-      setBorrador({
-        origen: r.origen,
-        aviso: r.aviso,
-        pieza: {
-          id: otraVersion && borrador ? borrador.pieza.id : nuevoId("p"),
-          estudioId: estudio!.id,
-          formato,
-          area,
-          tema: limpio,
-          fecha,
-          hora,
-          estado: "pendiente",
-          version: 1,
-          actualizada: new Date().toISOString(),
-          contenido: r.contenido,
-        },
-      });
-      requestAnimationFrame(() => resultado.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      const r = await conversarCon(
+        marca,
+        charla.map(({ rol, texto }) => ({ rol, texto })),
+        borrador,
+        memoria,
+      );
+      const cambio = !!r.borrador && JSON.stringify(r.borrador) !== JSON.stringify(borrador);
+      setBorrador(r.borrador);
+      if (cambio) setOrigen(r.origen);
+      setMensajes([...charla, { rol: "asistente", texto: r.texto, sugerencias: r.sugerencias, conPieza: cambio }]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo generar la pieza.");
+      setMensajes([
+        ...charla,
+        { rol: "asistente", texto: e instanceof Error ? e.message : "No pude responder. Probá de nuevo en un momento." },
+      ]);
     } finally {
-      setCargando(false);
+      setPensando(false);
     }
   }
 
-  function enviar() {
-    if (!borrador) return;
-    guardarPieza({ ...borrador.pieza, fecha, hora }, "generada");
-    setEnviada(true);
+  const sugerido = borrador ? horarioSugerido(borrador.formato, fecha) : null;
+  const hora = horaElegida ?? sugerido?.hora ?? "10:00";
+  const pieza: Pieza | null = borrador && {
+    id: editando?.id ?? idNueva,
+    estudioId: marca.id,
+    ...borrador,
+    fecha,
+    hora,
+    estado: "pendiente",
+    version: editando ? editando.version + 1 : 1,
+    actualizada: new Date().toISOString(),
+  };
+  const alertas = pieza ? revisar(pieza.contenido, marca.rubro) : [];
+  // Las historias que acompañan a una publicación no cuentan como repetición del tema.
+  const parecidas = borrador ? sobreElMismoTema(borrador.tema, memoria).filter((r) => r.formato !== "historia" || borrador.formato === "historia") : [];
+
+  function guardar() {
+    if (!pieza) return;
+    guardarPieza(pieza, editando ? "editada" : "generada", editando ? "Editada con el asistente" : undefined);
+    setGuardada(pieza.id);
   }
 
-  function reiniciar() {
+  function empezarOtra() {
+    setMensajes([saludo()]);
     setBorrador(null);
-    setEnviada(false);
-    setTema("");
+    setGuardada(null);
     setHoraElegida(null);
-    setAreaElegida(null);
     setFecha(proximoDiaLibre(piezas));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setVista("chat");
   }
 
-  const pieza = borrador && { ...borrador.pieza, fecha, hora };
-  const alertas = pieza ? revisar(pieza.contenido) : [];
+  const ultimo = mensajes.at(-1);
 
   return (
     <>
       <Encabezado
         titulo="Generador"
-        descripcion="Elegí un tema y un formato. La pieza sale con la marca del estudio, lista para mandar a aprobación."
+        descripcion="Conversá con el asistente para armar una pieza: pedile un tema, mirá la propuesta y ajustala hasta que quede como querés."
       >
         {ia !== null && (
           <span className="inline-flex items-center gap-2 rounded-full border border-linea bg-panel px-3 py-1.5 text-xs text-suave">
@@ -143,172 +171,216 @@ function Formulario() {
         )}
       </Encabezado>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start">
-        <Tarjeta className="p-5 md:p-7">
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium">Tema</span>
-            <textarea
-              rows={2}
-              value={tema}
-              onChange={(e) => setTema(e.target.value)}
-              placeholder="Por ejemplo: qué hacer si te despiden"
-              className={CAMPO}
-            />
-          </label>
-          {prohibido && (
-            <p className="mt-2 flex items-start gap-2 rounded-xl bg-red-100 px-3.5 py-3 text-sm text-red-900 dark:bg-red-400/15 dark:text-red-200">
-              <Icono nombre="alerta" className="mt-0.5 size-4 shrink-0" />
-              <span>
-                Coincide con un tema prohibido del estudio: <strong>{prohibido}</strong>.
-              </span>
-            </p>
-          )}
-          {!prohibido && temaConAlerta && (
-            <p className="mt-2 flex items-start gap-2 rounded-xl bg-red-100 px-3.5 py-3 text-sm text-red-900 dark:bg-red-400/15 dark:text-red-200">
-              <Icono nombre="alerta" className="mt-0.5 size-4 shrink-0" />
-              <span>El tema tiene que ser general y educativo, sin promesas, casos de clientes ni comparaciones.</span>
-            </p>
-          )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            {estudio.temasPermitidos.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTema(t)}
-                className={`rounded-full border px-3 py-1.5 text-left text-sm transition ${
-                  t === limpio ? "border-tinta bg-realce" : "border-linea hover:bg-realce"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+      <div className="mb-4 flex rounded-xl border border-linea bg-panel p-1 text-sm font-medium lg:hidden">
+        {(
+          [
+            ["chat", "Conversación"],
+            ["pieza", "Pieza"],
+          ] as const
+        ).map(([clave, nombre]) => (
+          <button
+            key={clave}
+            type="button"
+            aria-pressed={vista === clave}
+            onClick={() => setVista(clave)}
+            className={`min-h-9 flex-1 rounded-lg transition ${vista === clave ? "bg-tinta text-fondo" : "text-suave"}`}
+          >
+            {nombre}
+            {clave === "pieza" && pieza && vista !== "pieza" && <span className="ml-1.5 inline-block size-2 rounded-full bg-emerald-500" />}
+          </button>
+        ))}
+      </div>
 
-          <span className="mb-1.5 mt-6 block text-sm font-medium">Formato</span>
-          <div className="grid grid-cols-2 gap-2.5">
-            {(Object.keys(FORMATOS) as Formato[]).map((f) => (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={formato === f}
-                onClick={() => setFormato(f)}
-                className={`rounded-xl border p-3 text-left transition ${
-                  formato === f ? "border-tinta bg-realce" : "border-linea hover:bg-realce"
-                }`}
-              >
-                <span className="flex items-center gap-2 text-sm font-semibold">
-                  <Icono nombre={f} className="size-4" />
-                  {FORMATOS[f]}
-                </span>
-                <span className="mt-1 block text-xs text-suave">{DETALLE[f]}</span>
-              </button>
-            ))}
-          </div>
-
-          <label className="mt-6 block">
-            <span className="mb-1.5 block text-sm font-medium">Área de práctica</span>
-            <select value={area} onChange={(e) => setAreaElegida(e.target.value)} className={CAMPO}>
-              {estudio.areas.map((a) => (
-                <option key={a}>{a}</option>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-start">
+        <Tarjeta
+          className={`flex h-[calc(100dvh-17rem)] min-h-[420px] flex-col overflow-hidden lg:h-[calc(100dvh-11rem)] ${vista === "chat" ? "" : "max-lg:hidden"}`}
+        >
+          <div className="flex-1 overflow-y-auto p-4 md:p-5">
+            <div className="flex flex-col gap-3">
+              {mensajes.map((m, i) => (
+                <div key={i} className={`flex flex-col gap-2 ${m.rol === "usuario" ? "items-end" : "items-start"}`}>
+                  <p
+                    className={`max-w-[88%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed ${
+                      m.rol === "usuario" ? "rounded-br-md bg-tinta text-fondo" : "rounded-bl-md bg-realce"
+                    }`}
+                  >
+                    {m.texto}
+                  </p>
+                  {m.conPieza && pieza && i === mensajes.length - 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setVista("pieza")}
+                      className="flex max-w-[88%] items-center gap-3 rounded-2xl border border-linea bg-panel p-2.5 pr-4 text-left lg:hidden"
+                    >
+                      <span className="w-14 shrink-0">
+                        <Miniatura estudio={marca} pieza={pieza} className="rounded-lg" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">{pieza.contenido.titulo}</span>
+                        <span className="text-xs text-suave">Ver la pieza completa</span>
+                      </span>
+                    </button>
+                  )}
+                </div>
               ))}
-            </select>
-          </label>
-
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium">Día</span>
-              <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className={CAMPO} />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium">Horario</span>
-              <input type="time" value={hora} onChange={(e) => setHoraElegida(e.target.value)} className={CAMPO} />
-            </label>
-          </div>
-          <p className="mt-2 flex items-start gap-2 text-xs text-suave">
-            <Icono nombre="reloj" className="mt-px size-3.5 shrink-0" />
-            <span>
-              Sugerido: {sugerido.hora} h. {sugerido.motivo}
-              {horaElegida && horaElegida !== sugerido.hora && (
-                <button type="button" onClick={() => setHoraElegida(null)} className="ml-1 underline underline-offset-2">
-                  Usar el sugerido
-                </button>
+              {pensando && (
+                <p className="flex w-fit items-center gap-1.5 rounded-2xl rounded-bl-md bg-realce px-4 py-3.5" aria-label="El asistente está escribiendo">
+                  {[0, 1, 2].map((n) => (
+                    <span
+                      key={n}
+                      className="size-1.5 rounded-full bg-suave animate-[latir_1s_ease-in-out_infinite]"
+                      style={{ animationDelay: `${n * 0.15}s` }}
+                    />
+                  ))}
+                </p>
               )}
-            </span>
-          </p>
+              <div ref={fin} />
+            </div>
+          </div>
 
-          <Boton variante="primario" className="mt-6 w-full" disabled={!puedeGenerar} onClick={() => generar(false)}>
-            <Icono nombre="generar" className="size-4" />
-            {cargando ? "Generando…" : borrador ? "Generar de nuevo" : "Generar pieza"}
-          </Boton>
-          {error && <p className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+          <div className="border-t border-linea p-3 md:p-4">
+            {!pensando && ultimo?.rol === "asistente" && (ultimo.sugerencias?.length ?? 0) > 0 && (
+              <div className="sin-barra mb-2.5 flex gap-2 overflow-x-auto">
+                {ultimo.sugerencias!.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => enviar(s)}
+                    className="shrink-0 rounded-full border border-linea px-3 py-1.5 text-sm hover:bg-realce"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+            <form
+              className="flex items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                enviar(texto);
+              }}
+            >
+              <textarea
+                rows={1}
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    enviar(texto);
+                  }
+                }}
+                placeholder={borrador ? "Pedí un cambio o empezá otra pieza…" : "Por ejemplo: un carrusel sobre cómo se tramita una sucesión"}
+                aria-label="Mensaje para el asistente"
+                className={`${CAMPO} max-h-32 min-h-11 resize-none`}
+              />
+              <Boton type="submit" variante="primario" disabled={!texto.trim() || pensando} aria-label="Enviar" className="px-3.5">
+                <Icono nombre="enviar" className="size-4" />
+              </Boton>
+            </form>
+          </div>
         </Tarjeta>
 
-        <div ref={resultado} className="scroll-mt-20">
+        <div className={`min-w-0 ${vista === "pieza" ? "" : "max-lg:hidden"}`}>
           {!pieza ? (
             <div className="grid min-h-80 place-items-center rounded-2xl border border-dashed border-linea px-6 py-16 text-center">
               <div>
                 <Icono nombre="generar" className="mx-auto size-7 text-suave" />
-                <p className="mt-3 text-sm font-medium">{cargando ? "Armando la pieza…" : "La pieza va a aparecer acá"}</p>
-                <p className="mt-1 text-sm text-suave">Con el texto, los hashtags, el horario y la imagen o el guion.</p>
+                <p className="mt-3 text-sm font-medium">La pieza va a aparecer acá</p>
+                <p className="mt-1 text-sm text-suave">Con la imagen o el guion, el texto, los hashtags y el horario sugerido.</p>
               </div>
             </div>
           ) : (
-            <div className={`grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)] ${cargando ? "opacity-50" : ""}`}>
-              <MarcoInstagram estudio={estudio} pieza={pieza} />
+            <div className={`flex flex-col gap-4 transition ${pensando ? "opacity-50" : ""}`}>
+              <MarcoInstagram estudio={marca} pieza={pieza} />
 
-              <div className="flex flex-col gap-4">
-                <Cumplimiento alertas={alertas} />
+              <Cumplimiento alertas={alertas} />
 
-                <Tarjeta className="p-5">
-                  <h2 className="text-sm font-semibold">Texto de la publicación</h2>
-                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{pieza.contenido.texto}</p>
-                  <p className="mt-3 text-sm text-sky-700 dark:text-sky-400">{pieza.contenido.hashtags.join(" ")}</p>
-                </Tarjeta>
+              {parecidas.length > 0 && (
+                <p className="flex items-start gap-2.5 rounded-2xl border border-linea bg-panel px-4 py-3 text-sm">
+                  <Icono nombre="historial" className="mt-0.5 size-4 shrink-0 text-suave" />
+                  <span>
+                    Ya hay {parecidas.length === 1 ? "una pieza" : `${parecidas.length} piezas`} sobre este tema: “{parecidas[0].titulo}” (
+                    {fechaCorta(parecidas[0].fecha)}).{" "}
+                    {parecidas.some((r) => r.titulo === pieza.contenido.titulo)
+                      ? "Tiene el mismo título: pedile al asistente otra versión para no repetirla."
+                      : "Esta tiene otro enfoque, así que no se repite."}
+                  </span>
+                </p>
+              )}
 
+              <Tarjeta className="p-5">
+                <h2 className="text-sm font-semibold">Texto de la publicación</h2>
+                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{pieza.contenido.texto}</p>
+                <p className="mt-3 text-sm text-sky-700 dark:text-sky-400">{pieza.contenido.hashtags.join(" ")}</p>
                 {(pieza.formato === "reel" || pieza.formato === "historia") && (
-                  <Tarjeta className="p-5">
-                    <h2 className="text-sm font-semibold">Guion</h2>
+                  <>
+                    <h2 className="mt-5 text-sm font-semibold">Guion</h2>
                     <ol className="mt-2 flex flex-col gap-2 text-sm leading-relaxed">
                       {guionDe(pieza).map((linea) => (
                         <li key={linea}>{linea}</li>
                       ))}
                     </ol>
-                  </Tarjeta>
+                  </>
                 )}
+                {origen && NOTA_ORIGEN[origen] && <p className="mt-4 text-xs text-suave">{NOTA_ORIGEN[origen]}</p>}
+              </Tarjeta>
 
-                <p className="flex items-start gap-2 text-xs text-suave">
-                  <Icono nombre="reloj" className="mt-px size-3.5 shrink-0" />
-                  <span className="first-letter:uppercase">
-                    {fechaLarga(pieza.fecha)}, {pieza.hora} h. {borrador!.aviso ?? ORIGEN[borrador!.origen]}
-                  </span>
-                </p>
+              <Tarjeta className="p-5">
+                <h2 className="text-sm font-semibold">¿Cuándo se publica?</h2>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs text-suave">Día</span>
+                    <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className={CAMPO} />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs text-suave">Horario</span>
+                    <input type="time" value={hora} onChange={(e) => setHoraElegida(e.target.value)} className={CAMPO} />
+                  </label>
+                </div>
+                {sugerido && (
+                  <p className="mt-2 flex items-start gap-2 text-xs text-suave">
+                    <Icono nombre="reloj" className="mt-px size-3.5 shrink-0" />
+                    <span>
+                      Sugerido: {sugerido.hora} h. {sugerido.motivo}
+                      {hora !== sugerido.hora && (
+                        <button type="button" onClick={() => setHoraElegida(null)} className="ml-1 underline underline-offset-2">
+                          Usar el sugerido
+                        </button>
+                      )}
+                    </span>
+                  </p>
+                )}
+              </Tarjeta>
 
-                {enviada ? (
-                  <div className="rounded-2xl border border-emerald-600/25 bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-400/10 dark:text-emerald-200">
-                    <p className="font-semibold">Enviada a la bandeja de aprobación</p>
-                    <p className="mt-0.5 opacity-80">Ya figura en el calendario como pendiente.</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
+              {guardada ? (
+                <div className="rounded-2xl border border-emerald-600/25 bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-400/10 dark:text-emerald-200">
+                  <p className="font-semibold">{editando ? "Cambios guardados" : "Enviada a aprobación"}</p>
+                  <p className="mt-0.5 opacity-80">Quedó en el calendario como pendiente de aprobación.</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Link
+                      href={`/${marca.slug}/aprobacion?pieza=${guardada}`}
+                      className="inline-flex min-h-10 items-center rounded-xl bg-tinta px-4 text-sm font-medium text-fondo"
+                    >
+                      Ir a aprobación
+                    </Link>
+                    {editando ? (
                       <Link
-                        href={`/${estudio.slug}/aprobacion?pieza=${pieza.id}`}
-                        className="inline-flex min-h-10 items-center rounded-xl bg-tinta px-4 text-sm font-medium text-fondo"
+                        href={`/${marca.slug}/calendario`}
+                        className="inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-medium text-tinta"
                       >
-                        Ir a aprobación
+                        Volver al calendario
                       </Link>
-                      <Boton onClick={reiniciar}>Crear otra pieza</Boton>
-                    </div>
+                    ) : (
+                      <Boton onClick={empezarOtra}>Crear otra pieza</Boton>
+                    )}
                   </div>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    <Boton variante="primario" className="flex-1" disabled={cargando} onClick={enviar}>
-                      Enviar a aprobación
-                    </Boton>
-                    <Boton disabled={cargando} onClick={() => generar(true)}>
-                      <Icono nombre="rehacer" className="size-4" />
-                      Otra versión
-                    </Boton>
-                  </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                <Boton variante="primario" className="w-full" disabled={pensando || !fecha} onClick={guardar}>
+                  {editando ? "Guardar cambios y enviar a aprobación" : "Enviar a aprobación"}
+                </Boton>
+              )}
             </div>
           )}
         </div>

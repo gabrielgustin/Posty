@@ -11,14 +11,14 @@ export interface Alerta {
 export const CATEGORIAS: Record<Categoria, { nombre: string; motivo: string }> = {
   promesa: {
     nombre: "Promesa de resultado",
-    motivo: "Un estudio no puede asegurar el resultado de un reclamo o de un juicio.",
+    motivo: "No se puede asegurar un resultado que no depende solo de la marca.",
   },
   testimonio: {
     nombre: "Testimonio o caso de un cliente",
     motivo: "El contenido debe ser general, sin referencias a clientes ni a casos concretos.",
   },
   comparacion: {
-    nombre: "Comparación con otros estudios",
+    nombre: "Comparación con colegas o competidores",
     motivo: "No se permite compararse con colegas ni presentarse como superior a ellos.",
   },
   sensacionalismo: {
@@ -70,10 +70,18 @@ const REGLAS: Record<Categoria, RegExp[]> = {
   ],
 };
 
-export function revisarTexto(texto: string): Alerta[] {
+// Los rubros con reglas de publicidad profesional llevan el chequeo completo.
+// En el resto, los testimonios y las comparaciones son práctica habitual.
+const REGULADOS = ["Estudio jurídico", "Salud y bienestar", "Estudio contable"];
+
+export function categoriasDe(rubro?: string): Categoria[] {
+  return !rubro || REGULADOS.includes(rubro) ? ["promesa", "testimonio", "comparacion", "sensacionalismo"] : ["sensacionalismo"];
+}
+
+export function revisarTexto(texto: string, rubro?: string): Alerta[] {
   const plano = normalizar(texto);
   const alertas: Alerta[] = [];
-  for (const categoria of Object.keys(REGLAS) as Categoria[]) {
+  for (const categoria of categoriasDe(rubro)) {
     for (const regla of REGLAS[categoria]) {
       const hallazgo = regla.exec(plano);
       if (!hallazgo) continue;
@@ -88,7 +96,7 @@ export function revisarTexto(texto: string): Alerta[] {
 }
 
 // Chequeo que corre sobre cada pieza antes de mostrarla.
-export function revisar(contenido: Contenido): Alerta[] {
+export function revisar(contenido: Contenido, rubro?: string): Alerta[] {
   const partes = [
     contenido.titulo,
     contenido.bajada,
@@ -98,7 +106,7 @@ export function revisar(contenido: Contenido): Alerta[] {
     contenido.hashtags.join(" "),
   ];
   const vistas = new Set<string>();
-  return partes.flatMap(revisarTexto).filter((a) => {
+  return partes.flatMap((parte) => revisarTexto(parte, rubro)).filter((a) => {
     const clave = a.categoria + a.frase.toLowerCase();
     if (vistas.has(clave)) return false;
     vistas.add(clave);

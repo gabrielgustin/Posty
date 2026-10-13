@@ -6,16 +6,52 @@ import type { Repositorio } from "./repositorio";
 
 // Implementación de demo: parte de los JSON de /data y guarda los cambios
 // en el navegador. No necesita servidor ni servicios externos.
-const PREFIJO = "foja:v1:";
+const PREFIJO = "foja:v2:";
 
-function leer<T>(clave: string, semilla: T): T {
+// Los datos de ejemplo están fechados alrededor de este día. Al cargarlos se
+// corren para que ese día sea hoy: así la demo siempre muestra un mes en curso.
+const REFERENCIA = "2026-10-12";
+const DIA = 86_400_000;
+
+function corrimiento() {
+  const hoy = new Date();
+  const hoyUTC = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  return Math.round((hoyUTC - Date.parse(REFERENCIA + "T00:00:00Z")) / DIA);
+}
+
+function correrFecha(fecha: string, dias: number) {
+  return new Date(Date.parse(fecha + "T00:00:00Z") + dias * DIA).toISOString().slice(0, 10);
+}
+
+function correrMomento(momento: string, dias: number) {
+  return new Date(Date.parse(momento) + dias * DIA).toISOString();
+}
+
+function piezasDeEjemplo(): Pieza[] {
+  const dias = corrimiento();
+  return (piezasSemilla as Pieza[]).map((p) => ({
+    ...p,
+    fecha: correrFecha(p.fecha, dias),
+    actualizada: correrMomento(p.actualizada, dias),
+  }));
+}
+
+function historialDeEjemplo(): Evento[] {
+  const dias = corrimiento();
+  return (historialSemilla as Evento[]).map((e) => ({ ...e, fecha: correrMomento(e.fecha, dias) }));
+}
+
+function leer<T>(clave: string, semilla: () => T): T {
   try {
     const crudo = localStorage.getItem(PREFIJO + clave);
     if (crudo) return JSON.parse(crudo) as T;
   } catch {
     // Almacenamiento bloqueado o dañado: seguimos con los datos de ejemplo.
   }
-  return structuredClone(semilla);
+  // La primera vez se guardan los ejemplos, para que las fechas no se muevan después.
+  const inicial = semilla();
+  escribir(clave, inicial);
+  return inicial;
 }
 
 function escribir(clave: string, valor: unknown) {
@@ -32,24 +68,30 @@ function reemplazar<T extends { id: string }>(lista: T[], item: T): T[] {
     : [...lista, item];
 }
 
+const estudios = () => leer("estudios", () => structuredClone(estudiosSemilla) as Estudio[]);
+const piezas = () => leer("piezas", piezasDeEjemplo);
+const historial = () => leer("historial", historialDeEjemplo);
+
+// Cada guardado lee y escribe en el mismo paso, para que dos guardados
+// seguidos no se pisen entre sí.
 export const repositorioLocal: Repositorio = {
   async listarEstudios() {
-    return leer("estudios", estudiosSemilla as Estudio[]);
+    return estudios();
   },
   async guardarEstudio(estudio) {
-    escribir("estudios", reemplazar(await this.listarEstudios(), estudio));
+    escribir("estudios", reemplazar(estudios(), estudio));
   },
   async listarPiezas() {
-    return leer("piezas", piezasSemilla as Pieza[]);
+    return piezas();
   },
   async guardarPieza(pieza) {
-    escribir("piezas", reemplazar(await this.listarPiezas(), pieza));
+    escribir("piezas", reemplazar(piezas(), pieza));
   },
   async listarHistorial() {
-    return leer("historial", historialSemilla as Evento[]);
+    return historial();
   },
   async registrarEvento(evento) {
-    escribir("historial", [...(await this.listarHistorial()), evento]);
+    escribir("historial", [...historial(), evento]);
   },
   async restaurar() {
     for (const clave of ["estudios", "piezas", "historial"]) {

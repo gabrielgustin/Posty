@@ -11,16 +11,19 @@ const ACCIONES: Record<Accion, { verbo: string; icono: string; color: string }> 
   descartada: { verbo: "Se descartó", icono: "cerrar", color: "bg-stone-200 text-stone-700 dark:bg-stone-400/15 dark:text-stone-300" },
   cambios: { verbo: "Se pidieron cambios en", icono: "rehacer", color: "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200" },
   generada: { verbo: "Se generó", icono: "generar", color: "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200" },
+  publicada: { verbo: "Se publicó", icono: "enviar", color: "bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200" },
+  planificada: { verbo: "Se planificó", icono: "calendario", color: "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200" },
+  editada: { verbo: "Se editó", icono: "editar", color: "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200" },
   reprogramada: { verbo: "Se reprogramó", icono: "calendario", color: "bg-realce text-suave" },
-  tema: { verbo: "Se cambió el tema de", icono: "rehacer", color: "bg-realce text-suave" },
 };
 
 const FILTROS: { clave: string; nombre: string; acciones: Accion[] | null }[] = [
   { clave: "todo", nombre: "Todo", acciones: null },
   { clave: "aprobadas", nombre: "Aprobadas", acciones: ["aprobada"] },
+  { clave: "publicadas", nombre: "Publicadas", acciones: ["publicada"] },
   { clave: "descartadas", nombre: "Descartadas", acciones: ["descartada"] },
-  { clave: "cambios", nombre: "Pedidos de cambios", acciones: ["cambios"] },
-  { clave: "otros", nombre: "Otros movimientos", acciones: ["generada", "reprogramada", "tema"] },
+  { clave: "cambios", nombre: "Cambios", acciones: ["cambios", "editada"] },
+  { clave: "otros", nombre: "Otros movimientos", acciones: ["generada", "planificada", "reprogramada"] },
 ];
 
 const diaDe = (iso: string) => new Date(iso).toLocaleDateString("sv");
@@ -61,7 +64,7 @@ export function Historial() {
     <>
       <Encabezado
         titulo="Historial"
-        descripcion="El registro de todo lo que se decidió sobre cada pieza: qué se aprobó, qué se descartó y cuándo."
+        descripcion="El registro de todo lo que pasó con cada pieza: qué se aprobó, qué se publicó, qué se descartó y cuándo."
       >
         {historial.length > 0 && (
           <Boton
@@ -79,7 +82,7 @@ export function Historial() {
         {(
           [
             ["aprobada", "Aprobadas"],
-            ["cambios", "Con pedido de cambios"],
+            ["publicada", "Publicadas"],
             ["descartada", "Descartadas"],
           ] as [Accion, string][]
         ).map(([accion, nombre]) => (

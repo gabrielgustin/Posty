@@ -1,37 +1,38 @@
+import type { Recuerdo } from "@/lib/memoria";
 import type { Estudio } from "@/lib/tipos";
-import type { Resultado, Solicitud } from "./tipos";
+import { perfilDe, type Borrador, type Mensaje, type Respuesta, type Resultado, type Solicitud } from "./tipos";
 
 // Llamadas desde el navegador al generador, que corre en el servidor.
-export async function pedirContenido(
-  estudio: Estudio,
-  datos: Omit<Solicitud, "estudio">,
-): Promise<Resultado> {
-  const solicitud: Solicitud = {
-    ...datos,
-    estudio: {
-      nombre: estudio.nombre,
-      tono: estudio.tono,
-      areas: estudio.areas,
-      temasProhibidos: estudio.temasProhibidos,
-    },
-  };
-  const respuesta = await fetch("/api/generar", {
+async function enviar<T>(ruta: string, cuerpo: unknown, error: string): Promise<T> {
+  const respuesta = await fetch(ruta, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(solicitud),
+    body: JSON.stringify(cuerpo),
   });
-  if (!respuesta.ok) throw new Error("No se pudo generar la pieza. Probá de nuevo.");
+  if (!respuesta.ok) throw new Error(error);
   return respuesta.json();
+}
+
+export function pedirContenido(estudio: Estudio, datos: Omit<Solicitud, "estudio">): Promise<Resultado> {
+  return enviar("/api/generar", { ...datos, estudio: perfilDe(estudio) }, "No se pudo generar la pieza. Probá de nuevo.");
+}
+
+export function conversarCon(
+  estudio: Estudio,
+  mensajes: Mensaje[],
+  borrador: Borrador | null,
+  memoria: Recuerdo[],
+): Promise<Respuesta> {
+  return enviar(
+    "/api/conversar",
+    { estudio: perfilDe(estudio), mensajes, borrador, memoria },
+    "No pude responder. Probá de nuevo en un momento.",
+  );
 }
 
 export async function consultarIA(): Promise<boolean> {
   try {
-    const respuesta = await fetch("/api/generar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ consulta: "estado" }),
-    });
-    return Boolean((await respuesta.json()).ia);
+    return Boolean((await enviar<{ ia: boolean }>("/api/generar", { consulta: "estado" }, "")).ia);
   } catch {
     return false;
   }

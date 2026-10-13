@@ -2,10 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { useEstudio } from "@/components/proveedor-datos";
-import { COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
+import { Boton, COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
 import { DIAS_SEMANA, fechaCorta, fechaLarga, hoyISO, nombreMes, semanasDelMes } from "@/lib/fechas";
-import { ESTADOS, FORMATOS, type Estado, type Formato, type Pieza } from "@/lib/tipos";
+import { pedirContenido } from "@/lib/ia/cliente";
+import { memoriaDe } from "@/lib/memoria";
+import { areaSugerida, horarioSugerido } from "@/lib/piezas";
+import { historiaNueva, huecosDelMes, temasEnOrden, usoDelPlan } from "@/lib/planificador";
+import { nuevoId } from "@/lib/texto";
+import { esPublicacion, ESTADOS, FORMATOS, PLANES, porRevisar, type Formato, type Pieza } from "@/lib/tipos";
 import { PanelPieza } from "./panel-pieza";
 
 function mesInicial(piezas: Pieza[]) {
@@ -18,14 +23,16 @@ function mesInicial(piezas: Pieza[]) {
 
 function Ficha({
   pieza,
+  rubro,
   onAbrir,
   arrastrable,
 }: {
   pieza: Pieza;
+  rubro: string;
   onAbrir(): void;
   arrastrable?: boolean;
 }) {
-  const conAlerta = pieza.estado !== "descartada" && pieza.estado !== "aprobada" && revisar(pieza.contenido).length > 0;
+  const conAlerta = porRevisar(pieza) && revisar(pieza.contenido, rubro).length > 0;
   return (
     <button
       type="button"
@@ -67,6 +74,8 @@ function Mes() {
   const [abierta, setAbierta] = useState<string | null>(null);
   const [dia, setDia] = useState<string | null>(null);
   const [destino, setDestino] = useState<string | null>(null);
+  const [progreso, setProgreso] = useState<string | null>(null);
+  const [avisoPlan, setAvisoPlan] = useState<string | null>(null);
 
   const prefijo = `${anio}-${String(mes + 1).padStart(2, "0")}`;
   const delMes = useMemo(() => piezas.filter((p) => p.fecha.startsWith(prefijo)), [piezas, prefijo]);
@@ -89,6 +98,63 @@ function Mes() {
     setDia(null);
   }
 
+  const plan = PLANES[estudio.plan];
+  const uso = usoDelPlan(estudio, piezas);
+  const huecos = huecosDelMes(estudio, piezas, anio, mes);
+
+  // Completa el mes según el plan: primero las publicaciones y el reel, después
+  // las historias, que acompañan a la publicación más cercana.
+  async function completarMes() {
+    const actual = estudio!;
+    const locales = [...piezas];
+    const temas = temasEnOrden(actual, memoriaDe(locales));
+    if (temas.length === 0) {
+      setAvisoPlan("Cargá temas en el perfil de la marca para poder planificar el mes.");
+      return;
+    }
+    setAvisoPlan(null);
+    const orden = [...huecos.filter((h) => h.formato !== "historia"), ...huecos.filter((h) => h.formato === "historia")];
+    let siguienteTema = 0;
+    try {
+      for (const [n, hueco] of orden.entries()) {
+        setProgreso(`Planificando ${n + 1} de ${orden.length}…`);
+        const base = {
+          id: nuevoId("p"),
+          estudioId: actual.id,
+          formato: hueco.formato,
+          fecha: hueco.fecha,
+          hora: horarioSugerido(hueco.formato, hueco.fecha).hora,
+          estado: "pendiente" as const,
+          version: 1,
+          actualizada: new Date().toISOString(),
+        };
+        const distancia = (p: Pieza) => Math.abs(Date.parse(p.fecha) - Date.parse(hueco.fecha));
+        // Las historias acompañan a publicaciones que pasan el chequeo de cumplimiento.
+        const cercanas = locales
+          .filter((p) => p.estado !== "descartada" && esPublicacion(p.formato) && revisar(p.contenido, actual.rubro).length === 0)
+          .sort((a, b) => distancia(a) - distancia(b));
+        const historia = hueco.formato === "historia" ? historiaNueva(actual, cercanas, locales, hueco.fecha) : null;
+
+        let nueva: Pieza;
+        if (historia) {
+          nueva = { ...base, area: historia.area, tema: historia.tema, contenido: historia.contenido };
+        } else {
+          const tema = temas[siguienteTema++ % temas.length];
+          const area = areaSugerida(tema, actual.areas) ?? actual.areas[0] ?? "";
+          const r = await pedirContenido(actual, { tema, formato: hueco.formato, area, memoria: memoriaDe(locales) });
+          nueva = { ...base, area, tema, contenido: r.contenido };
+        }
+        guardarPieza(nueva, "planificada");
+        locales.push(nueva);
+      }
+      setAvisoPlan(`Listo: se sumaron ${orden.length} piezas al mes. Quedan pendientes de tu aprobación.`);
+    } catch {
+      setAvisoPlan("No se pudo terminar la planificación. Probá de nuevo: lo que ya se generó quedó guardado.");
+    } finally {
+      setProgreso(null);
+    }
+  }
+
   function soltar(id: string, fecha: string) {
     const pieza = piezas.find((p) => p.id === id);
     if (!pieza || pieza.fecha === fecha) return;
@@ -99,7 +165,7 @@ function Mes() {
     <>
       <Encabezado
         titulo="Calendario"
-        descripcion="Las publicaciones planificadas del mes. Tocá una pieza para cambiarle la fecha o el tema."
+        descripcion="La planificación del mes según tu plan. Tocá una pieza para verla, cambiarla o reprogramarla."
       >
         <div className="flex items-center gap-1 rounded-xl border border-linea bg-panel p-1">
           <button
@@ -122,16 +188,61 @@ function Mes() {
         </div>
       </Encabezado>
 
+      <Tarjeta className="mb-4 p-4 md:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">Plan {plan.nombre}</p>
+            <p className="text-xs text-suave">{plan.resumen}</p>
+          </div>
+          <Boton variante={huecos.length > 0 ? "primario" : "secundario"} disabled={huecos.length === 0 || !!progreso} onClick={completarMes}>
+            <Icono nombre="generar" className="size-4" />
+            {progreso ?? (huecos.length > 0 ? `Completar el mes (${huecos.length} piezas)` : "Mes completo")}
+          </Boton>
+        </div>
+        <div className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
+          {[
+            { nombre: "Publicaciones esta semana", ...uso.publicaciones },
+            { nombre: "Historias esta semana", ...uso.historias },
+            { nombre: "Reel del mes", ...uso.reels },
+          ]
+            .filter((m) => m.cupo > 0)
+            .map((m) => (
+              <div key={m.nombre}>
+                <p className="flex justify-between text-xs">
+                  <span className="text-suave">{m.nombre}</span>
+                  <span className="font-medium tabular-nums">
+                    {Math.min(m.hechas, m.cupo)} de {m.cupo}
+                  </span>
+                </p>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-realce">
+                  <div
+                    className={`h-full rounded-full ${m.hechas >= m.cupo ? "bg-emerald-500" : "bg-amber-500"}`}
+                    style={{ width: `${Math.min(100, (m.hechas / m.cupo) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+        </div>
+        {avisoPlan && (
+          <p aria-live="polite" className="mt-3 text-sm text-suave">
+            {avisoPlan}
+          </p>
+        )}
+      </Tarjeta>
+
       <dl className="mb-6 grid grid-cols-4 gap-2 sm:gap-3">
-        {(Object.keys(ESTADOS) as Estado[]).map((estado) => (
-          <div key={estado} className="rounded-2xl border border-linea bg-panel px-2.5 py-3 sm:px-4 sm:py-3.5">
+        {[
+          { nombre: "Por revisar", punto: COLOR_ESTADO.pendiente.punto, cantidad: delMes.filter(porRevisar).length },
+          { nombre: "Aprobadas", punto: COLOR_ESTADO.aprobada.punto, cantidad: delMes.filter((p) => p.estado === "aprobada").length },
+          { nombre: "Publicadas", punto: COLOR_ESTADO.publicada.punto, cantidad: delMes.filter((p) => p.estado === "publicada").length },
+          { nombre: "Descartadas", punto: COLOR_ESTADO.descartada.punto, cantidad: delMes.filter((p) => p.estado === "descartada").length },
+        ].map((r) => (
+          <div key={r.nombre} className="rounded-2xl border border-linea bg-panel px-2.5 py-3 sm:px-4 sm:py-3.5">
             <dt className="flex items-center gap-1.5 truncate text-[11px] text-suave sm:gap-2 sm:text-xs">
-              <span className={`size-2 shrink-0 rounded-full ${COLOR_ESTADO[estado].punto}`} />
-              {estado === "aprobada" ? "Aprobadas" : estado === "descartada" ? "Descartadas" : estado === "pendiente" ? "Pendientes" : "Con cambios"}
+              <span className={`size-2 shrink-0 rounded-full ${r.punto}`} />
+              {r.nombre}
             </dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">
-              {delMes.filter((p) => p.estado === estado).length}
-            </dd>
+            <dd className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{r.cantidad}</dd>
           </div>
         ))}
       </dl>
@@ -202,7 +313,7 @@ function Mes() {
                   </div>
                   <div className="mt-1.5 hidden flex-col gap-1 md:flex" onClick={(e) => e.stopPropagation()}>
                     {delDia.map((p) => (
-                      <Ficha key={p.id} pieza={p} arrastrable onAbrir={() => setAbierta(p.id)} />
+                      <Ficha key={p.id} pieza={p} rubro={estudio.rubro} arrastrable={p.estado !== "publicada"} onAbrir={() => setAbierta(p.id)} />
                     ))}
                   </div>
                 </div>

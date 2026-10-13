@@ -11,7 +11,8 @@ import { revisar } from "@/lib/cumplimiento";
 import { fechaCorta, fechaLarga } from "@/lib/fechas";
 import { pedirContenido } from "@/lib/ia/cliente";
 import { guionDe } from "@/lib/piezas";
-import type { Pieza } from "@/lib/tipos";
+import { memoriaDe } from "@/lib/memoria";
+import { porRevisar, type Pieza } from "@/lib/tipos";
 
 const PEDIDOS_RAPIDOS = ["Hacelo más corto", "Aclarar que cada caso se evalúa en particular", "Un título más directo"];
 
@@ -33,15 +34,15 @@ function Bandeja() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const porRevisar = useMemo(() => piezas.filter((p) => p.estado === "pendiente" || p.estado === "cambios"), [piezas]);
-  const lista = verTodas ? piezas : porRevisar;
+  const pendientes = useMemo(() => piezas.filter(porRevisar), [piezas]);
+  const lista = verTodas ? piezas : pendientes;
   const pieza = lista.find((p) => p.id === elegida) ?? lista[0] ?? null;
-  const alertas = useMemo(() => (pieza ? revisar(pieza.contenido) : []), [pieza]);
+  const alertas = useMemo(() => (pieza ? revisar(pieza.contenido, estudio?.rubro) : []), [pieza, estudio?.rubro]);
 
   if (!estudio) return null;
 
   const posicion = pieza ? lista.findIndex((p) => p.id === pieza.id) : -1;
-  const revisable = pieza?.estado === "pendiente" || pieza?.estado === "cambios";
+  const revisable = !!pieza && porRevisar(pieza);
 
   function elegir(id: string | null) {
     setElegida(id);
@@ -52,7 +53,7 @@ function Bandeja() {
 
   // Después de decidir, pasa a la siguiente pieza por revisar.
   function siguienteDe(actual: Pieza) {
-    const resto = porRevisar.filter((p) => p.id !== actual.id);
+    const resto = pendientes.filter((p) => p.id !== actual.id);
     const despues = resto.find((p) => p.fecha + p.hora >= actual.fecha + actual.hora);
     elegir((despues ?? resto[0])?.id ?? null);
   }
@@ -86,9 +87,10 @@ function Bandeja() {
         area: pieza.area,
         comentario: pedido,
         anterior: pieza.contenido,
+        memoria: memoriaDe(piezas, pieza.id),
       });
       guardarPieza(
-        { ...pieza, contenido: r.contenido, estado: "cambios", comentario: pedido, version: pieza.version + 1, requiereRegenerar: false },
+        { ...pieza, contenido: r.contenido, estado: "cambios", comentario: pedido, version: pieza.version + 1 },
         "cambios",
         pedido,
       );
@@ -109,7 +111,7 @@ function Bandeja() {
       >
         <div className="flex rounded-xl border border-linea bg-panel p-1 text-sm font-medium">
           {[
-            { todas: false, nombre: `Para revisar (${porRevisar.length})` },
+            { todas: false, nombre: `Para revisar (${pendientes.length})` },
             { todas: true, nombre: "Todas" },
           ].map((o) => (
             <button
@@ -159,7 +161,7 @@ function Bandeja() {
           <nav aria-label="Piezas" className="hidden flex-col gap-1.5 lg:flex">
             {lista.map((p) => {
               const activa = p.id === pieza.id;
-              const conAlerta = (p.estado === "pendiente" || p.estado === "cambios") && revisar(p.contenido).length > 0;
+              const conAlerta = porRevisar(p) && revisar(p.contenido, estudio.rubro).length > 0;
               return (
                 <button
                   key={p.id}
@@ -246,6 +248,16 @@ function Bandeja() {
                 </Tarjeta>
 
                 {revisable && modo === null && (
+                  <Link
+                    href={`/${estudio.slug}/generador?pieza=${pieza.id}`}
+                    className="inline-flex items-center gap-2 self-start text-sm text-suave underline underline-offset-4 hover:text-tinta"
+                  >
+                    <Icono nombre="editar" className="size-4" />
+                    Ajustarla conversando con el asistente
+                  </Link>
+                )}
+
+                {revisable && modo === null && (
                   <div className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 grid grid-cols-3 gap-2 rounded-2xl border border-linea bg-panel/95 p-2 shadow-lg shadow-black/10 backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:shadow-none">
                     <Boton onClick={() => setModo("descartar")} className="px-2">
                       Descartar
@@ -325,7 +337,11 @@ function Bandeja() {
 
                 {!revisable && (
                   <p className="text-sm text-suave">
-                    {pieza.estado === "aprobada" ? "Ya aprobaste esta pieza. " : "Esta pieza fue descartada."}
+                    {pieza.estado === "aprobada"
+                      ? "Ya aprobaste esta pieza. "
+                      : pieza.estado === "publicada"
+                        ? "Esta pieza ya se publicó."
+                        : "Esta pieza fue descartada."}
                     {pieza.estado === "aprobada" && (
                       <Link href={`/${estudio.slug}/entrega`} className="font-medium text-tinta underline underline-offset-4">
                         Ver en Entrega

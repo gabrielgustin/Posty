@@ -1,8 +1,17 @@
-# Foja · Contenido para estudios jurídicos (demo)
+# Foja · Tu contenido para redes, cada mes (demo)
 
-Demo de un sistema que le arma a un estudio jurídico su calendario mensual de publicaciones para redes (posts, carruseles, historias y reels) con su marca. El abogado revisa y aprueba cada pieza antes de que salga.
+Demo de una aplicación por suscripción que hace el trabajo de un community manager: planifica el mes según el plan contratado, arma cada pieza (posts, carruseles, historias y reels) con la marca del cliente y se la entrega lista para publicar. Una persona de la marca revisa y aprueba cada pieza antes de que salga.
 
-"Foja" es un nombre provisorio. La demo trae dos estudios cargados: **Cambel** (con su marca pública) y **Estudio Quebracho** (ficticio). Todo el contenido es inventado y nada se publica en redes.
+Sirve para cualquier rubro. La demo trae dos cuentas cargadas, las dos estudios jurídicos: **Cambel** (con su marca pública, plan Avanzado) y **Estudio Quebracho** (ficticio, plan Inicial). "Foja" es un nombre provisorio. Todo el contenido es inventado y nada se publica en redes.
+
+## Planes
+
+| Plan | Publicaciones | Historias | Reels |
+| --- | --- | --- | --- |
+| Inicial | 2 por semana | 3 por semana | — |
+| Avanzado | 3 por semana | 4 por semana | 1 por mes |
+
+Los cupos están en `lib/tipos.ts` (`PLANES`). El calendario muestra cuánto del plan está cubierto y el botón "Completar el mes" genera lo que falta.
 
 ## Cómo correrla
 
@@ -33,27 +42,30 @@ Importá el repositorio en Vercel; no necesita configuración. Si querés IA en 
 
 ## Recorrido sugerido para mostrarla
 
-1. **Aprobación**: la pieza "Indemnización por despido" trae frases prohibidas a propósito. Se ve la alerta y el botón Aprobar bloqueado.
-2. **Pedir cambios** en esa pieza: se rehace, pasa el chequeo y se puede aprobar.
-3. **Entrega**: descargá la imagen, el ZIP de un carrusel o el video de un reel, y copiá el texto.
-4. **Generador**: creá una pieza nueva desde un tema y mandala a aprobación.
-5. **Selector de estudio**: pasá a Estudio Quebracho y mirá cómo cambian la marca y el tono.
-6. **Perfil**: cambiá un color o la tipografía y volvé al calendario.
+1. **Perfil de la marca**: es lo primero que completa el cliente. Mostrá la voz (trato, escalas, palabras propias) y cambiá un color o una tipografía para ver cómo cambian las piezas.
+2. **Calendario**: el plan, cuánto está cubierto esta semana y "Completar el mes", que genera las piezas que faltan. Tocá una pieza para verla y reprogramarla.
+3. **Generador**: pedile una pieza al asistente por chat y ajustala ("hacelo más corto", "pasalo a carrusel", "otro título").
+4. **Aprobación**: la pieza "Indemnización por despido" trae frases prohibidas a propósito. Se ve la alerta y Aprobar queda bloqueado hasta pedir cambios.
+5. **Entrega**: qué toca publicar hoy y esta semana, con descargas (imagen, ZIP, video) y "Ya la publiqué".
+6. **Selector de cuenta**: pasá a Estudio Quebracho para ver otra marca, otro trato y otro plan.
 
-Antes de cada reunión: Perfil → "Restaurar datos de ejemplo".
+Antes de cada reunión: Perfil → "Restaurar datos de ejemplo". Las fechas de los ejemplos se acomodan solas alrededor del día en que se cargan.
 
 ## Cómo está armada
 
 | Carpeta | Qué hay |
 | --- | --- |
-| `app/[estudio]/…` | Las seis pantallas. Cada estudio tiene su propia dirección (`/cambel/…`). |
-| `app/alta` | Lugar reservado para la inscripción de nuevos estudios. |
+| `app/[estudio]/…` | Las seis pantallas. Cada cuenta tiene su propia dirección (`/cambel/…`). En el código una cuenta se llama `Estudio`. |
+| `app/alta` | Lugar reservado para la inscripción de nuevas cuentas. |
 | `app/api/generar` | Servicio que redacta el contenido de una pieza. |
+| `app/api/conversar` | Servicio del asistente del Generador (un turno de chat). |
 | `components/piezas` | Plantillas con la marca del estudio (post, carrusel, historia y reel). |
 | `components/instagram` | Vista previa de cada pieza como se vería en Instagram. |
 | `lib/datos` | Capa de datos. Las pantallas solo usan la interfaz `Repositorio`. |
-| `lib/ia` | `generarTexto()` (Claude o ejemplos) y el banco de textos. |
-| `lib/cumplimiento` | Reglas del chequeo automático. |
+| `lib/ia` | `generarTexto()` y `conversar()` (Claude o ejemplos), el perfil que se le pasa a la IA y el banco de textos. |
+| `lib/planificador.ts` | Qué falta planificar según el plan y dónde ubicarlo. |
+| `lib/memoria.ts` | Memoria de contenido para no repetir piezas. |
+| `lib/cumplimiento` | Reglas del chequeo automático, según el rubro. |
 | `lib/exportar` | Descargas en PNG, ZIP y video. |
 | `data` | Datos de ejemplo en JSON. |
 
@@ -62,14 +74,13 @@ Antes de cada reunión: Perfil → "Restaurar datos de ejemplo".
 | Parte | En la demo | Para producción |
 | --- | --- | --- |
 | Datos | Arrancan de `data/*.json` y los cambios se guardan en el navegador | Base de datos (Neon o Supabase): escribir otra implementación de `Repositorio` y cambiar una línea en `lib/datos/index.ts` |
-| Usuarios | No hay ingreso; cualquiera cambia de estudio con el selector | Cuentas, permisos por estudio y roles (quién genera, quién aprueba) |
-| Alta de estudios | Página de aviso en `/alta` | Inscripción, planes y cobro |
+| Usuarios | No hay ingreso; cualquiera cambia de cuenta con el selector | Ingreso, permisos por cuenta y roles (quién genera, quién aprueba) |
+| Alta y planes | Página de aviso en `/alta`; el plan se cambia a mano en el Perfil | Inscripción, cobro mensual y límites por plan |
 | Textos | Claude si hay clave; si no, ejemplos | Clave propia del servicio, control de gasto por estudio |
-| Calendario mensual | Viene cargado en los datos de ejemplo | Generación automática del mes a partir del perfil |
+| Planificación | "Completar el mes" a pedido | Generación automática al inicio de cada mes y avisos al cliente |
+| Otros rubros | El modelo y el chequeo los contemplan; los textos de ejemplo son jurídicos | Bancos de ejemplo y reglas por rubro |
 | Publicación | No publica: se descarga y se sube a mano | Conexión con Instagram para programar |
 | Video | Se graba en el navegador a partir de las escenas | Render en servidor con Remotion (ver `LIMITACIONES.md`) |
-| Cumplimiento | Reglas por frases | Segunda revisión con IA y reglas por colegio de abogados |
+| Cumplimiento | Reglas por frases, completas para rubros regulados | Segunda revisión con IA y reglas por jurisdicción |
 
 El detalle de lo que la demo no hace está en [`LIMITACIONES.md`](LIMITACIONES.md).
-
-El contenido es orientativo y no reemplaza el asesoramiento legal.

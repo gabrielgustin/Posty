@@ -29,7 +29,7 @@ export function Cumplimiento({ alertas }: { alertas: Alerta[] }) {
         <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0 text-red-600 dark:text-red-300" />
         <div className="text-sm">
           <p className="font-semibold">Esta pieza no se puede aprobar todavía</p>
-          <p className="mt-0.5 opacity-80">El chequeo automático encontró frases que un estudio no puede publicar.</p>
+          <p className="mt-0.5 opacity-80">El chequeo automático encontró frases que tu marca no debería publicar.</p>
         </div>
       </div>
       <ul className="mt-4 flex flex-col gap-3.5">

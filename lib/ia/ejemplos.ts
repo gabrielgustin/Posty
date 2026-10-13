@@ -1,9 +1,10 @@
 import estudiosSemilla from "@/data/estudios.json";
 import piezasSemilla from "@/data/piezas.json";
 import { revisar } from "@/lib/cumplimiento";
-import { normalizar, palabrasClave } from "@/lib/texto";
+import { parecido, sobreElMismoTema, tituloRepetido, type Recuerdo } from "@/lib/memoria";
+import { normalizar } from "@/lib/texto";
 import type { Contenido } from "@/lib/tipos";
-import { ACLARACION, MAX_PUNTOS, type Resultado, type Solicitud } from "./tipos";
+import { MAX_PUNTOS, type Perfil, type Resultado, type Solicitud } from "./tipos";
 
 // Textos prearmados para que la demo funcione sin clave de API.
 type Trato = "vos" | "usted";
@@ -14,44 +15,171 @@ interface Ejemplo {
   contenido: Contenido;
 }
 
+const ACLARACION = "Contenido orientativo. No reemplaza el asesoramiento legal.";
+
+function ejemplo(
+  trato: Trato,
+  tema: string,
+  titulo: string,
+  bajada: string,
+  puntos: [string, string][],
+  cierre: string,
+  texto: string,
+  hashtags: string[],
+): Ejemplo {
+  return {
+    tema,
+    trato,
+    contenido: {
+      titulo,
+      bajada,
+      puntos: puntos.map(([t, d]) => ({ titulo: t, texto: d })),
+      cierre,
+      texto: `${texto}\n\n${ACLARACION}`,
+      hashtags,
+    },
+  };
+}
+
 const EXTRAS: Ejemplo[] = [
-  {
-    tema: "Indemnización por despido",
-    trato: "vos",
-    contenido: {
-      titulo: "Indemnización por despido: qué se tiene en cuenta",
-      bajada: "Los conceptos que suelen integrar la liquidación.",
-      puntos: [
-        { titulo: "Tu antigüedad", texto: "El tiempo trabajado es uno de los datos centrales del cálculo." },
-        { titulo: "Tu remuneración", texto: "Se toma como base el sueldo, con los límites que fija la ley." },
-        { titulo: "El preaviso", texto: "Si no te avisaron con anticipación, corresponde un pago que lo sustituye." },
-        { titulo: "Aguinaldo y vacaciones", texto: "Se suman las partes proporcionales que no llegaste a cobrar." },
-      ],
-      cierre: "El cálculo depende de cada situación. Consultá antes de firmar.",
-      texto: `La liquidación por despido no es un número único: se arma con varios conceptos, como la antigüedad, la remuneración, el preaviso y los proporcionales de aguinaldo y vacaciones.\n\nEl resultado depende del régimen y del convenio que se aplique en cada situación.\n\n${ACLARACION}`,
-      hashtags: ["#DerechoLaboral", "#Despido", "#Indemnización", "#TusDerechos"],
-    },
-  },
-  {
-    tema: "Planificación sucesoria",
-    trato: "usted",
-    contenido: {
-      titulo: "Planificación sucesoria",
-      bajada: "Herramientas para ordenar el patrimonio en vida.",
-      puntos: [
-        { titulo: "El testamento", texto: "Permite disponer de una parte de los bienes, dentro de los límites que fija la ley." },
-        { titulo: "Las donaciones", texto: "Pueden hacerse en vida, respetando la porción que corresponde a los herederos forzosos." },
-        { titulo: "La documentación al día", texto: "Títulos e inscripciones en orden simplifican el trámite posterior." },
-        { titulo: "El diálogo familiar", texto: "Anticipar las decisiones suele prevenir conflictos entre herederos." },
-      ],
-      cierre: "Cada patrimonio requiere un análisis particular.",
-      texto: `Planificar la sucesión es ordenar en vida cómo se transmitirá el patrimonio. El testamento y las donaciones son algunas de las herramientas disponibles, siempre dentro de los límites que establece la ley.\n\n${ACLARACION}`,
-      hashtags: ["#Sucesiones", "#PlanificaciónSucesoria", "#Herencia", "#DerechoCivil"],
-    },
-  },
+  ejemplo(
+    "vos",
+    "Indemnización por despido",
+    "Indemnización por despido: qué se tiene en cuenta",
+    "Los conceptos que suelen integrar la liquidación.",
+    [
+      ["Tu antigüedad", "El tiempo trabajado es uno de los datos centrales del cálculo."],
+      ["Tu remuneración", "Se toma como base el sueldo, con los límites que fija la ley."],
+      ["El preaviso", "Si no te avisaron con anticipación, corresponde un pago que lo sustituye."],
+      ["Aguinaldo y vacaciones", "Se suman las partes proporcionales que no llegaste a cobrar."],
+    ],
+    "El cálculo depende de cada situación. Consultá antes de firmar.",
+    "La liquidación por despido no es un número único: se arma con varios conceptos, como la antigüedad, la remuneración, el preaviso y los proporcionales de aguinaldo y vacaciones.\n\nEl resultado depende del régimen y del convenio que se aplique en cada situación.",
+    ["#DerechoLaboral", "#Despido", "#Indemnización", "#TusDerechos"],
+  ),
+  ejemplo(
+    "vos",
+    "Renuncia al trabajo: cómo se comunica",
+    "¿Vas a renunciar? Hacelo bien",
+    "Lo que conviene saber antes de avisar.",
+    [
+      ["Tiene que ser por escrito", "La renuncia se comunica de manera formal: no alcanza con avisar de palabra."],
+      ["Guardá la constancia", "Es tu prueba de la fecha en que renunciaste."],
+      ["Revisá tu liquidación final", "Incluye los días trabajados y los proporcionales de aguinaldo y vacaciones."],
+      ["Pedí tu documentación", "Al terminar la relación laboral corresponde que te entreguen los certificados de trabajo."],
+    ],
+    "Antes de firmar, consultá.",
+    "Renunciar también tiene sus formas. Comunicarlo por escrito y guardar la constancia te evita problemas después.\n\nRevisá la liquidación final y pedí tu documentación de trabajo.",
+    ["#DerechoLaboral", "#Renuncia", "#Trabajo", "#TusDerechos"],
+  ),
+  ejemplo(
+    "vos",
+    "Régimen de comunicación con los hijos",
+    "Régimen de comunicación: qué es",
+    "El derecho de los hijos a mantener el vínculo con ambos progenitores.",
+    [
+      ["Es un derecho de los hijos", "Busca que mantengan el vínculo con el progenitor con el que no conviven."],
+      ["Puede acordarse", "Los progenitores pueden pactarlo y pedir que un juez lo apruebe."],
+      ["Si no hay acuerdo, decide un juez", "Siempre mirando el interés de los chicos."],
+      ["Puede cambiar con el tiempo", "Se adapta a la edad y a las necesidades de cada etapa."],
+    ],
+    "Cada familia es distinta. Consultá tu situación.",
+    "Cuando los progenitores no conviven, el régimen de comunicación organiza cómo los hijos mantienen el vínculo con ambos.\n\nPuede acordarse entre las partes o, si no hay acuerdo, lo define un juez.",
+    ["#DerechoDeFamilia", "#Familia", "#Hijos", "#Abogados"],
+  ),
+  ejemplo(
+    "vos",
+    "Unión convivencial: qué es",
+    "Unión convivencial: qué tenés que saber",
+    "Convivir en pareja también tiene efectos legales.",
+    [
+      ["No es lo mismo que el matrimonio", "Tiene reglas propias y efectos más acotados."],
+      ["Se puede inscribir", "La inscripción en el Registro Civil sirve como prueba de la unión."],
+      ["Existen los pactos de convivencia", "Permiten acordar por escrito cómo se organizan los bienes y los gastos."],
+      ["La vivienda tiene resguardos", "La ley prevé protección para el hogar en las uniones inscriptas."],
+    ],
+    "Ordenar los papeles a tiempo evita conflictos. Consultá.",
+    "La unión convivencial no es un matrimonio, pero tampoco es un vacío legal: tiene reglas propias.\n\nInscribirla y firmar un pacto de convivencia son dos formas de dejar las cosas claras.",
+    ["#DerechoDeFamilia", "#UniónConvivencial", "#Pareja", "#Abogados"],
+  ),
+  ejemplo(
+    "vos",
+    "Qué documentos guardar de tu trabajo",
+    "Los papeles de tu trabajo que conviene guardar",
+    "Ordenarlos hoy te ahorra problemas mañana.",
+    [
+      ["Recibos de sueldo", "Son la constancia de lo que cobraste y de tus datos laborales."],
+      ["Comunicaciones por escrito", "Telegramas, cartas documento y mails."],
+      ["Certificados médicos", "Y la constancia de haberlos entregado."],
+      ["Constancias de aportes", "Podés consultarlas en los organismos oficiales."],
+    ],
+    "Guardá todo en un solo lugar. Ante una duda, consultá.",
+    "Hay papeles del trabajo que conviene guardar siempre: recibos, comunicaciones por escrito, certificados médicos y constancias de aportes.\n\nTenerlos ordenados ayuda si alguna vez necesitás hacer un reclamo.",
+    ["#DerechoLaboral", "#Trabajo", "#TusDerechos", "#ReciboDeSueldo"],
+  ),
+  ejemplo(
+    "vos",
+    "Quiénes heredan cuando no hay testamento",
+    "Sin testamento, ¿quién hereda?",
+    "La ley establece un orden.",
+    [
+      ["Los hijos y demás descendientes", "Son los primeros llamados a heredar."],
+      ["Los padres y demás ascendientes", "Heredan cuando no hay descendientes."],
+      ["El cónyuge", "Hereda junto con descendientes o ascendientes, según la situación."],
+      ["Otros parientes", "A falta de los anteriores, heredan los colaterales hasta el cuarto grado."],
+    ],
+    "Cada familia es distinta. Consultá tu situación.",
+    "Cuando una persona fallece sin dejar testamento, la ley define quiénes heredan y en qué orden.\n\nPrimero los descendientes, luego los ascendientes, siempre con el lugar que le corresponde al cónyuge.",
+    ["#Sucesiones", "#Herencia", "#DerechoDeFamilia", "#Abogados"],
+  ),
+  ejemplo(
+    "usted",
+    "Planificación sucesoria",
+    "Planificación sucesoria",
+    "Herramientas para ordenar el patrimonio en vida.",
+    [
+      ["El testamento", "Permite disponer de una parte de los bienes, dentro de los límites que fija la ley."],
+      ["Las donaciones", "Pueden hacerse en vida, respetando la porción que corresponde a los herederos forzosos."],
+      ["La documentación al día", "Títulos e inscripciones en orden simplifican el trámite posterior."],
+      ["El diálogo familiar", "Anticipar las decisiones suele prevenir conflictos entre herederos."],
+    ],
+    "Cada patrimonio requiere un análisis particular.",
+    "Planificar la sucesión es ordenar en vida cómo se transmitirá el patrimonio. El testamento y las donaciones son algunas de las herramientas disponibles, siempre dentro de los límites que establece la ley.",
+    ["#Sucesiones", "#PlanificaciónSucesoria", "#Herencia", "#DerechoCivil"],
+  ),
+  ejemplo(
+    "usted",
+    "Qué es un poder y para qué sirve",
+    "¿Qué es un poder?",
+    "Una herramienta para actuar por medio de otra persona.",
+    [
+      ["Autoriza a otra persona a actuar en su nombre", "Para uno o varios actos determinados."],
+      ["Puede ser general o especial", "Según el alcance de las facultades que se otorgan."],
+      ["Algunos actos exigen escritura pública", "Por ejemplo, los vinculados con inmuebles."],
+      ["En general, puede revocarse", "Quien lo otorgó puede dejarlo sin efecto."],
+    ],
+    "Antes de otorgar un poder, solicite asesoramiento.",
+    "Un poder permite que otra persona actúe en su nombre en uno o varios actos. Su alcance depende de las facultades que se otorguen.",
+    ["#DerechoCivil", "#Poderes", "#Trámites"],
+  ),
+  ejemplo(
+    "usted",
+    "Reserva de compra de un inmueble",
+    "Reserva de compra: qué revisar",
+    "Aspectos a considerar antes de entregar dinero.",
+    [
+      ["Qué se está firmando", "La reserva no es el boleto ni la escritura."],
+      ["Plazo y condiciones", "Hasta cuándo rige y qué ocurre si la operación no avanza."],
+      ["Destino del dinero entregado", "En qué supuestos se devuelve y en cuáles no."],
+      ["Situación del inmueble", "Conviene solicitar informes sobre el título y posibles deudas."],
+    ],
+    "Leer el documento completo antes de firmar es la mejor prevención.",
+    "La reserva es el primer documento que suele firmarse al comprar un inmueble. Antes de entregar dinero, conviene revisar su plazo, sus condiciones y qué ocurre si la operación no se concreta.",
+    ["#Inmuebles", "#Compraventa", "#DerechoCivil", "#Contratos"],
+  ),
 ];
 
-const tratoDe = (estilo: string): Trato => (estilo === "formal" ? "usted" : "vos");
+const tratoDe = (trato: string): Trato => (trato === "usted" ? "usted" : "vos");
 
 // Las piezas de ejemplo que pasan el chequeo de cumplimiento también sirven como banco de textos.
 const BANCO: Ejemplo[] = [
@@ -60,24 +188,19 @@ const BANCO: Ejemplo[] = [
     .filter((p) => revisar(p.contenido).length === 0)
     .map((p) => ({
       tema: p.tema,
-      trato: tratoDe(estudiosSemilla.find((e) => e.id === p.estudioId)?.tono.estilo ?? "cercano"),
+      trato: tratoDe(estudiosSemilla.find((e) => e.id === p.estudioId)?.voz.trato ?? "vos"),
       contenido: p.contenido as Contenido,
     })),
 ];
 
-const raices = (texto: string) => new Set(palabrasClave(texto).map((p) => p.slice(0, 5)));
-
 function buscar(tema: string, trato: Trato): Ejemplo | null {
-  const pedido = raices(tema);
   let mejor: Ejemplo | null = null;
   let puntaje = 0;
-  for (const ejemplo of BANCO) {
-    if (ejemplo.trato !== trato) continue;
-    const propio = raices(ejemplo.tema);
-    const comunes = [...propio].filter((r) => pedido.has(r)).length;
-    const valor = comunes / Math.max(1, Math.min(propio.size, pedido.size));
+  for (const candidato of BANCO) {
+    if (candidato.trato !== trato) continue;
+    const valor = parecido(tema, candidato.tema);
     if (valor > puntaje) {
-      mejor = ejemplo;
+      mejor = candidato;
       puntaje = valor;
     }
   }
@@ -86,53 +209,95 @@ function buscar(tema: string, trato: Trato): Ejemplo | null {
 
 function generico(s: Solicitud, trato: Trato): Contenido {
   const vos = trato === "vos";
-  const etiqueta = "#" + s.area.replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("");
+  const etiqueta =
+    "#" +
+    s.area
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim()
+      .split(" ")
+      .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+      .join("");
   return {
     titulo: s.tema,
     bajada: vos ? "Lo básico que conviene saber." : "Aspectos generales a tener en cuenta.",
     puntos: vos
       ? [
-          { titulo: "Informate antes de decidir", texto: "Conocer tus derechos es el primer paso." },
-          { titulo: "Reuní la documentación", texto: "Contratos, comprobantes y comunicaciones por escrito." },
-          { titulo: "Prestá atención a los plazos", texto: "Muchos trámites y reclamos tienen tiempos que corren." },
+          { titulo: "Informate antes de decidir", texto: "Entender el tema es el primer paso." },
+          { titulo: "Reuní la información", texto: "Tené a mano los datos y comprobantes que hagan falta." },
+          { titulo: "Prestá atención a los tiempos", texto: "Decidir con anticipación siempre da más opciones." },
           { titulo: "Consultá tu situación", texto: "Los detalles de cada situación cambian la respuesta." },
         ]
       : [
-          { titulo: "Infórmese antes de decidir", texto: "Conocer sus derechos es el primer paso." },
-          { titulo: "Reúna la documentación", texto: "Contratos, comprobantes y comunicaciones por escrito." },
-          { titulo: "Atienda los plazos", texto: "Muchos trámites y reclamos tienen tiempos que corren." },
+          { titulo: "Infórmese antes de decidir", texto: "Comprender el tema es el primer paso." },
+          { titulo: "Reúna la información", texto: "Tenga a mano los datos y comprobantes necesarios." },
+          { titulo: "Atienda los tiempos", texto: "Decidir con anticipación siempre brinda más opciones." },
           { titulo: "Solicite asesoramiento", texto: "Los detalles de cada situación modifican la respuesta." },
         ],
-    cierre: vos ? "Cada situación es distinta. Consultá con un profesional." : "Cada situación requiere un análisis particular.",
-    texto: `${s.tema}: ${vos ? "un tema sobre el que conviene informarse con tiempo" : "un tema sobre el que conviene informarse con tiempo"}. ${
+    cierre: s.estudio.voz.llamado || (vos ? "Escribinos y lo vemos juntos." : "Estamos a disposición para asesorarlo."),
+    texto: `${s.tema}: un tema sobre el que conviene informarse con tiempo. ${
       vos
-        ? "Reuní la documentación, prestá atención a los plazos y consultá antes de tomar una decisión."
-        : "Reúna la documentación, atienda los plazos y solicite asesoramiento antes de tomar una decisión."
+        ? "Reuní la información, prestá atención a los tiempos y consultá antes de tomar una decisión."
+        : "Reúna la información, atienda los tiempos y solicite asesoramiento antes de tomar una decisión."
     }\n\n${ACLARACION}`,
-    hashtags: [etiqueta, "#Abogados", "#Derecho", "#InformaciónLegal"],
+    hashtags: [etiqueta],
   };
 }
 
 // Aplica el pedido de cambios a un texto prearmado, hasta donde se puede sin IA.
-function aplicarCambios(c: Contenido, s: Solicitud, trato: Trato): Contenido {
-  const pedido = normalizar(s.comentario ?? "");
+export function aplicarCambios(c: Contenido, pedido: string): Contenido {
+  const p = normalizar(pedido);
   const nuevo = { ...c };
-  if (/cort|breve|resum|menos texto/.test(pedido)) {
-    nuevo.puntos = c.puntos.slice(0, 3).map((p) => ({ titulo: p.titulo }));
-    nuevo.texto = `${c.texto.split("\n\n")[0]}\n\n${ACLARACION}`;
+  if (/cort|breve|resum|menos texto/.test(p)) {
+    nuevo.puntos = c.puntos.slice(0, 3).map((x) => ({ titulo: x.titulo }));
+    const parrafos = c.texto.split("\n\n");
+    nuevo.texto = parrafos.length > 2 ? [parrafos[0], parrafos.at(-1)].join("\n\n") : c.texto;
   }
-  if (/caso|particular|aclar/.test(pedido)) nuevo.cierre = "Cada situación se evalúa en particular.";
-  if (s.anterior && s.anterior.titulo === c.titulo) {
-    nuevo.titulo = trato === "vos" ? `${s.tema}: lo que tenés que saber` : `${s.tema}: aspectos clave`;
-  }
+  if (/caso|particular|aclar/.test(p)) nuevo.cierre = "Cada situación se evalúa en particular.";
+  if (/hashtag/.test(p) && /(sin|saca|quita|menos)/.test(p)) nuevo.hashtags = c.hashtags.slice(0, 2);
   return nuevo;
 }
 
+// Otro título para volver sobre un tema sin repetir la pieza anterior.
+export function otroTitulo(temaCompleto: string, actual: string, cantidad: number, memoria: Recuerdo[], trato: Trato) {
+  // "Renuncia al trabajo: cómo se comunica" → "Renuncia al trabajo", para no encadenar dos puntos.
+  const tema = temaCompleto.split(":")[0].trim();
+  const opciones =
+    trato === "vos"
+      ? [`${tema}: lo que tenés que saber`, `${tema}, en ${cantidad} claves`, `Preguntas frecuentes: ${tema}`, `${tema}, explicado simple`]
+      : [`${tema}: aspectos clave`, `${tema}, en ${cantidad} puntos`, `Consultas frecuentes: ${tema}`, `${tema}: nociones generales`];
+  const usados = [...memoria, { titulo: actual, tema: temaCompleto, formato: "", fecha: "" }];
+  return opciones.find((o) => !tituloRepetido(o, usados)) ?? `${tema}: otra mirada`;
+}
+
+// Si ya existe una pieza con el mismo título, cambia el título y el orden de los puntos.
+function sinRepetir(c: Contenido, tema: string, memoria: Recuerdo[], trato: Trato): Contenido {
+  if (!tituloRepetido(c.titulo, memoria)) return c;
+  const previas = sobreElMismoTema(tema, memoria).length || 1;
+  const giro = previas % Math.max(1, c.puntos.length);
+  return {
+    ...c,
+    titulo: otroTitulo(tema, c.titulo, c.puntos.length, memoria, trato),
+    puntos: [...c.puntos.slice(giro), ...c.puntos.slice(0, giro)],
+  };
+}
+
+// Ajusta un texto prearmado al perfil: aclaración al pie y hashtags propios de la marca.
+function conPerfil(c: Contenido, perfil: Perfil): Contenido {
+  const texto = c.texto
+    .replace("Este contenido es orientativo y no reemplaza el asesoramiento legal.", ACLARACION)
+    .replace(ACLARACION, perfil.aclaracion.trim())
+    .trim();
+  return { ...c, texto, hashtags: [...new Set([...c.hashtags, ...perfil.hashtagsFijos])] };
+}
+
 export function contenidoDeEjemplo(s: Solicitud): Resultado {
-  const trato = tratoDe(s.estudio.tono.estilo);
+  const trato = tratoDe(s.estudio.voz.trato);
   const hallado = buscar(s.tema, trato);
   let contenido = hallado ? structuredClone(hallado.contenido) : generico(s, trato);
-  if (s.comentario || s.anterior) contenido = aplicarCambios(contenido, s, trato);
+  if (s.comentario) contenido = aplicarCambios(contenido, s.comentario);
+  const memoria = [...(s.memoria ?? [])];
+  if (s.anterior) memoria.push({ tema: s.tema, titulo: s.anterior.titulo, formato: s.formato, fecha: "" });
+  contenido = sinRepetir(contenido, s.tema, memoria, trato);
   contenido.puntos = contenido.puntos.slice(0, MAX_PUNTOS[s.formato]);
-  return { contenido, origen: hallado ? "ejemplo" : "generico" };
+  return { contenido: conPerfil(contenido, s.estudio), origen: hallado ? "ejemplo" : "generico" };
 }

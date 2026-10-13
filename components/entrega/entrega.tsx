@@ -18,6 +18,21 @@ import { fechaLarga, hoyISO } from "@/lib/fechas";
 import { guionDe, laminasDe } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
 
+const PASOS = ["Descargá el material", "Copiá el texto y los hashtags", "Publicá en el horario sugerido", "Marcala como publicada"];
+
+function diasHasta(fecha: string) {
+  return Math.round((Date.parse(fecha) - Date.parse(hoyISO())) / 86_400_000);
+}
+
+// Cuándo toca publicar, dicho como lo diría una persona.
+function cuando(fecha: string) {
+  const dias = diasHasta(fecha);
+  if (dias < 0) return { texto: "Lista para publicar", color: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200" };
+  if (dias === 0) return { texto: "Se publica hoy", color: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200" };
+  if (dias === 1) return { texto: "Se publica mañana", color: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-200" };
+  return { texto: `Faltan ${dias} días`, color: "bg-realce text-suave" };
+}
+
 function BotonCopiar({ texto, children }: { texto: string; children: React.ReactNode }) {
   const [copiado, setCopiado] = useState(false);
   return (
@@ -35,11 +50,14 @@ function BotonCopiar({ texto, children }: { texto: string; children: React.React
 }
 
 function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
+  const { guardarPieza } = useEstudio();
   const [tarea, setTarea] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [abierto, setAbierto] = useState(false);
   const vertical = pieza.formato === "historia" || pieza.formato === "reel";
+  const publicada = pieza.estado === "publicada";
   const { texto, hashtags } = pieza.contenido;
+  const momento = cuando(pieza.fecha);
 
   async function hacer(nombre: string, accion: () => Promise<void>) {
     setTarea(nombre);
@@ -52,6 +70,12 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
       setTarea(null);
     }
   }
+
+  const bajarImagen = (lamina?: number) =>
+    hacer(lamina === undefined ? "Preparando la imagen…" : `Preparando la lámina ${lamina + 1}…`, async () => {
+      const [imagen] = await imagenesDe(estudio, pieza, lamina === undefined ? undefined : [lamina]);
+      descargar(imagen.blob, imagen.nombre);
+    });
 
   const detalle = (
     <div className="mt-3 text-sm leading-relaxed">
@@ -70,12 +94,6 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
     </div>
   );
 
-  const bajarImagen = (lamina?: number) =>
-    hacer(lamina === undefined ? "Preparando la imagen…" : `Preparando la lámina ${lamina + 1}…`, async () => {
-      const [imagen] = await imagenesDe(estudio, pieza, lamina === undefined ? undefined : [lamina]);
-      descargar(imagen.blob, imagen.nombre);
-    });
-
   return (
     <Tarjeta className="p-4 md:p-5">
       <div className="flex gap-4 md:gap-5">
@@ -83,22 +101,21 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
           <Miniatura estudio={estudio} pieza={pieza} className="rounded-xl border border-linea" />
         </div>
         <div className="min-w-0 flex-1">
-          <EtiquetaFormato formato={pieza.formato} />
-          <h3 className="mt-1.5 text-base font-semibold leading-snug md:text-lg">{pieza.tema}</h3>
-          <p className="mt-2 inline-flex items-start gap-2 rounded-lg bg-realce px-2.5 py-1.5 text-sm">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            {!publicada && <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${momento.color}`}>{momento.texto}</span>}
+            <EtiquetaFormato formato={pieza.formato} />
+          </div>
+          <h3 className="mt-2 text-base font-semibold leading-snug md:text-lg">{pieza.tema}</h3>
+          <p className="mt-2 inline-flex items-start gap-2 text-sm">
             <Icono nombre="reloj" className="mt-0.5 size-4 shrink-0 text-suave" />
             <span className="first-letter:uppercase">
               {fechaLarga(pieza.fecha)} · <strong className="font-semibold">{pieza.hora} h</strong>
             </span>
           </p>
-          <div className="hidden md:block">
-            {detalle}
-          </div>
+          <div className="hidden md:block">{detalle}</div>
         </div>
       </div>
-      <div className="md:hidden">
-        {detalle}
-      </div>
+      <div className="md:hidden">{detalle}</div>
 
       {pieza.formato === "carrusel" && (
         <div className="mt-4">
@@ -125,14 +142,14 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
 
       <div className="mt-4 flex flex-wrap gap-2">
         {pieza.formato === "post" && (
-          <Boton variante="primario" disabled={!!tarea} onClick={() => bajarImagen()}>
+          <Boton variante={publicada ? "secundario" : "primario"} disabled={!!tarea} onClick={() => bajarImagen()}>
             <Icono nombre="entrega" className="size-4" />
             Descargar imagen
           </Boton>
         )}
         {pieza.formato === "carrusel" && (
           <Boton
-            variante="primario"
+            variante={publicada ? "secundario" : "primario"}
             disabled={!!tarea}
             onClick={() => hacer("Armando el ZIP del carrusel…", () => descargarPaquete(estudio, pieza))}
           >
@@ -144,22 +161,17 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
           <>
             {puedeGrabarVideo() && (
               <Boton
-                variante="primario"
+                variante={publicada ? "secundario" : "primario"}
                 disabled={!!tarea}
                 onClick={() =>
-                  hacer("Preparando el video…", () =>
-                    descargarVideo(estudio, pieza, (p) => setTarea(`Grabando el video… ${p}%`)),
-                  )
+                  hacer("Preparando el video…", () => descargarVideo(estudio, pieza, (p) => setTarea(`Grabando el video… ${p}%`)))
                 }
               >
                 <Icono nombre="reel" className="size-4" />
                 Descargar video
               </Boton>
             )}
-            <Boton
-              disabled={!!tarea}
-              onClick={() => hacer("Armando el ZIP…", () => descargarPaquete(estudio, pieza))}
-            >
+            <Boton disabled={!!tarea} onClick={() => hacer("Armando el ZIP…", () => descargarPaquete(estudio, pieza))}>
               <Icono nombre="entrega" className="size-4" />
               Imágenes y guion (ZIP)
             </Boton>
@@ -171,28 +183,49 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
       <p aria-live="polite" className={`text-sm ${tarea || error ? "mt-3" : ""} ${error ? "text-red-700 dark:text-red-300" : "text-suave"}`}>
         {error ?? tarea}
       </p>
+
+      <div className="mt-4 border-t border-linea pt-4">
+        {publicada ? (
+          <button
+            type="button"
+            onClick={() => guardarPieza({ ...pieza, estado: "aprobada" })}
+            className="text-sm text-suave underline underline-offset-4 hover:text-tinta"
+          >
+            Todavía no la publiqué
+          </button>
+        ) : (
+          <Boton className="w-full sm:w-auto" onClick={() => guardarPieza({ ...pieza, estado: "publicada" }, "publicada")}>
+            <Icono nombre="check" className="size-4" />
+            Ya la publiqué
+          </Boton>
+        )}
+      </div>
     </Tarjeta>
   );
-
 }
 
 export function Entrega() {
   const { listo, estudio, piezas } = useEstudio();
+  const [verPublicadas, setVerPublicadas] = useState(false);
   const [progreso, setProgreso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (!listo || !estudio) return null;
 
-  const hoy = hoyISO();
-  const aprobadas = piezas.filter((p) => p.estado === "aprobada");
-  const proximas = aprobadas.filter((p) => p.fecha >= hoy);
-  const pasadas = aprobadas.filter((p) => p.fecha < hoy).reverse();
+  const porPublicar = piezas.filter((p) => p.estado === "aprobada");
+  const publicadas = piezas.filter((p) => p.estado === "publicada").reverse();
+  const grupos = [
+    { titulo: "Para hoy", lista: porPublicar.filter((p) => diasHasta(p.fecha) <= 0) },
+    { titulo: "Próximos 7 días", lista: porPublicar.filter((p) => diasHasta(p.fecha) > 0 && diasHasta(p.fecha) <= 7) },
+    { titulo: "Más adelante", lista: porPublicar.filter((p) => diasHasta(p.fecha) > 7) },
+  ].filter((g) => g.lista.length > 0);
+  const porAprobar = piezas.filter((p) => p.estado === "pendiente" || p.estado === "cambios").length;
 
   async function bajarTodo() {
     setError(null);
-    setProgreso(`Preparando 1 de ${aprobadas.length}…`);
+    setProgreso(`Preparando 1 de ${porPublicar.length}…`);
     try {
-      await descargarTodo(estudio!, aprobadas, (hechas) =>
-        setProgreso(hechas < aprobadas.length ? `Preparando ${hechas + 1} de ${aprobadas.length}…` : "Armando el ZIP…"),
+      await descargarTodo(estudio!, porPublicar, (hechas) =>
+        setProgreso(hechas < porPublicar.length ? `Preparando ${hechas + 1} de ${porPublicar.length}…` : "Armando el ZIP…"),
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo armar el ZIP.");
@@ -203,25 +236,67 @@ export function Entrega() {
 
   return (
     <>
-      <Encabezado
-        titulo="Entrega"
-        descripcion="Las piezas que aprobaste, listas para publicar: descargá el material, copiá el texto y respetá el horario sugerido."
-      >
-        {aprobadas.length > 0 && (
-          <Boton onClick={bajarTodo} disabled={!!progreso}>
-            <Icono nombre="entrega" className="size-4" />
-            {progreso ?? `Descargar todo (${aprobadas.length})`}
-          </Boton>
-        )}
+      <Encabezado titulo="Entrega" descripcion="Tu material aprobado, listo para subir a las redes. Acá ves qué toca publicar y cuándo.">
+        <div className="flex rounded-xl border border-linea bg-panel p-1 text-sm font-medium">
+          {[
+            { publicadas: false, nombre: `Para publicar (${porPublicar.length})` },
+            { publicadas: true, nombre: `Publicadas (${publicadas.length})` },
+          ].map((o) => (
+            <button
+              key={o.nombre}
+              type="button"
+              aria-pressed={verPublicadas === o.publicadas}
+              onClick={() => setVerPublicadas(o.publicadas)}
+              className={`min-h-9 rounded-lg px-3.5 transition ${verPublicadas === o.publicadas ? "bg-tinta text-fondo" : "text-suave hover:text-tinta"}`}
+            >
+              {o.nombre}
+            </button>
+          ))}
+        </div>
       </Encabezado>
-      {error && <p className="mb-4 text-sm text-red-700 dark:text-red-300">{error}</p>}
 
-      {aprobadas.length === 0 ? (
+      {!verPublicadas && porPublicar.length > 0 && (
+        <Tarjeta className="mb-6 p-4 md:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <ol className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              {PASOS.map((paso, i) => (
+                <li key={paso} className="flex items-center gap-2">
+                  <span className="grid size-5 place-items-center rounded-full bg-realce text-[11px] font-semibold tabular-nums">{i + 1}</span>
+                  {paso}
+                </li>
+              ))}
+            </ol>
+            <Boton onClick={bajarTodo} disabled={!!progreso}>
+              <Icono nombre="entrega" className="size-4" />
+              {progreso ?? `Descargar todo (${porPublicar.length})`}
+            </Boton>
+          </div>
+          {error && <p className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+        </Tarjeta>
+      )}
+
+      {verPublicadas ? (
+        publicadas.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-linea px-6 py-14 text-center text-sm text-suave">
+            Todavía no marcaste ninguna pieza como publicada.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {publicadas.map((p) => (
+              <Ficha key={p.id} estudio={estudio} pieza={p} />
+            ))}
+          </div>
+        )
+      ) : grupos.length === 0 ? (
         <div className="grid min-h-72 place-items-center rounded-2xl border border-dashed border-linea px-6 py-16 text-center">
           <div>
-            <Icono nombre="entrega" className="mx-auto size-8 text-suave" />
-            <p className="mt-3 font-medium">Todavía no hay piezas aprobadas</p>
-            <p className="mt-1 text-sm text-suave">Cuando apruebes una pieza va a aparecer acá, lista para descargar.</p>
+            <Icono nombre="aprobar" className="mx-auto size-8 text-emerald-600" />
+            <p className="mt-3 font-medium">Estás al día: no hay nada pendiente de publicar</p>
+            <p className="mt-1 text-sm text-suave">
+              {porAprobar > 0
+                ? `Tenés ${porAprobar} ${porAprobar === 1 ? "pieza esperando" : "piezas esperando"} tu aprobación.`
+                : "Cuando apruebes una pieza va a aparecer acá, lista para descargar."}
+            </p>
             <Link
               href={`/${estudio.slug}/aprobacion`}
               className="mt-5 inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-medium hover:bg-realce"
@@ -232,24 +307,19 @@ export function Entrega() {
         </div>
       ) : (
         <div className="flex flex-col gap-10">
-          {[
-            { titulo: "Para publicar", lista: proximas },
-            { titulo: "Fecha ya pasada", lista: pasadas },
-          ]
-            .filter((g) => g.lista.length > 0)
-            .map((grupo) => (
-              <section key={grupo.titulo}>
-                <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                  {grupo.titulo}
-                  <span className="rounded-full bg-realce px-2 py-0.5 text-xs font-medium text-suave">{grupo.lista.length}</span>
-                </h2>
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                  {grupo.lista.map((p) => (
-                    <Ficha key={p.id} estudio={estudio} pieza={p} />
-                  ))}
-                </div>
-              </section>
-            ))}
+          {grupos.map((grupo) => (
+            <section key={grupo.titulo}>
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                {grupo.titulo}
+                <span className="rounded-full bg-realce px-2 py-0.5 text-xs font-medium text-suave">{grupo.lista.length}</span>
+              </h2>
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                {grupo.lista.map((p) => (
+                  <Ficha key={p.id} estudio={estudio} pieza={p} />
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </>

@@ -4,11 +4,23 @@ import { ProveedorDatos } from "@/components/proveedor-datos";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/montserrat";
 import "@fontsource-variable/lora";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/raleway";
+import "@fontsource-variable/nunito";
+import "@fontsource-variable/oswald";
+import "@fontsource-variable/playfair-display";
+import "@fontsource-variable/source-serif-4";
+import "@fontsource-variable/bitter";
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Foja · Contenido para estudios jurídicos",
-  description: "Calendario mensual de publicaciones para redes, listo para que el estudio revise y apruebe.",
+  title: "Foja · Tu contenido para redes, listo cada mes",
+  description: "Planificación y contenido mensual para redes con tu marca, listo para revisar, aprobar y publicar.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };

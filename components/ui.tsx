@@ -97,6 +97,16 @@ const TRAZOS: Record<string, React.ReactNode> = {
     </>
   ),
   rehacer: <path d="M19 8.5A8 8 0 104.6 15M19 4v4.5h-4.5" />,
+  editar: <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />,
+  ojo: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </>
+  ),
+  flecha: <path d="M5 12h14m0 0l-5-5m5 5l-5 5" />,
+  plan: <path d="M4 7h16M4 12h16M4 17h10" />,
+
 };
 
 export function Icono({ nombre, className = "size-5" }: { nombre: string; className?: string }) {
@@ -128,6 +138,10 @@ export const COLOR_ESTADO: Record<Estado, { punto: string; etiqueta: string }> =
   cambios: {
     punto: "bg-sky-500",
     etiqueta: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-200",
+  },
+  publicada: {
+    punto: "bg-violet-500",
+    etiqueta: "bg-violet-100 text-violet-900 dark:bg-violet-400/15 dark:text-violet-200",
   },
   descartada: {
     punto: "bg-stone-400",

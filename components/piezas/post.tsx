@@ -1,6 +1,6 @@
 "use client";
 
-import { paleta, TIPOGRAFIAS, variantePorId } from "@/lib/marca";
+import { fuentes, paleta, variantePorId } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { LogoEstudio, Simbolo } from "./base";
 
@@ -23,6 +23,7 @@ export function PlantillaPost({
   refNodo?: React.Ref<HTMLDivElement>;
 }) {
   const p = paleta(estudio, variantePorId(pieza.id));
+  const f = fuentes(estudio);
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
 
   return (
@@ -33,7 +34,7 @@ export function PlantillaPost({
         height: POST.alto,
         background: p.fondo,
         color: p.texto,
-        fontFamily: TIPOGRAFIAS[estudio.tipografia].familia,
+        fontFamily: f.texto,
         padding: 88,
         display: "flex",
         flexDirection: "column",
@@ -62,6 +63,7 @@ export function PlantillaPost({
         <div
           style={{
             marginTop: 28,
+            fontFamily: f.titulo,
             fontSize: tamanioTitulo(titulo, 92),
             fontWeight: 700,
             lineHeight: 1.04,

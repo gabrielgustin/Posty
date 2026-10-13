@@ -6,15 +6,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEstudio } from "@/components/proveedor-datos";
 import { LogoEstudio } from "@/components/piezas/base";
 import { Icono } from "@/components/ui";
-import type { Estudio } from "@/lib/tipos";
+import { PLANES, porRevisar, type Estudio } from "@/lib/tipos";
 
 const SECCIONES = [
+  { ruta: "perfil", nombre: "Perfil de la marca", corto: "Perfil", icono: "perfil" },
   { ruta: "calendario", nombre: "Calendario", corto: "Calendario", icono: "calendario" },
   { ruta: "generador", nombre: "Generador", corto: "Generar", icono: "generar" },
   { ruta: "aprobacion", nombre: "Aprobación", corto: "Aprobar", icono: "aprobar" },
   { ruta: "entrega", nombre: "Entrega", corto: "Entrega", icono: "entrega" },
   { ruta: "historial", nombre: "Historial", corto: "Historial", icono: "historial" },
-  { ruta: "perfil", nombre: "Perfil del estudio", corto: "Perfil", icono: "perfil" },
 ];
 
 function Marca({ estudio, tamanio = 36 }: { estudio: Estudio; tamanio?: number }) {
@@ -66,7 +66,7 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
 
       {abierto && (
         <div className="absolute inset-x-0 top-full z-40 mt-2 min-w-60 rounded-xl border border-linea bg-panel p-1.5 shadow-xl shadow-black/10">
-          <p className="px-2.5 pb-1 pt-1.5 text-xs text-suave">Cambiar de estudio</p>
+          <p className="px-2.5 pb-1 pt-1.5 text-xs text-suave">Cambiar de cuenta</p>
           {estudios.map((e) => (
             <button
               key={e.id}
@@ -116,7 +116,10 @@ function BotonTema() {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const { listo, estudio, piezas, restaurar } = useEstudio();
-  const porRevisar = piezas.filter((p) => p.estado === "pendiente" || p.estado === "cambios").length;
+  const avisos: Record<string, number> = {
+    aprobacion: piezas.filter(porRevisar).length,
+    entrega: piezas.filter((p) => p.estado === "aprobada").length,
+  };
   const seccion = usePathname().split("/")[2] ?? "calendario";
 
   // Mientras cargan los datos se dibuja la página vacía, sin desmontar la ruta.
@@ -125,7 +128,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!estudio) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6">
-        <h1 className="text-2xl font-semibold tracking-tight">No encontramos ese estudio</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">No encontramos esa cuenta</h1>
         <p className="mt-3 text-suave">Puede que el enlace esté mal escrito.</p>
         <Link href="/cambel/calendario" className="mt-6 text-sm font-medium underline underline-offset-4">
           Ir a la demo
@@ -139,10 +142,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-linea bg-panel p-4 md:flex">
         <div className="px-2 pb-5 pt-2">
           <p className="text-lg font-semibold tracking-tight">Foja</p>
-          <p className="text-xs text-suave">Contenido para estudios jurídicos</p>
+          <p className="text-xs text-suave">Tu contenido para redes, cada mes</p>
         </div>
         <SelectorEstudio estudio={estudio} seccion={seccion} />
-        <nav className="mt-6 flex flex-col gap-1">
+        <Link
+          href={`/${estudio.slug}/perfil#plan`}
+          className="mt-2 flex items-center justify-between rounded-xl px-3 py-2 text-xs text-suave hover:bg-realce hover:text-tinta"
+        >
+          <span>
+            Plan <strong className="font-semibold text-tinta">{PLANES[estudio.plan].nombre}</strong>
+          </span>
+          <Icono nombre="flecha" className="size-3.5" />
+        </Link>
+        <nav className="mt-4 flex flex-col gap-1">
           {SECCIONES.map((s) => {
             const activa = s.ruta === seccion;
             return (
@@ -156,9 +168,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 <Icono nombre={s.icono} />
                 {s.nombre}
-                {s.ruta === "aprobacion" && porRevisar > 0 && (
+                {avisos[s.ruta] > 0 && (
                   <span className="ml-auto rounded-full bg-tinta px-2 py-0.5 text-[11px] font-semibold tabular-nums text-fondo">
-                    {porRevisar}
+                    {avisos[s.ruta]}
                   </span>
                 )}
               </Link>
@@ -186,10 +198,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 md:px-10 md:pb-12 md:pt-10">
         {children}
-        <footer className="mt-12 border-t border-linea pt-5 text-xs leading-relaxed text-suave">
-          El contenido es orientativo y no reemplaza el asesoramiento legal. Demo con datos de ejemplo: nada se
-          publica en redes.
-        </footer>
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-linea bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
@@ -206,9 +214,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
             >
               <span className="relative">
                 <Icono nombre={s.icono} />
-                {s.ruta === "aprobacion" && porRevisar > 0 && (
+                {avisos[s.ruta] > 0 && (
                   <span className="absolute -right-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-tinta px-1 text-[10px] font-semibold leading-4 text-fondo">
-                    {porRevisar}
+                    {avisos[s.ruta]}
                   </span>
                 )}
               </span>

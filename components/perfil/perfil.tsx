@@ -6,83 +6,169 @@ import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
 import { TIPOGRAFIAS } from "@/lib/marca";
-import type { EstiloTono, Estudio, Tipografia } from "@/lib/tipos";
+import { PLANES, RUBROS, type Emojis, type Estudio, type Plan, type Trato, type Voz } from "@/lib/tipos";
 
-const TONOS: Record<EstiloTono, { nombre: string; ejemplo: string }> = {
-  cercano: { nombre: "Cercano", ejemplo: "“Te despidieron. ¿Y ahora?”" },
-  formal: { nombre: "Formal", ejemplo: "“Qué debe saber ante un despido.”" },
-  didactico: { nombre: "Didáctico", ejemplo: "“Despido: los 4 pasos, uno por uno.”" },
-};
-
-const COLORES = [
-  { clave: "primario", nombre: "Principal" },
-  { clave: "acento", nombre: "Acento" },
-  { clave: "fondo", nombre: "Fondo claro" },
+const SECCIONES = [
+  ["negocio", "Tu negocio"],
+  ["marca", "Marca"],
+  ["voz", "Voz y estilo"],
+  ["publico", "Público"],
+  ["contenido", "Contenido"],
+  ["contacto", "Contacto"],
+  ["plan", "Plan"],
 ] as const;
 
-function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: React.ReactNode }) {
+const COLORES = [
+  { clave: "primario", nombre: "Principal", ayuda: "Fondo de las piezas más fuertes" },
+  { clave: "secundario", nombre: "Secundario", ayuda: "Fondo alternativo" },
+  { clave: "acento", nombre: "Acento", ayuda: "Detalles y números" },
+  { clave: "fondo", nombre: "Fondo claro", ayuda: "Piezas de lectura" },
+] as const;
+
+const TRATOS: Record<Trato, { nombre: string; ejemplo: string }> = {
+  vos: { nombre: "De vos", ejemplo: "“Consultá antes de firmar.”" },
+  usted: { nombre: "De usted", ejemplo: "“Consulte antes de firmar.”" },
+  tu: { nombre: "De tú", ejemplo: "“Consulta antes de firmar.”" },
+};
+
+const EMOJIS: Record<Emojis, string> = { nunca: "Nunca", pocos: "Alguno, cada tanto", frecuentes: "Seguido" };
+
+const ESCALAS: { clave: "formalidad" | "calidez" | "tecnicismo" | "extension"; nombre: string; bajo: string; alto: string }[] = [
+  { clave: "formalidad", nombre: "Formalidad", bajo: "Relajada", alto: "Formal" },
+  { clave: "calidez", nombre: "Calidez", bajo: "Sobria", alto: "Cálida" },
+  { clave: "tecnicismo", nombre: "Lenguaje", bajo: "Simple", alto: "Técnico" },
+  { clave: "extension", nombre: "Extensión de los textos", bajo: "Breves", alto: "Detallados" },
+];
+
+const OBJETIVOS = ["Educar", "Generar consultas", "Vender", "Ganar seguidores", "Posicionar la marca", "Mostrar al equipo", "Fidelizar clientes"];
+const LLAMADOS = ["Escribinos por WhatsApp", "Agendá tu consulta", "Más info en el link del perfil", "Guardá esta publicación"];
+const PILARES = ["Consejos prácticos", "Preguntas frecuentes", "Detrás de escena", "Novedades", "Productos o servicios", "El equipo"];
+
+// Frase de muestra para que la persona escuche cómo queda la voz que está armando.
+function muestra(voz: Voz) {
+  const usted = voz.trato === "usted";
+  const base =
+    voz.formalidad >= 4
+      ? usted
+        ? "Compartimos los puntos principales para que pueda decidir con información."
+        : "Compartimos los puntos principales para que puedas decidir con información."
+      : voz.formalidad <= 2
+        ? usted
+          ? "¿Le pasó esto? Le contamos qué hacer, paso a paso."
+          : "¿Te pasó esto? Te contamos qué hacer, paso a paso."
+        : usted
+          ? "Le contamos qué tener en cuenta antes de decidir."
+          : "Te contamos qué tener en cuenta antes de decidir.";
+  const calida = voz.calidez >= 4 ? (usted ? " Estamos para acompañarlo." : " Estamos para acompañarte.") : "";
+  const detalle = voz.extension >= 4 ? (usted ? " En esta publicación lo explicamos con ejemplos." : " En esta publicación te lo explicamos con ejemplos.") : "";
+  const tecnica = voz.tecnicismo >= 4 ? " Usamos los términos propios del rubro." : "";
+  const texto = base + calida + detalle + tecnica;
+  if (voz.emojis === "frecuentes") return `✨ ${texto} 👇`;
+  if (voz.emojis === "pocos") return `${texto} 👇`;
+  return texto;
+}
+
+// Qué le falta al perfil para que el contenido salga mejor.
+function pendientes(e: Estudio) {
+  const reglas: [boolean, string, string][] = [
+    [!!e.descripcion.trim(), "Contar qué hace el negocio", "negocio"],
+    [e.areas.length > 0, "Cargar áreas o servicios", "negocio"],
+    [e.diferenciales.length > 0, "Sumar diferenciales", "negocio"],
+    [e.logo.tipo === "imagen", "Subir el logo", "negocio"],
+    [e.voz.palabrasSi.length > 0, "Palabras propias de la marca", "voz"],
+    [e.voz.palabrasNo.length > 0, "Palabras a evitar", "voz"],
+    [!!e.voz.llamado.trim(), "Definir el llamado a la acción", "voz"],
+    [!!e.voz.ejemplos.trim(), "Pegar textos de referencia", "voz"],
+    [!!e.publico.descripcion.trim(), "Describir al público", "publico"],
+    [!!e.publico.zona.trim(), "Indicar la zona", "publico"],
+    [e.objetivos.length > 0, "Elegir objetivos", "publico"],
+    [e.pilares.length > 0, "Definir pilares de contenido", "contenido"],
+    [e.temasPermitidos.length >= 5, "Cargar al menos 5 temas", "contenido"],
+    [e.temasProhibidos.length > 0, "Indicar temas prohibidos", "contenido"],
+    [!!(e.contacto.whatsapp || e.contacto.email), "Sumar un WhatsApp o un mail", "contacto"],
+    [!!e.contacto.web.trim(), "Sumar la web", "contacto"],
+  ];
+  const faltan = reglas.filter(([listo]) => !listo).map(([, texto, seccion]) => ({ texto, seccion }));
+  return { porcentaje: Math.round(((reglas.length - faltan.length) / reglas.length) * 100), faltan };
+}
+
+function Seccion({ id, titulo, ayuda, children }: { id?: string; titulo: string; ayuda?: string; children: React.ReactNode }) {
   return (
     <Tarjeta className="p-5 md:p-7">
-      <h2 className="text-base font-semibold">{titulo}</h2>
+      <h2 id={id} className="scroll-mt-36 text-base font-semibold md:scroll-mt-24">
+        {titulo}
+      </h2>
       {ayuda && <p className="mt-1 text-sm text-suave">{ayuda}</p>}
-      <div className="mt-5">{children}</div>
+      <div className="mt-5 flex flex-col gap-6">{children}</div>
     </Tarjeta>
   );
 }
 
-function Campo({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+function Campo({ etiqueta, ayuda, children }: { etiqueta: string; ayuda?: string; children: React.ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-medium">{etiqueta}</span>
       {children}
+      {ayuda && <span className="mt-1.5 block text-xs text-suave">{ayuda}</span>}
     </label>
   );
 }
 
 function Lista({
+  etiqueta,
+  ayuda,
   valores,
   onCambio,
   placeholder,
+  sugerencias = [],
   tono = "neutro",
 }: {
+  etiqueta?: string;
+  ayuda?: string;
   valores: string[];
   onCambio(valores: string[]): void;
   placeholder: string;
+  sugerencias?: string[];
   tono?: "neutro" | "prohibido";
 }) {
   const [texto, setTexto] = useState("");
+  const yaEsta = (valor: string) => valores.some((v) => v.toLowerCase() === valor.toLowerCase());
 
-  function agregar() {
-    const limpio = texto.trim();
-    if (limpio && !valores.some((v) => v.toLowerCase() === limpio.toLowerCase())) onCambio([...valores, limpio]);
+  function agregar(valor = texto) {
+    const limpio = valor.trim();
+    if (limpio && !yaEsta(limpio)) onCambio([...valores, limpio]);
     setTexto("");
   }
 
+  const libres = sugerencias.filter((s) => !yaEsta(s));
+
   return (
     <div>
-      <ul className="flex flex-wrap gap-2">
-        {valores.map((valor) => (
-          <li
-            key={valor}
-            className={`inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-sm ${
-              tono === "prohibido"
-                ? "bg-red-100 text-red-900 dark:bg-red-400/15 dark:text-red-200"
-                : "bg-realce text-tinta"
-            }`}
-          >
-            {valor}
-            <button
-              type="button"
-              aria-label={`Quitar ${valor}`}
-              onClick={() => onCambio(valores.filter((v) => v !== valor))}
-              className="grid size-6 place-items-center rounded-full opacity-60 hover:bg-black/10 hover:opacity-100"
+      {etiqueta && <span className="mb-1.5 block text-sm font-medium">{etiqueta}</span>}
+      {ayuda && <p className="-mt-0.5 mb-2.5 text-xs text-suave">{ayuda}</p>}
+      {valores.length > 0 && (
+        <ul className="mb-3 flex flex-wrap gap-2">
+          {valores.map((valor) => (
+            <li
+              key={valor}
+              className={`inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-sm ${
+                tono === "prohibido" ? "bg-red-100 text-red-900 dark:bg-red-400/15 dark:text-red-200" : "bg-realce text-tinta"
+              }`}
             >
-              <Icono nombre="cerrar" className="size-3.5" />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-3 flex gap-2">
+              {valor}
+              <button
+                type="button"
+                aria-label={`Quitar ${valor}`}
+                onClick={() => onCambio(valores.filter((v) => v !== valor))}
+                className="grid size-6 place-items-center rounded-full opacity-60 hover:bg-black/10 hover:opacity-100"
+              >
+                <Icono nombre="cerrar" className="size-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex gap-2">
         <input
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
@@ -95,11 +181,79 @@ function Lista({
           placeholder={placeholder}
           className={CAMPO}
         />
-        <Boton onClick={agregar} disabled={!texto.trim()} aria-label="Agregar">
+        <Boton onClick={() => agregar()} disabled={!texto.trim()} aria-label="Agregar">
           <Icono nombre="mas" className="size-4" />
           <span className="hidden sm:inline">Agregar</span>
         </Boton>
       </div>
+      {libres.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {libres.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => agregar(s)}
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-linea px-3 py-1 text-sm text-suave hover:border-tinta/40 hover:text-tinta"
+            >
+              <Icono nombre="mas" className="size-3.5" />
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Opciones<T extends string>({
+  valor,
+  opciones,
+  onCambio,
+}: {
+  valor: T;
+  opciones: Record<T, { nombre: string; ejemplo?: string } | string>;
+  onCambio(valor: T): void;
+}) {
+  return (
+    <div className="grid gap-2.5 sm:grid-cols-3">
+      {(Object.keys(opciones) as T[]).map((clave) => {
+        const opcion = opciones[clave];
+        const nombre = typeof opcion === "string" ? opcion : opcion.nombre;
+        const ejemplo = typeof opcion === "string" ? null : opcion.ejemplo;
+        return (
+          <button
+            key={clave}
+            type="button"
+            aria-pressed={valor === clave}
+            onClick={() => onCambio(clave)}
+            className={`rounded-xl border p-3 text-left transition ${valor === clave ? "border-tinta bg-realce" : "border-linea hover:bg-realce"}`}
+          >
+            <span className="block text-sm font-semibold">{nombre}</span>
+            {ejemplo && <span className="mt-0.5 block text-sm text-suave">{ejemplo}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SelectorTipografia({ valor, onCambio }: { valor: string; onCambio(clave: string): void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+      {Object.entries(TIPOGRAFIAS).map(([clave, t]) => (
+        <button
+          key={clave}
+          type="button"
+          aria-pressed={valor === clave}
+          onClick={() => onCambio(clave)}
+          className={`rounded-xl border px-3 py-2.5 text-left transition ${valor === clave ? "border-tinta bg-realce" : "border-linea hover:bg-realce"}`}
+        >
+          <span className="block truncate text-xl font-semibold leading-tight" style={{ fontFamily: t.familia }}>
+            {t.nombre}
+          </span>
+          <span className="mt-0.5 block text-xs text-suave">{t.estilo}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -124,15 +278,23 @@ function leerLogo(archivo: File): Promise<string> {
 
 function VistaPrevia({ estudio }: { estudio: Estudio }) {
   const { piezas } = useEstudio();
-  const pieza = piezas.find((p) => p.formato === "post" && p.estado === "aprobada") ?? piezas[0];
+  const pieza = piezas.find((p) => p.formato === "post" && p.estado !== "descartada") ?? piezas[0];
   if (!pieza) return null;
+  // Los identificadores "c", "a" y "b" fuerzan cada uno de los tres fondos de la marca.
   return (
     <div>
       <p className="mb-3 text-sm font-medium">Así se ven tus piezas</p>
       <Escalado ancho={POST.ancho} alto={POST.alto} className="rounded-2xl border border-linea shadow-sm">
-        <PlantillaPost estudio={estudio} pieza={pieza} />
+        <PlantillaPost estudio={estudio} pieza={{ ...pieza, id: "c" }} />
       </Escalado>
-      <p className="mt-3 text-xs text-suave">Los cambios de marca se aplican a todas las piezas del calendario.</p>
+      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+        {["a", "b"].map((id) => (
+          <Escalado key={id} ancho={POST.ancho} alto={POST.alto} className="rounded-xl border border-linea">
+            <PlantillaPost estudio={estudio} pieza={{ ...pieza, id }} />
+          </Escalado>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-suave">Las piezas alternan entre los tres fondos de tu marca.</p>
     </div>
   );
 }
@@ -143,32 +305,76 @@ export function Perfil() {
   if (!listo || !estudio) return null;
 
   const cambiar = (cambios: Partial<Estudio>) => guardarEstudio({ ...estudio, ...cambios });
+  const voz = (cambios: Partial<Voz>) => cambiar({ voz: { ...estudio.voz, ...cambios } });
+  const contacto = (cambios: Partial<Estudio["contacto"]>) => cambiar({ contacto: { ...estudio.contacto, ...cambios } });
   const simboloOriginal = estudio.id === "quebracho" ? "monograma" : "asterisco";
+  const avance = pendientes(estudio);
+  const rubros = RUBROS.includes(estudio.rubro) ? RUBROS : [estudio.rubro, ...RUBROS];
 
   return (
     <>
       <Encabezado
-        titulo="Perfil del estudio"
-        descripcion="La marca, el tono y los temas con los que se arma tu contenido. Los cambios se guardan solos."
+        titulo="Perfil de la marca"
+        descripcion="Todo lo que cargues acá es lo que usamos para planificar y escribir tu contenido. Los cambios se guardan solos."
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-        <div className="flex flex-col gap-6">
-          <Seccion titulo="Identidad">
+      <Tarjeta className="mb-4 p-5 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <p className="text-sm font-medium">
+            {avance.porcentaje === 100 ? "Tu perfil está completo" : `Tu perfil está completo en un ${avance.porcentaje}%`}
+          </p>
+          <p className="text-xs text-suave">Cuanto más completo, más tuyo suena el contenido</p>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-realce">
+          <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${avance.porcentaje}%` }} />
+        </div>
+        {avance.faltan.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {avance.faltan.slice(0, 4).map((f) => (
+              <a
+                key={f.texto}
+                href={`#${f.seccion}`}
+                className="inline-flex items-center gap-1 rounded-full border border-linea px-3 py-1 text-sm hover:bg-realce"
+              >
+                {f.texto}
+                <Icono nombre="flecha" className="size-3.5 text-suave" />
+              </a>
+            ))}
+          </div>
+        )}
+      </Tarjeta>
+
+      <nav
+        aria-label="Secciones del perfil"
+        className="sin-barra sticky top-[61px] z-20 -mx-4 mb-4 flex gap-1.5 overflow-x-auto bg-fondo/95 px-4 py-2.5 backdrop-blur md:top-0 md:-mx-10 md:px-10"
+      >
+        {SECCIONES.map(([id, nombre]) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className="shrink-0 rounded-full border border-linea bg-panel px-3.5 py-1.5 text-sm font-medium text-suave hover:text-tinta"
+          >
+            {nombre}
+          </a>
+        ))}
+      </nav>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Seccion id="negocio" titulo="Tu negocio" ayuda="Quién sos y qué hacés. Es la base de todo lo que escribimos.">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo etiqueta="Nombre del estudio">
-                <input
-                  className={CAMPO}
-                  value={estudio.nombre}
-                  onChange={(e) => cambiar({ nombre: e.target.value })}
-                />
+              <Campo etiqueta="Nombre de la marca">
+                <input className={CAMPO} value={estudio.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} />
               </Campo>
-              <Campo etiqueta="Bajada">
-                <input
-                  className={CAMPO}
-                  value={estudio.bajada}
-                  onChange={(e) => cambiar({ bajada: e.target.value })}
-                />
+              <Campo etiqueta="Bajada" ayuda="La frase corta que acompaña al nombre.">
+                <input className={CAMPO} value={estudio.bajada} onChange={(e) => cambiar({ bajada: e.target.value })} />
+              </Campo>
+              <Campo etiqueta="Rubro" ayuda="Define las reglas de cumplimiento que se revisan en cada pieza.">
+                <select className={CAMPO} value={estudio.rubro} onChange={(e) => cambiar({ rubro: e.target.value })}>
+                  {rubros.map((r) => (
+                    <option key={r}>{r}</option>
+                  ))}
+                </select>
               </Campo>
               <Campo etiqueta="Usuario de Instagram">
                 <div className="relative">
@@ -181,13 +387,34 @@ export function Perfil() {
                 </div>
               </Campo>
             </div>
-
-            <div className="mt-5">
+            <Campo etiqueta="¿Qué hace tu negocio?" ayuda="Contalo como se lo contarías a alguien que no te conoce.">
+              <textarea
+                rows={3}
+                className={CAMPO}
+                value={estudio.descripcion}
+                onChange={(e) => cambiar({ descripcion: e.target.value })}
+                placeholder="Qué ofrecés, a quién y cómo trabajás."
+              />
+            </Campo>
+            <Lista
+              etiqueta="Áreas, productos o servicios"
+              valores={estudio.areas}
+              onCambio={(areas) => cambiar({ areas })}
+              placeholder="Sumar uno"
+            />
+            <Lista
+              etiqueta="¿Qué te diferencia?"
+              ayuda="Lo que querés que la gente recuerde de tu marca."
+              valores={estudio.diferenciales}
+              onCambio={(diferenciales) => cambiar({ diferenciales })}
+              placeholder="Por ejemplo: atención personalizada"
+            />
+            <div>
               <span className="mb-1.5 block text-sm font-medium">Logo</span>
               <div className="flex flex-wrap items-center gap-4">
                 <div
                   className="flex h-20 min-w-48 items-center justify-center rounded-xl px-5"
-                  style={{ background: estudio.colores.primario, fontFamily: TIPOGRAFIAS[estudio.tipografia].familia }}
+                  style={{ background: estudio.colores.primario }}
                 >
                   <LogoEstudio estudio={estudio} alto={36} color="#fff" />
                 </div>
@@ -224,115 +451,303 @@ export function Perfil() {
             <VistaPrevia estudio={estudio} />
           </div>
 
-          <Seccion titulo="Marca" ayuda="Los colores y la tipografía que llevan las piezas.">
-            <div className="grid gap-3 sm:grid-cols-3">
-              {COLORES.map(({ clave, nombre }) => (
-                <label
-                  key={clave}
-                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-linea p-2.5 transition hover:bg-realce"
-                >
-                  <span
-                    className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-black/10"
-                    style={{ background: estudio.colores[clave] }}
+          <Seccion id="marca" titulo="Marca" ayuda="Los colores y las tipografías que llevan todas tus piezas.">
+            <div>
+              <span className="mb-1.5 block text-sm font-medium">Colores</span>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {COLORES.map(({ clave, nombre, ayuda }) => (
+                  <label
+                    key={clave}
+                    className="flex cursor-pointer items-center gap-3 rounded-xl border border-linea p-2.5 transition hover:bg-realce"
                   >
-                    <input
-                      type="color"
-                      value={estudio.colores[clave]}
-                      onChange={(e) => cambiar({ colores: { ...estudio.colores, [clave]: e.target.value } })}
-                      className="absolute inset-0 size-full cursor-pointer opacity-0"
-                    />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-medium">{nombre}</span>
-                    <span className="block text-xs uppercase text-suave">{estudio.colores[clave]}</span>
+                    <span
+                      className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-black/10"
+                      style={{ background: estudio.colores[clave] }}
+                    >
+                      <input
+                        type="color"
+                        value={estudio.colores[clave]}
+                        onChange={(e) => cambiar({ colores: { ...estudio.colores, [clave]: e.target.value } })}
+                        className="absolute inset-0 size-full cursor-pointer opacity-0"
+                      />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">
+                        {nombre} <span className="font-normal uppercase text-suave">{estudio.colores[clave]}</span>
+                      </span>
+                      <span className="block truncate text-xs text-suave">{ayuda}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <span className="mb-1.5 block text-sm font-medium">Tipografía de los títulos</span>
+              <SelectorTipografia valor={estudio.tipografia} onCambio={(tipografia) => cambiar({ tipografia })} />
+            </div>
+            <div>
+              <span className="mb-1.5 block text-sm font-medium">Tipografía de los textos</span>
+              <SelectorTipografia valor={estudio.tipografiaTexto} onCambio={(tipografiaTexto) => cambiar({ tipografiaTexto })} />
+            </div>
+          </Seccion>
+
+          <Seccion
+            id="voz"
+            titulo="Voz y estilo"
+            ayuda="Cómo habla tu marca. Es lo que más pesa para que los textos suenen a vos y no a una plantilla."
+          >
+            <div>
+              <span className="mb-1.5 block text-sm font-medium">¿Cómo le hablás a tu público?</span>
+              <Opciones valor={estudio.voz.trato} opciones={TRATOS} onCambio={(trato) => voz({ trato })} />
+            </div>
+
+            <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+              {ESCALAS.map((escala) => (
+                <label key={escala.clave} className="block">
+                  <span className="mb-2 block text-sm font-medium">{escala.nombre}</span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={5}
+                    step={1}
+                    value={estudio.voz[escala.clave]}
+                    onChange={(e) => voz({ [escala.clave]: Number(e.target.value) })}
+                    className="w-full accent-[var(--tinta)]"
+                  />
+                  <span className="mt-1 flex justify-between text-xs text-suave">
+                    <span>{escala.bajo}</span>
+                    <span>{escala.alto}</span>
                   </span>
                 </label>
               ))}
             </div>
 
-            <span className="mb-1.5 mt-6 block text-sm font-medium">Tipografía</span>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {(Object.keys(TIPOGRAFIAS) as Tipografia[]).map((clave) => {
-                const activa = estudio.tipografia === clave;
-                return (
-                  <button
-                    key={clave}
-                    type="button"
-                    aria-pressed={activa}
-                    onClick={() => cambiar({ tipografia: clave })}
-                    className={`rounded-xl border p-3.5 text-left transition ${
-                      activa ? "border-tinta bg-realce" : "border-linea hover:bg-realce"
-                    }`}
-                  >
-                    <span className="block text-2xl font-semibold" style={{ fontFamily: TIPOGRAFIAS[clave].familia }}>
-                      Aa
-                    </span>
-                    <span className="mt-1 block text-sm text-suave">{TIPOGRAFIAS[clave].nombre}</span>
-                  </button>
-                );
-              })}
+            <div>
+              <span className="mb-1.5 block text-sm font-medium">¿Usás emojis?</span>
+              <Opciones valor={estudio.voz.emojis} opciones={EMOJIS} onCambio={(emojis) => voz({ emojis })} />
             </div>
-          </Seccion>
 
-          <Seccion titulo="Tono" ayuda="Cómo le habla el estudio a quien lo lee.">
-            <div className="grid gap-3 sm:grid-cols-3">
-              {(Object.keys(TONOS) as EstiloTono[]).map((clave) => {
-                const activo = estudio.tono.estilo === clave;
-                return (
-                  <button
-                    key={clave}
-                    type="button"
-                    aria-pressed={activo}
-                    onClick={() => cambiar({ tono: { ...estudio.tono, estilo: clave } })}
-                    className={`rounded-xl border p-3.5 text-left transition ${
-                      activo ? "border-tinta bg-realce" : "border-linea hover:bg-realce"
-                    }`}
-                  >
-                    <span className="block text-sm font-semibold">{TONOS[clave].nombre}</span>
-                    <span className="mt-1 block text-sm text-suave">{TONOS[clave].ejemplo}</span>
-                  </button>
-                );
-              })}
+            <div className="rounded-xl bg-realce px-4 py-3.5">
+              <p className="text-xs text-suave">Así sonaría</p>
+              <p className="mt-1 text-[15px] leading-relaxed">{muestra(estudio.voz)}</p>
             </div>
-            <div className="mt-4">
-              <Campo etiqueta="Indicaciones de estilo">
-                <textarea
-                  rows={2}
+
+            <Lista
+              etiqueta="Palabras y expresiones que sí usás"
+              ayuda="Las que te identifican y querés ver en tus textos."
+              valores={estudio.voz.palabrasSi}
+              onCambio={(palabrasSi) => voz({ palabrasSi })}
+              placeholder="Sumar una palabra o expresión"
+            />
+            <Lista
+              etiqueta="Palabras que no querés ver nunca"
+              valores={estudio.voz.palabrasNo}
+              onCambio={(palabrasNo) => voz({ palabrasNo })}
+              placeholder="Sumar una palabra a evitar"
+              tono="prohibido"
+            />
+            <Lista
+              etiqueta="Frases de la marca"
+              ayuda="Lema, promesa o frases que repetís seguido."
+              valores={estudio.voz.frases}
+              onCambio={(frases) => voz({ frases })}
+              placeholder="Sumar una frase"
+            />
+            <div>
+              <Campo etiqueta="Llamado a la acción" ayuda="Cómo cerrás tus publicaciones: qué querés que haga quien te lee.">
+                <input
                   className={CAMPO}
-                  value={estudio.tono.notas}
-                  onChange={(e) => cambiar({ tono: { ...estudio.tono, notas: e.target.value } })}
+                  value={estudio.voz.llamado}
+                  onChange={(e) => voz({ llamado: e.target.value })}
+                  placeholder="Por ejemplo: Escribinos por WhatsApp"
                 />
               </Campo>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {LLAMADOS.filter((l) => l !== estudio.voz.llamado).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => voz({ llamado: l })}
+                    className="rounded-full border border-dashed border-linea px-3 py-1 text-sm text-suave hover:border-tinta/40 hover:text-tinta"
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Campo
+              etiqueta="Textos que te gustan"
+              ayuda="Pegá una o dos publicaciones, tuyas o de otros, que suenen como querés sonar. Se usan como referencia de estilo."
+            >
+              <textarea
+                rows={4}
+                className={CAMPO}
+                value={estudio.voz.ejemplos}
+                onChange={(e) => voz({ ejemplos: e.target.value })}
+                placeholder="Pegá acá el texto de una publicación."
+              />
+            </Campo>
+            <Campo etiqueta="Otras indicaciones" ayuda="Cualquier cosa que le dirías a quien escribe por vos.">
+              <textarea
+                rows={3}
+                className={CAMPO}
+                value={estudio.voz.notas}
+                onChange={(e) => voz({ notas: e.target.value })}
+                placeholder="Por ejemplo: frases cortas, nada de mayúsculas sostenidas."
+              />
+            </Campo>
+          </Seccion>
+
+          <Seccion id="publico" titulo="Público y objetivos" ayuda="A quién le hablás y para qué publicás.">
+            <Campo etiqueta="¿Quién es tu cliente ideal?">
+              <textarea
+                rows={3}
+                className={CAMPO}
+                value={estudio.publico.descripcion}
+                onChange={(e) => cambiar({ publico: { ...estudio.publico, descripcion: e.target.value } })}
+                placeholder="Edad, situación, qué necesita, qué le preocupa."
+              />
+            </Campo>
+            <Campo etiqueta="Zona donde trabajás">
+              <input
+                className={CAMPO}
+                value={estudio.publico.zona}
+                onChange={(e) => cambiar({ publico: { ...estudio.publico, zona: e.target.value } })}
+                placeholder="Ciudad, provincia o “todo el país”"
+              />
+            </Campo>
+            <div>
+              <span className="mb-2 block text-sm font-medium">¿Qué buscás con tus redes?</span>
+              <div className="flex flex-wrap gap-2">
+                {[...new Set([...OBJETIVOS, ...estudio.objetivos])].map((o) => {
+                  const activo = estudio.objetivos.includes(o);
+                  return (
+                    <button
+                      key={o}
+                      type="button"
+                      aria-pressed={activo}
+                      onClick={() =>
+                        cambiar({ objetivos: activo ? estudio.objetivos.filter((x) => x !== o) : [...estudio.objetivos, o] })
+                      }
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition ${
+                        activo ? "border-tinta bg-tinta text-fondo" : "border-linea bg-panel text-suave hover:text-tinta"
+                      }`}
+                    >
+                      {activo && <Icono nombre="check" className="size-3.5" />}
+                      {o}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </Seccion>
 
-          <Seccion titulo="Áreas de práctica">
-            <Lista valores={estudio.areas} onCambio={(areas) => cambiar({ areas })} placeholder="Sumar un área" />
-          </Seccion>
-
-          <Seccion titulo="Temas permitidos" ayuda="Temas generales y educativos sobre los que se puede publicar.">
+          <Seccion id="contenido" titulo="Contenido" ayuda="De qué hablás, de qué no, y qué va siempre al pie.">
             <Lista
+              etiqueta="Pilares de contenido"
+              ayuda="Los grandes tipos de publicación entre los que se reparte tu mes."
+              valores={estudio.pilares}
+              onCambio={(pilares) => cambiar({ pilares })}
+              placeholder="Sumar un pilar"
+              sugerencias={PILARES}
+            />
+            <Lista
+              etiqueta="Temas sobre los que querés publicar"
+              ayuda="De acá salen las ideas del mes. Se usan de a uno, sin repetir hasta agotarlos."
               valores={estudio.temasPermitidos}
               onCambio={(temasPermitidos) => cambiar({ temasPermitidos })}
               placeholder="Sumar un tema"
             />
-          </Seccion>
-
-          <Seccion titulo="Temas prohibidos" ayuda="Nunca se genera contenido sobre estos temas.">
             <Lista
+              etiqueta="Temas prohibidos"
+              ayuda="Nunca se genera contenido sobre estos temas."
               valores={estudio.temasProhibidos}
               onCambio={(temasProhibidos) => cambiar({ temasProhibidos })}
               placeholder="Sumar un tema que no se toca"
               tono="prohibido"
             />
+            <Lista
+              etiqueta="Hashtags que van siempre"
+              valores={estudio.hashtagsFijos}
+              onCambio={(hashtagsFijos) => cambiar({ hashtagsFijos: hashtagsFijos.map((h) => "#" + h.replace(/[#\s]/g, "")) })}
+              placeholder="#TuMarca"
+            />
+            <Campo
+              etiqueta="Aclaración al pie"
+              ayuda="Texto que cierra cada publicación (por ejemplo, un aviso legal). Dejalo vacío si no hace falta."
+            >
+              <textarea
+                rows={2}
+                className={CAMPO}
+                value={estudio.aclaracion}
+                onChange={(e) => cambiar({ aclaracion: e.target.value })}
+              />
+            </Campo>
           </Seccion>
 
-          <Seccion titulo="Datos de la demo" ayuda="Vuelve los dos estudios, el calendario y el historial al estado inicial.">
-            <Boton onClick={() => restaurar()}>Restaurar datos de ejemplo</Boton>
+          <Seccion id="contacto" titulo="Contacto" ayuda="Para que las publicaciones puedan invitar a escribirte o visitarte.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo etiqueta="WhatsApp">
+                <input
+                  className={CAMPO}
+                  inputMode="tel"
+                  value={estudio.contacto.whatsapp}
+                  onChange={(e) => contacto({ whatsapp: e.target.value })}
+                  placeholder="+54 9 …"
+                />
+              </Campo>
+              <Campo etiqueta="Mail">
+                <input className={CAMPO} type="email" value={estudio.contacto.email} onChange={(e) => contacto({ email: e.target.value })} />
+              </Campo>
+              <Campo etiqueta="Sitio web">
+                <input className={CAMPO} value={estudio.contacto.web} onChange={(e) => contacto({ web: e.target.value })} />
+              </Campo>
+              <Campo etiqueta="Horario de atención">
+                <input className={CAMPO} value={estudio.contacto.horario} onChange={(e) => contacto({ horario: e.target.value })} />
+              </Campo>
+            </div>
+            <Campo etiqueta="Dirección">
+              <input className={CAMPO} value={estudio.contacto.direccion} onChange={(e) => contacto({ direccion: e.target.value })} />
+            </Campo>
+          </Seccion>
+
+          <Seccion id="plan" titulo="Tu plan" ayuda="Define cuánto contenido te planificamos cada mes.">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(Object.keys(PLANES) as Plan[]).map((clave) => {
+                const plan = PLANES[clave];
+                const activo = estudio.plan === clave;
+                return (
+                  <button
+                    key={clave}
+                    type="button"
+                    aria-pressed={activo}
+                    onClick={() => cambiar({ plan: clave })}
+                    className={`rounded-2xl border p-4 text-left transition ${activo ? "border-tinta bg-realce" : "border-linea hover:bg-realce"}`}
+                  >
+                    <span className="flex items-center justify-between">
+                      <span className="text-base font-semibold">{plan.nombre}</span>
+                      {activo && <span className="rounded-full bg-tinta px-2.5 py-0.5 text-xs font-medium text-fondo">Tu plan</span>}
+                    </span>
+                    <span className="mt-3 flex flex-col gap-1.5 text-sm">
+                      <span>{plan.publicaciones} publicaciones por semana</span>
+                      <span>{plan.historias} historias por semana</span>
+                      <span className={plan.reels ? "" : "text-suave line-through"}>1 reel por mes</span>
+                      <span>Planificación del mes y calendario</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </Seccion>
+
+          <Seccion titulo="Datos de la demo" ayuda="Vuelve las cuentas, el calendario y el historial al estado inicial.">
+            <div>
+              <Boton onClick={() => restaurar()}>Restaurar datos de ejemplo</Boton>
+            </div>
           </Seccion>
         </div>
 
-        <aside className="sticky top-10 hidden lg:block">
+        <aside className="sticky top-16 hidden lg:block">
           <VistaPrevia estudio={estudio} />
         </aside>
       </div>
