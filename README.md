@@ -2,14 +2,15 @@
 
 Demo de una aplicación por suscripción que hace el trabajo de un community manager: planifica el mes según el plan contratado, arma cada pieza (posts, carruseles, historias y reels) con la marca del cliente y se la entrega lista para publicar. Una persona de la marca revisa y aprueba cada pieza antes de que salga.
 
-Sirve para cualquier rubro. La demo trae dos cuentas cargadas, las dos estudios jurídicos: **Cambel** (con su marca pública, plan Avanzado) y **Estudio Quebracho** (ficticio, plan Inicial). Todo el contenido de ejemplo es inventado y nada se publica en redes.
+Sirve para cualquier rubro. La demo trae dos cuentas cargadas, las dos estudios jurídicos: **Cambel** (con su marca pública, plan Despegue) y **Estudio Quebracho** (ficticio, plan Arranque). Todo el contenido de ejemplo es inventado y nada se publica en redes.
 
 ## Planes
 
 | Plan | Publicaciones | Historias | Reels |
 | --- | --- | --- | --- |
-| Inicial | 2 por semana | 3 por semana | — |
-| Avanzado | 3 por semana | 4 por semana | 1 por mes |
+| Arranque | 2 por semana | 3 por semana | — |
+| Despegue | 3 por semana | 4 por semana | 1 por mes |
+| Community Manager | Para quien lleva las redes de varias marcas. Está en la landing; el modelo y el panel todavía no lo contemplan |  |  |
 
 Los cupos están en `lib/tipos.ts` (`PLANES`). El calendario muestra cuánto del plan está cubierto y el botón "Completar el mes" genera lo que falta.
 
