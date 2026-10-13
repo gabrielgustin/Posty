@@ -149,7 +149,7 @@ function Mes() {
       }
       setAvisoPlan(`Listo: se sumaron ${orden.length} piezas al mes. Quedan pendientes de tu aprobación.`);
     } catch {
-      setAvisoPlan("No se pudo terminar la planificación. Probá de nuevo: lo que ya se generó quedó guardado.");
+      setAvisoPlan("Uy, no se pudo terminar. Probá de nuevo: lo que ya estaba armado quedó guardado.");
     } finally {
       setProgreso(null);
     }

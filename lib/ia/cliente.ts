@@ -14,7 +14,7 @@ async function enviar<T>(ruta: string, cuerpo: unknown, error: string): Promise<
 }
 
 export function pedirContenido(estudio: Estudio, datos: Omit<Solicitud, "estudio">): Promise<Resultado> {
-  return enviar("/api/generar", { ...datos, estudio: perfilDe(estudio) }, "No se pudo generar la pieza. Probá de nuevo.");
+  return enviar("/api/generar", { ...datos, estudio: perfilDe(estudio) }, "Uy, algo falló. Probá de nuevo.");
 }
 
 export function conversarCon(
@@ -26,7 +26,7 @@ export function conversarCon(
   return enviar(
     "/api/conversar",
     { estudio: perfilDe(estudio), mensajes, borrador, memoria },
-    "No pude responder. Probá de nuevo en un momento.",
+    "Uy, algo falló. Probá de nuevo en un momento.",
   );
 }
 

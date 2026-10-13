@@ -61,7 +61,7 @@ function Bandeja() {
   function aprobar() {
     if (!pieza || alertas.length > 0) return;
     guardarPieza({ ...pieza, estado: "aprobada" }, "aprobada");
-    setAviso(`Aprobaste “${pieza.tema}”. Ya está en Entrega, lista para descargar.`);
+    setAviso(`¡Listo! “${pieza.tema}” sale el ${fechaCorta(pieza.fecha)} a las ${pieza.hora}. Ya la tenés en Entrega.`);
     if (!verTodas) siguienteDe(pieza);
   }
 
@@ -97,7 +97,7 @@ function Bandeja() {
       setAviso(r.aviso ?? "Listo: se rehízo la pieza con tu comentario. Revisala de nuevo.");
       elegir(pieza.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo rehacer la pieza.");
+      setError(e instanceof Error ? e.message : "Uy, algo falló al rehacer la pieza. Probá de nuevo.");
     } finally {
       setTrabajando(false);
     }

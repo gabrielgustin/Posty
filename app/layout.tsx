@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description: "Planificación y contenido mensual para redes con tu marca, listo para revisar, aprobar y publicar.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FFF6EC" };
 
 const TEMA_GUARDADO = `try{var t=localStorage.getItem("posty:tema");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
 

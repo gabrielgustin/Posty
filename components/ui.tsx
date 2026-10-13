@@ -181,7 +181,7 @@ export function Encabezado({
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight md:text-[28px]">{titulo}</h1>
+        <h1 className="text-2xl font-bold tracking-tight md:text-[28px]">{titulo}</h1>
         <p className="mt-1.5 max-w-xl text-[15px] text-suave">{descripcion}</p>
       </div>
       {children}
@@ -194,7 +194,7 @@ export function Tarjeta({ className = "", children }: { className?: string; chil
 }
 
 const BOTON = {
-  primario: "bg-tinta text-fondo hover:opacity-90",
+  primario: "bg-coral text-sobre-coral hover:brightness-95",
   secundario: "border border-linea bg-panel hover:bg-realce",
   sutil: "text-suave hover:bg-realce hover:text-tinta",
 };
@@ -208,10 +208,10 @@ export function Boton({
     <button
       type="button"
       {...props}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${BOTON[variante]} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 font-titulo text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${BOTON[variante]} ${className}`}
     />
   );
 }
 
 export const CAMPO =
-  "w-full rounded-xl border border-linea bg-panel px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-suave/70 focus:border-tinta/40 focus:ring-4 focus:ring-tinta/5";
+  "w-full rounded-xl border border-linea bg-panel px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-suave/70 focus:border-coral-profundo/60 focus:ring-4 focus:ring-coral/15";

@@ -111,7 +111,7 @@ export function Historial() {
 
       {visibles.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-linea px-6 py-14 text-center text-sm text-suave">
-          No hay movimientos para mostrar.
+          Todavía no hay movimientos por acá.
         </p>
       ) : (
         <div className="flex flex-col gap-8">

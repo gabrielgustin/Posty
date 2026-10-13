@@ -81,7 +81,7 @@ export function PanelPieza({ pieza, onCerrar }: { pieza: Pieza; onCerrar(): void
 
         <div className="mt-5 flex flex-col gap-2">
           {!cerrada && (
-            <Link href={`/${estudio.slug}/generador?pieza=${pieza.id}`} className={`${ENLACE} bg-tinta text-fondo hover:opacity-90`}>
+            <Link href={`/${estudio.slug}/generador?pieza=${pieza.id}`} className={`${ENLACE} bg-coral font-titulo font-bold text-sobre-coral hover:brightness-95`}>
               <Icono nombre="editar" className="size-4" />
               Cambiar esta pieza
             </Link>

@@ -6,22 +6,32 @@
   --font-geist-sans: "Geist Variable";
   --font-montserrat: "Montserrat Variable";
   --font-lora: "Lora Variable";
-  --fondo: #f6f5f1;
+
+  /* Marca Posty (docs/marca/guia-de-marca.md) */
+  --coral: #ff6b4a;
+  --coral-profundo: #ba4e36; /* texto, links e íconos en coral sobre Crema */
+  --sol: #ffc857;
+  --cielo: #7cc6e8;
+  --sobre-coral: #1f3a34; /* el texto sobre Coral es siempre Tinta */
+
+  --fondo: #fff6ec; /* Crema */
   --panel: #ffffff;
-  --realce: #efede7;
-  --tinta: #1a1c20;
-  --suave: #6a6e75;
-  --linea: #e5e2da;
+  --realce: #f8ebdc; /* Crema apenas más oscuro */
+  --tinta: #1f3a34;
+  --suave: #5b6b66; /* Gris texto */
+  --linea: #eadfd0; /* Borde */
   color-scheme: light;
 }
 
+/* Modo oscuro: la marca usa Tinta como fondo oscuro; el resto son derivados. */
 [data-theme="dark"] {
-  --fondo: #101214;
-  --panel: #181b1e;
-  --realce: #22262a;
-  --tinta: #eceae5;
-  --suave: #9a9ea6;
-  --linea: #2a2e33;
+  --fondo: #162823;
+  --panel: #1f3a34;
+  --realce: #2a4a43;
+  --tinta: #fff6ec;
+  --suave: #b7c4bf;
+  --linea: #355a52;
+  --coral-profundo: #ff8a70;
   color-scheme: dark;
 }
 
@@ -32,7 +42,22 @@
   --color-tinta: var(--tinta);
   --color-suave: var(--suave);
   --color-linea: var(--linea);
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --color-coral: var(--coral);
+  --color-coral-profundo: var(--coral-profundo);
+  --color-sol: var(--sol);
+  --color-cielo: var(--cielo);
+  --color-sobre-coral: var(--sobre-coral);
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-titulo: "Poppins", system-ui, sans-serif;
+}
+
+/* Poppins en títulos, botones y logo; Inter en el resto. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titulo);
+  }
 }
 
 body {

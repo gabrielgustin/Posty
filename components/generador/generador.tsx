@@ -117,7 +117,7 @@ function Taller({ editando }: { editando: Pieza | null }) {
     } catch (e) {
       setMensajes([
         ...charla,
-        { rol: "asistente", texto: e instanceof Error ? e.message : "No pude responder. Probá de nuevo en un momento." },
+        { rol: "asistente", texto: e instanceof Error ? e.message : "Uy, algo falló. Probá de nuevo en un momento." },
       ]);
     } finally {
       setPensando(false);
@@ -355,12 +355,12 @@ function Taller({ editando }: { editando: Pieza | null }) {
 
               {guardada ? (
                 <div className="rounded-2xl border border-emerald-600/25 bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-400/10 dark:text-emerald-200">
-                  <p className="font-semibold">{editando ? "Cambios guardados" : "Enviada a aprobación"}</p>
+                  <p className="font-semibold">{editando ? "¡Listo! Cambios guardados" : "¡Listo! Enviada a aprobación"}</p>
                   <p className="mt-0.5 opacity-80">Quedó en el calendario como pendiente de aprobación.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link
                       href={`/${marca.slug}/aprobacion?pieza=${guardada}`}
-                      className="inline-flex min-h-10 items-center rounded-xl bg-tinta px-4 text-sm font-medium text-fondo"
+                      className="inline-flex min-h-10 items-center rounded-xl bg-coral px-4 font-titulo text-sm font-bold text-sobre-coral hover:brightness-95"
                     >
                       Ir a aprobación
                     </Link>

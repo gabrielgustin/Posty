@@ -91,6 +91,20 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
   );
 }
 
+// Logo de Posty. La versión sobre fondo oscuro se cambia sola con el modo oscuro.
+function LogoPosty({ solo = false, className = "" }: { solo?: boolean; className?: string }) {
+  const claro = solo ? "/marca/logo/posty-isotipo.svg" : "/marca/logo/posty-logo-horizontal.svg";
+  const oscuro = solo ? "/marca/logo/posty-isotipo.svg" : "/marca/logo/posty-logo-horizontal-fondo-oscuro.svg";
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={claro} alt="Posty" className={`${className} dark:hidden`} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={oscuro} alt="" aria-hidden className={`${className} hidden dark:block`} />
+    </>
+  );
+}
+
 function BotonTema() {
   function alternar() {
     const raiz = document.documentElement;
@@ -140,9 +154,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh md:pl-64">
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-linea bg-panel p-4 md:flex">
-        <div className="px-2 pb-5 pt-2">
-          <p className="text-lg font-semibold tracking-tight">Posty</p>
-          <p className="text-xs text-suave">Tu contenido para redes, cada mes</p>
+        <div className="px-1 pb-4 pt-1">
+          <LogoPosty className="h-9 w-auto" />
         </div>
         <SelectorEstudio estudio={estudio} seccion={seccion} />
         <Link
@@ -166,10 +179,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   activa ? "bg-realce text-tinta" : "text-suave hover:bg-realce/60 hover:text-tinta"
                 }`}
               >
-                <Icono nombre={s.icono} />
+                <Icono nombre={s.icono} className={`size-5 ${activa ? "text-coral-profundo" : ""}`} />
                 {s.nombre}
                 {avisos[s.ruta] > 0 && (
-                  <span className="ml-auto rounded-full bg-tinta px-2 py-0.5 text-[11px] font-semibold tabular-nums text-fondo">
+                  <span className="ml-auto rounded-full bg-sol px-2 py-0.5 text-[11px] font-bold tabular-nums text-sobre-coral">
                     {avisos[s.ruta]}
                   </span>
                 )}
@@ -190,6 +203,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-linea bg-fondo/90 px-4 py-2.5 backdrop-blur md:hidden">
+        <LogoPosty solo className="size-8 shrink-0" />
         <div className="min-w-0 flex-1">
           <SelectorEstudio estudio={estudio} seccion={seccion} />
         </div>
@@ -215,7 +229,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <span className="relative">
                 <Icono nombre={s.icono} />
                 {avisos[s.ruta] > 0 && (
-                  <span className="absolute -right-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-tinta px-1 text-[10px] font-semibold leading-4 text-fondo">
+                  <span className="absolute -right-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-sol px-1 text-[10px] font-bold leading-4 text-sobre-coral">
                     {avisos[s.ruta]}
                   </span>
                 )}

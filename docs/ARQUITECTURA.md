@@ -43,6 +43,19 @@ docs/                     este documento
 
 Dos áreas con dueños distintos: **Landing** (`app/page.tsx`, `components/landing/`) y **Panel** (todo lo demás). Los archivos compartidos (`app/layout.tsx`, `app/globals.css`, `package.json`, `next.config.ts`) admiten agregados, no cambios que rompan al otro lado.
 
+## Marca
+
+Hay dos marcas y no se mezclan:
+
+| | Marca de Posty | Marca de la cuenta |
+| --- | --- | --- |
+| Es de | la empresa | el cliente (Cambel, etc.) |
+| Dónde se ve | toda la interfaz, la landing y los íconos | dentro de las piezas y su vista previa |
+| Dónde vive | `docs/marca/`, `public/marca/`, tokens en `app/globals.css` | el perfil de la cuenta (`data/estudios.json`) |
+| Código | clases `bg-coral`, `text-tinta`, `font-titulo` | `lib/marca.ts` (`paleta`, `fuentes`) |
+
+Posty usa Poppins Bold para títulos y botones e Inter para el resto. El botón principal es Coral con texto Tinta; los avisos usan Sol. El modo oscuro usa Tinta como fondo.
+
 ## Rutas
 
 | Ruta | Qué es | Acceso (objetivo) |

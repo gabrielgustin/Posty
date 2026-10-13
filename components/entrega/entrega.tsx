@@ -65,7 +65,7 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
     try {
       await accion();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo preparar la descarga.");
+      setError(e instanceof Error ? e.message : "Uy, algo falló al preparar la descarga. Probá de nuevo.");
     } finally {
       setTarea(null);
     }
@@ -228,7 +228,7 @@ export function Entrega() {
         setProgreso(hechas < porPublicar.length ? `Preparando ${hechas + 1} de ${porPublicar.length}…` : "Armando el ZIP…"),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo armar el ZIP.");
+      setError(e instanceof Error ? e.message : "Uy, algo falló al armar el ZIP. Probá de nuevo.");
     } finally {
       setProgreso(null);
     }
