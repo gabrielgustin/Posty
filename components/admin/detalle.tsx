@@ -1,0 +1,212 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useAdmin } from "@/components/admin/usar-admin";
+import { Dato, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
+import { Boton, CAMPO, EtiquetaEstado, Tarjeta } from "@/components/ui";
+import { dolares, nombreMes, pesos } from "@/lib/admin/metricas";
+import { ESTADOS, FORMATOS, PLANES, type Estado, type Formato, type Plan } from "@/lib/tipos";
+
+const fechaCorta = (iso: string) =>
+  new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short" }).format(new Date(iso));
+
+export function DetalleCliente() {
+  const { slug } = useParams<{ slug: string }>();
+  const { listo, mes, clientes, datos, ficha, guardarNota, cambiarEstado, cambiarPlan } = useAdmin();
+
+  if (!listo) return <p className="text-suave">Cargando…</p>;
+  const c = clientes.find((x) => x.estudio.slug === slug);
+  if (!c) {
+    return (
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">No encontramos ese cliente</h1>
+        <Link href="/admin" className="mt-4 inline-block font-semibold text-coral-profundo hover:underline">
+          Volver a la lista
+        </Link>
+      </div>
+    );
+  }
+
+  const { estudio } = c;
+  const f = ficha(estudio.slug);
+  const baja = c.estado === "suspendida";
+  const piezas = datos.piezas.filter((p) => p.estudioId === estudio.id);
+  const eventos = datos.historial
+    .filter((e) => e.estudioId === estudio.id)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
+    .slice(0, 8);
+  const porEstado = (Object.keys(ESTADOS) as Estado[]).map((e) => ({ e, n: piezas.filter((p) => p.estado === e).length }));
+  const diferencia = c.consumo.usd - c.anterior.usd;
+  const whatsapp = estudio.contacto.whatsapp.replace(/\D/g, "");
+
+  function darDeBaja() {
+    const aviso = `¿Dar de baja a ${estudio.nombre}? Sus datos se conservan y podés darla de alta de nuevo cuando quieras.`;
+    if (window.confirm(aviso)) cambiarEstado(estudio, "suspendida");
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div>
+        <Link href="/admin" className="text-sm font-medium text-suave hover:text-tinta">
+          ← Todos los clientes
+        </Link>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight md:text-[28px]">{estudio.nombre}</h1>
+            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[15px] text-suave">
+              {estudio.rubro || estudio.bajada} · /{estudio.slug} · <EtiquetaRentabilidad valor={c.rentabilidad} />
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/${estudio.slug}/calendario`}
+              className="inline-flex min-h-10 items-center rounded-xl bg-coral px-4 font-titulo text-sm font-bold text-sobre-coral hover:brightness-95"
+            >
+              Entrar a su panel
+            </Link>
+            {baja ? (
+              <Boton onClick={() => cambiarEstado(estudio, "activa")}>Dar de alta</Boton>
+            ) : (
+              <Boton onClick={darDeBaja}>Dar de baja</Boton>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {baja && (
+        <p role="status" className="rounded-2xl border border-linea bg-realce p-4 text-sm">
+          Esta cuenta está de baja: no suma al ingreso ni al consumo del resumen. Los números de abajo son los que tendría si estuviera activa.
+        </p>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Dato titulo={`Consumo de IA en ${nombreMes(mes).split(" de ")[0]}`} valor={dolares(c.consumo.usd)} nota={`${c.consumo.piezas} piezas y ${c.consumo.regeneraciones} ${c.consumo.regeneraciones === 1 ? "cambio pedido" : "cambios pedidos"}`} />
+        <Dato
+          titulo="Frente al mes anterior"
+          valor={`${diferencia >= 0 ? "+" : "−"}${dolares(Math.abs(diferencia))}`}
+          nota={`Antes: ${dolares(c.anterior.usd)}`}
+        />
+        <Dato titulo="Ingreso por mes" valor={pesos(c.ingreso)} nota={c.ingreso == null ? "Cargá el precio del plan en Tus clientes" : `Plan ${PLANES[estudio.plan].nombre}`} />
+        <Dato
+          titulo="Te deja"
+          valor={pesos(c.margen)}
+          nota={c.margenPct != null ? `${Math.round(c.margenPct)}% del ingreso` : "Falta precio o dólar"}
+          alerta={c.rentabilidad === "perdida" || c.rentabilidad === "ajustar"}
+        />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Tarjeta className="p-5 md:p-6">
+          <h2 className="text-lg font-semibold tracking-tight">Consumo por formato</h2>
+          <ul className="mt-4 flex flex-col">
+            {(Object.keys(FORMATOS) as Formato[]).map((fm) => (
+              <li key={fm} className="flex items-center justify-between border-t border-linea py-3 text-[15px] first:border-0">
+                <span>{FORMATOS[fm]}</span>
+                <span className="tabular-nums text-suave">
+                  {c.consumo.porFormato[fm].piezas} · {dolares(c.consumo.porFormato[fm].usd)}
+                </span>
+              </li>
+            ))}
+            <li className="flex items-center justify-between border-t border-linea py-3 text-[15px]">
+              <span>Cambios pedidos (vuelven a generar)</span>
+              <span className="tabular-nums text-suave">{c.consumo.regeneraciones}</span>
+            </li>
+          </ul>
+          <p className="mt-2 text-xs text-suave">Estimado por cantidad de piezas; todavía no se mide el uso real de la IA.</p>
+        </Tarjeta>
+
+        <Tarjeta className="p-5 md:p-6">
+          <h2 className="text-lg font-semibold tracking-tight">Cómo viene usando la cuenta</h2>
+          <p className="mt-1 text-sm text-suave">
+            Última actividad: {haceCuanto(c.diasSinActividad).toLowerCase()}. {c.porRevisar} piezas esperan revisión.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {porEstado.map(({ e, n }) => (
+              <span key={e} className="inline-flex items-center gap-2">
+                <EtiquetaEstado estado={e} />
+                <span className="tabular-nums text-sm">{n}</span>
+              </span>
+            ))}
+          </div>
+          {eventos.length > 0 && (
+            <ul className="mt-5 flex flex-col text-sm">
+              {eventos.map((e) => (
+                <li key={e.id} className="flex gap-3 border-t border-linea py-2.5">
+                  <span className="w-14 shrink-0 text-suave tabular-nums">{fechaCorta(e.fecha)}</span>
+                  <span className="min-w-0 flex-1 truncate">{e.tema}</span>
+                  <span className="text-suave">{e.accion}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tarjeta>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Tarjeta className="p-5 md:p-6">
+          <h2 className="text-lg font-semibold tracking-tight">Plan y contacto</h2>
+          <label className="mt-4 block text-sm font-medium">
+            Plan de la cuenta
+            <select
+              value={estudio.plan}
+              onChange={(e) => cambiarPlan(estudio, e.target.value as Plan)}
+              className={`${CAMPO} mt-1.5`}
+            >
+              {(Object.keys(PLANES) as Plan[]).map((p) => (
+                <option key={p} value={p}>
+                  {PLANES[p].nombre} · {PLANES[p].resumen}
+                </option>
+              ))}
+            </select>
+          </label>
+          <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-suave">Email</dt>
+              <dd className="break-all font-medium">{estudio.contacto.email || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-suave">WhatsApp</dt>
+              <dd className="font-medium">
+                {estudio.contacto.whatsapp ? (
+                  <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                    {estudio.contacto.whatsapp}
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-suave">Instagram</dt>
+              <dd className="font-medium">{estudio.usuario ? `@${estudio.usuario}` : "—"}</dd>
+            </div>
+          </dl>
+        </Tarjeta>
+
+        <Tarjeta className="p-5 md:p-6">
+          <h2 className="text-lg font-semibold tracking-tight">Notas internas</h2>
+          <p className="mt-1 text-sm text-suave">Solo las ves vos. El cliente no las ve.</p>
+          <textarea
+            key={estudio.slug}
+            defaultValue={f.nota}
+            onBlur={(e) => guardarNota(estudio.slug, e.target.value)}
+            rows={4}
+            placeholder="Ej.: pidió un descuento, acordamos revisar en noviembre…"
+            className={`${CAMPO} mt-3 resize-y`}
+          />
+          {f.movimientos.length > 0 && (
+            <ul className="mt-4 flex flex-col text-sm">
+              {f.movimientos.map((m, i) => (
+                <li key={i} className="flex gap-3 border-t border-linea py-2">
+                  <span className="w-24 shrink-0 text-suave tabular-nums">{m.fecha}</span>
+                  <span>{m.texto}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tarjeta>
+      </div>
+    </div>
+  );
+}
