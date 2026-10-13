@@ -8,7 +8,7 @@ const CLAVES = ["Para cualquier rubro", "Nada sale sin tu aprobación"];
 export function Portada() {
   return (
     <section id="inicio" className="overflow-hidden">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 md:px-8 md:pb-28 md:pt-20 lg:grid-cols-[1.05fr_1fr]">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-10 pt-14 md:px-8 md:pb-28 md:pt-20 lg:grid-cols-[1.05fr_1fr]">
         <div>
           <p className="entrada inline-flex rounded-full bg-[var(--sol)] px-3.5 py-1.5 text-[13px] font-semibold text-tinta">
             Contenido mensual para tus redes
@@ -41,14 +41,14 @@ export function Portada() {
 
         {/* Abanico de piezas de tres marcas de ejemplo. */}
         <div className="entrada relative mx-auto aspect-[5/4] w-full max-w-[540px]" style={{ "--retraso": "180ms" } as React.CSSProperties} aria-hidden>
-          <div className="absolute left-0 top-[16%] w-[46%] -rotate-6" style={{ translate: "0 calc(var(--sy, 0) * -0.07px)" }}>
+          <div className="absolute left-[1%] top-[16%] w-[40%] -rotate-6" style={{ translate: "0 calc(var(--sy, 0) * -0.07px)" }}>
             <Publicacion marca={ALBA.marca} pieza={ALBA.post} />
           </div>
-          <div className="absolute right-0 top-[20%] w-[33%] rotate-6" style={{ translate: "0 calc(var(--sy, 0) * -0.03px)" }}>
-            <Historia marca={NOGAL.marca} pieza={NOGAL.historia} />
+          <div className="absolute right-[1%] top-[20%] w-[31%] rotate-6" style={{ translate: "0 calc(var(--sy, 0) * -0.03px)" }}>
+            <Historia marca={NOGAL.marca} pieza={NOGAL.historia} controles={false} />
           </div>
-          <div className="absolute left-[31%] top-0 z-10 w-[40%]" style={{ translate: "0 calc(var(--sy, 0) * -0.1px)" }}>
-            <Reel marca={LUMBRE.marca} pieza={LUMBRE.reel} />
+          <div className="absolute left-[33%] top-0 z-10 w-[36%]" style={{ translate: "0 calc(var(--sy, 0) * -0.1px)" }}>
+            <Reel marca={LUMBRE.marca} pieza={LUMBRE.reel} controles={false} />
           </div>
         </div>
       </div>

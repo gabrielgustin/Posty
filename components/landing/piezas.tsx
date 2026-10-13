@@ -69,53 +69,75 @@ export function Carrusel({ marca, pieza, className = "" }: Props) {
   );
 }
 
-function Avatar({ marca, tamanio }: { marca: Estudio; tamanio: number }) {
+// Los controles de Instagram de historias y reels se miden en cqw (ancho de la propia tarjeta),
+// así se ven iguales en la portada, en el celular y en el escritorio, sin cortarse.
+const CONTENEDOR = "[container-type:inline-size]";
+
+function Avatar({ marca, className = "" }: { marca: Estudio; className?: string }) {
   return (
     <span
-      className="grid shrink-0 place-items-center overflow-hidden rounded-full ring-1 ring-white/40"
-      style={{ width: tamanio, height: tamanio, background: marca.colores.primario }}
+      className={`grid aspect-square shrink-0 place-items-center overflow-hidden rounded-full ring-1 ring-white/40 [&>div]:grid [&>div]:size-full [&>div]:place-items-center [&_svg]:size-[62%] ${className}`}
+      style={{ background: marca.colores.primario }}
     >
-      <LogoEstudio estudio={marca} alto={tamanio * 0.58} color="#fff" soloSimbolo />
+      <LogoEstudio estudio={marca} alto={20} color="#fff" soloSimbolo />
     </span>
   );
 }
 
+interface PropsVertical extends Props {
+  // Con false se ve solo la pieza, sin los controles de Instagram (portada, donde es decorativa).
+  controles?: boolean;
+}
+
 // Una escena quieta de la historia (la portada o la lista de puntos), con los controles
 // de una historia de Instagram: barras de avance arriba y respuesta abajo.
-export function Historia({ marca, pieza, escena = "portada", className = "" }: Props & { escena?: "portada" | "lista" }) {
+export function Historia({
+  marca,
+  pieza,
+  escena = "portada",
+  controles = true,
+  className = "",
+}: PropsVertical & { escena?: "portada" | "lista" }) {
   return (
-    <div className={`${MARCO} ${className}`} style={{ background: marca.colores[escena === "lista" ? "fondo" : "primario"] }}>
+    <div
+      className={`${MARCO} ${CONTENEDOR} ${className}`}
+      style={{ background: marca.colores[escena === "lista" ? "fondo" : "primario"] }}
+    >
       <Escalado ancho={VERTICAL.ancho} alto={VERTICAL.alto}>
         <EscenaVertical estudio={marca} pieza={pieza} escena={{ tipo: escena }} />
       </Escalado>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/45 to-transparent p-2.5 pb-8 text-white">
-        <div className="flex gap-1">
-          <span className="h-0.5 flex-1 rounded-full bg-white" />
-          <span className="h-0.5 flex-1 rounded-full bg-white" />
-          <span className="h-0.5 flex-1 rounded-full bg-white/40" />
-        </div>
-        <div className="mt-2 flex items-center gap-1.5">
-          <Avatar marca={marca} tamanio={20} />
-          <span className="min-w-0 truncate text-[10px] font-semibold drop-shadow">{marca.usuario}</span>
-          <span className="text-[10px] opacity-80">3 h</span>
-        </div>
-      </div>
+      {controles && (
+        <>
+          <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/45 to-transparent p-[4cqw] pb-[12cqw] text-white">
+            <div className="flex gap-[1.6cqw]">
+              <span className="h-[0.9cqw] flex-1 rounded-full bg-white" />
+              <span className="h-[0.9cqw] flex-1 rounded-full bg-white" />
+              <span className="h-[0.9cqw] flex-1 rounded-full bg-white/40" />
+            </div>
+            <div className="mt-[3cqw] flex items-center gap-[2.4cqw]">
+              <Avatar marca={marca} className="w-[9cqw]" />
+              <span className="min-w-0 truncate text-[4.4cqw] font-semibold drop-shadow">{marca.usuario}</span>
+              <span className="shrink-0 whitespace-nowrap text-[4.2cqw] opacity-80">3 h</span>
+            </div>
+          </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/50 to-transparent p-2.5 pt-8 text-white">
-        <span className="min-w-0 flex-1 truncate rounded-full border border-white/70 px-2.5 py-1 text-[10px]">
-          Enviar mensaje
-        </span>
-        <Icono nombre="corazon" className="size-4 shrink-0" />
-        <Icono nombre="enviar" className="size-4 shrink-0" />
-      </div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-[3cqw] bg-gradient-to-t from-black/50 to-transparent p-[4cqw] pt-[12cqw] text-white">
+            <span className="min-w-0 flex-1 truncate rounded-full border border-white/70 px-[4cqw] py-[1.8cqw] text-[4.2cqw]">
+              Enviar mensaje
+            </span>
+            <Icono nombre="corazon" className="size-[7cqw] shrink-0" />
+            <Icono nombre="enviar" className="size-[7cqw] shrink-0" />
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
 // Reel en reproducción continua, con los controles de Reels: etiqueta arriba, acciones al costado,
 // autor, texto y audio abajo, y una línea fina de avance. No lleva las barras segmentadas de las historias.
-export function Reel({ marca, pieza, className = "" }: Props) {
+export function Reel({ marca, pieza, controles = true, className = "" }: PropsVertical) {
   const escenas = escenasDe(pieza);
   const total = escenas.length;
   const [actual, setActual] = useState(0);
@@ -127,38 +149,44 @@ export function Reel({ marca, pieza, className = "" }: Props) {
   }, [total]);
 
   return (
-    <div className={`${MARCO} ${className}`} style={{ background: marca.colores.primario }}>
+    <div className={`${MARCO} ${CONTENEDOR} ${className}`} style={{ background: marca.colores.primario }}>
       <Escalado ancho={VERTICAL.ancho} alto={VERTICAL.alto}>
         <EscenaVertical key={actual} estudio={marca} pieza={pieza} escena={escenas[actual]} animada />
       </Escalado>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/45 to-transparent px-3 pb-8 pt-3 text-white">
-        <span className="text-[12px] font-bold drop-shadow">Reels</span>
-        <Icono nombre="reel" className="size-4" />
-      </div>
+      {controles && (
+        <>
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/45 to-transparent px-[5cqw] pb-[12cqw] pt-[5cqw] text-white">
+            <span className="text-[5.4cqw] font-bold drop-shadow">Reels</span>
+            <Icono nombre="reel" className="size-[7cqw]" />
+          </div>
 
-      <div className="pointer-events-none absolute bottom-16 right-2 flex flex-col items-center gap-3.5 text-white drop-shadow">
-        <Icono nombre="corazon" className="size-5" />
-        <Icono nombre="comentario" className="size-5" />
-        <Icono nombre="enviar" className="size-5" />
-      </div>
+          <div className="pointer-events-none absolute bottom-[26cqw] right-[3cqw] flex flex-col items-center gap-[6cqw] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]">
+            <Icono nombre="corazon" className="size-[8cqw]" />
+            <Icono nombre="comentario" className="size-[8cqw]" />
+            <Icono nombre="enviar" className="size-[8cqw]" />
+          </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-3 pb-3 pt-14 text-white">
-        <div className="flex items-center gap-1.5 pr-9">
-          <Avatar marca={marca} tamanio={20} />
-          <span className="min-w-0 truncate text-[10px] font-semibold">{marca.usuario}</span>
-          <span className="shrink-0 rounded-md border border-white/70 px-1.5 py-px text-[9px] font-medium">Seguir</span>
-        </div>
-        <p className="mt-1.5 truncate pr-9 text-[10px] leading-snug">{pieza.contenido.titulo}</p>
-        <p className="mt-1 truncate pr-9 text-[9px] opacity-80">♪ Audio original · {marca.usuario}</p>
-      </div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-[5cqw] pb-[5cqw] pt-[22cqw] text-white">
+            <div className="flex items-center gap-[2.4cqw] pr-[12cqw]">
+              <Avatar marca={marca} className="w-[9cqw]" />
+              <span className="min-w-0 truncate text-[4.2cqw] font-semibold">{marca.usuario}</span>
+              <span className="shrink-0 whitespace-nowrap rounded-md border border-white/70 px-[2cqw] py-[0.4cqw] text-[3.6cqw] font-medium">
+                Seguir
+              </span>
+            </div>
+            <p className="mt-[2.4cqw] truncate pr-[12cqw] text-[4.2cqw] leading-snug">{pieza.contenido.titulo}</p>
+            <p className="mt-[1.6cqw] truncate pr-[12cqw] text-[3.6cqw] opacity-80">♪ Audio original · {marca.usuario}</p>
+          </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-white/30">
-        <div
-          className="h-full bg-white transition-[width] ease-linear"
-          style={{ width: `${((actual + 1) / total) * 100}%`, transitionDuration: `${DURACION.reel}ms` }}
-        />
-      </div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[0.9cqw] bg-white/30">
+            <div
+              className="h-full bg-white transition-[width] ease-linear"
+              style={{ width: `${((actual + 1) / total) * 100}%`, transitionDuration: `${DURACION.reel}ms` }}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }
