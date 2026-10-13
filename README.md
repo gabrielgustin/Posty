@@ -1,8 +1,8 @@
-# Foja · Tu contenido para redes, cada mes (demo)
+# Posty · Tu contenido para redes, cada mes
 
 Demo de una aplicación por suscripción que hace el trabajo de un community manager: planifica el mes según el plan contratado, arma cada pieza (posts, carruseles, historias y reels) con la marca del cliente y se la entrega lista para publicar. Una persona de la marca revisa y aprueba cada pieza antes de que salga.
 
-Sirve para cualquier rubro. La demo trae dos cuentas cargadas, las dos estudios jurídicos: **Cambel** (con su marca pública, plan Avanzado) y **Estudio Quebracho** (ficticio, plan Inicial). "Foja" es un nombre provisorio. Todo el contenido es inventado y nada se publica en redes.
+Sirve para cualquier rubro. La demo trae dos cuentas cargadas, las dos estudios jurídicos: **Cambel** (con su marca pública, plan Avanzado) y **Estudio Quebracho** (ficticio, plan Inicial). Todo el contenido de ejemplo es inventado y nada se publica en redes.
 
 ## Planes
 
@@ -56,7 +56,7 @@ Antes de cada reunión: Perfil → "Restaurar datos de ejemplo". Las fechas de l
 | Carpeta | Qué hay |
 | --- | --- |
 | `app/page.tsx` y `components/landing` | La landing de venta (`/`). Los datos que faltan definir (precios, WhatsApp y condiciones) se completan en `components/landing/contenido.ts`. |
-| `app/[estudio]/…` | Las seis pantallas. Cada cuenta tiene su propia dirección (`/cambel/…`). En el código una cuenta se llama `Estudio`. |
+| `app/(panel)/[estudio]/…` | Las seis pantallas. Cada cuenta tiene su propia dirección (`/cambel/…`). En el código una cuenta se llama `Estudio`. El grupo `(panel)` no cambia las URLs: sirve para que solo el panel cargue los datos. |
 | `app/alta` | Lugar reservado para la inscripción de nuevas cuentas. |
 | `app/api/generar` | Servicio que redacta el contenido de una pieza. |
 | `app/api/conversar` | Servicio del asistente del Generador (un turno de chat). |
@@ -84,4 +84,4 @@ Antes de cada reunión: Perfil → "Restaurar datos de ejemplo". Las fechas de l
 | Video | Se graba en el navegador a partir de las escenas | Render en servidor con Remotion (ver `LIMITACIONES.md`) |
 | Cumplimiento | Reglas por frases, completas para rubros regulados | Segunda revisión con IA y reglas por jurisdicción |
 
-El detalle de lo que la demo no hace está en [`LIMITACIONES.md`](LIMITACIONES.md).
+El detalle de lo que la demo no hace está en [`LIMITACIONES.md`](LIMITACIONES.md). Las decisiones de arquitectura y la hoja de ruta hacia producción están en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).

@@ -1,0 +1,26 @@
+@AGENTS.md
+
+# Posty
+
+App por suscripción que planifica y arma el contenido mensual de redes de una marca (posts, carruseles, historias y reels). La arquitectura y las decisiones están en `docs/ARQUITECTURA.md`; leelo antes de tocar la estructura.
+
+## Reglas del proyecto
+
+- **Idioma**: interfaz, comentarios y nombres de código en español rioplatense, como el resto del repo. Sin jerga técnica en la interfaz.
+- **Dos áreas**: la landing (`app/page.tsx` y `components/landing/`) y el panel de las cuentas (todo lo demás). Si dos chats trabajan a la vez, cada uno toca solo lo suyo y guarda con rutas explícitas, nunca con `git add -A`.
+- **Datos**: las pantallas hablan solo con `Repositorio` (`lib/datos`). No se lee ni escribe almacenamiento directo desde un componente.
+- **IA**: se llama únicamente desde el servidor (`app/api/*` y `lib/ia`). La clave nunca llega al navegador.
+- **URLs**: `/` landing, `/alta` inscripción, `/<cuenta>/…` panel, `/api/…` servicios. No cambiar las URLs existentes sin avisar: la landing las usa.
+- **Next.js 16**: antes de usar una API, leer la guía correspondiente en `node_modules/next/dist/docs/`.
+- **Antes de dar algo por hecho**: `pnpm lint` y `pnpm build` tienen que pasar.
+
+## Comandos
+
+```bash
+pnpm install
+pnpm dev      # http://localhost:3900
+pnpm lint
+pnpm build
+```
+
+Si `pnpm` no responde, usar `npx pnpm …`.
