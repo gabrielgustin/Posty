@@ -97,7 +97,7 @@ function BotonTema() {
     const tema = raiz.dataset.theme === "dark" ? "light" : "dark";
     raiz.dataset.theme = tema;
     try {
-      localStorage.setItem("foja:tema", tema);
+      localStorage.setItem("posty:tema", tema);
     } catch {}
   }
 
@@ -141,7 +141,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh md:pl-64">
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-linea bg-panel p-4 md:flex">
         <div className="px-2 pb-5 pt-2">
-          <p className="text-lg font-semibold tracking-tight">Foja</p>
+          <p className="text-lg font-semibold tracking-tight">Posty</p>
           <p className="text-xs text-suave">Tu contenido para redes, cada mes</p>
         </div>
         <SelectorEstudio estudio={estudio} seccion={seccion} />

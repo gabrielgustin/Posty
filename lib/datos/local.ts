@@ -6,7 +6,7 @@ import type { Repositorio } from "./repositorio";
 
 // Implementación de demo: parte de los JSON de /data y guarda los cambios
 // en el navegador. No necesita servidor ni servicios externos.
-const PREFIJO = "foja:v2:";
+const PREFIJO = "posty:v1:";
 
 // Los datos de ejemplo están fechados alrededor de este día. Al cargarlos se
 // corren para que ese día sea hoy: así la demo siempre muestra un mes en curso.
