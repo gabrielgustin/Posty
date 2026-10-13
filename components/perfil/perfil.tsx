@@ -138,7 +138,7 @@ function VistaPrevia({ estudio }: { estudio: Estudio }) {
 }
 
 export function Perfil() {
-  const { listo, estudio, guardarEstudio } = useEstudio();
+  const { listo, estudio, guardarEstudio, restaurar } = useEstudio();
   const archivo = useRef<HTMLInputElement>(null);
   if (!listo || !estudio) return null;
 
@@ -325,6 +325,10 @@ export function Perfil() {
               placeholder="Sumar un tema que no se toca"
               tono="prohibido"
             />
+          </Seccion>
+
+          <Seccion titulo="Datos de la demo" ayuda="Vuelve los dos estudios, el calendario y el historial al estado inicial.">
+            <Boton onClick={() => restaurar()}>Restaurar datos de ejemplo</Boton>
           </Seccion>
         </div>
 

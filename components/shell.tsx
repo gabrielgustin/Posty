@@ -12,6 +12,8 @@ const SECCIONES = [
   { ruta: "calendario", nombre: "Calendario", corto: "Calendario", icono: "calendario" },
   { ruta: "generador", nombre: "Generador", corto: "Generar", icono: "generar" },
   { ruta: "aprobacion", nombre: "Aprobación", corto: "Aprobar", icono: "aprobar" },
+  { ruta: "entrega", nombre: "Entrega", corto: "Entrega", icono: "entrega" },
+  { ruta: "historial", nombre: "Historial", corto: "Historial", icono: "historial" },
   { ruta: "perfil", nombre: "Perfil del estudio", corto: "Perfil", icono: "perfil" },
 ];
 
@@ -198,7 +200,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               key={s.ruta}
               href={`/${estudio.slug}/${s.ruta}`}
               aria-current={activa ? "page" : undefined}
-              className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+              className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
                 activa ? "text-tinta" : "text-suave"
               }`}
             >

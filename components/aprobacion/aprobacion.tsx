@@ -60,7 +60,7 @@ function Bandeja() {
   function aprobar() {
     if (!pieza || alertas.length > 0) return;
     guardarPieza({ ...pieza, estado: "aprobada" }, "aprobada");
-    setAviso(`Aprobaste “${pieza.tema}”.`);
+    setAviso(`Aprobaste “${pieza.tema}”. Ya está en Entrega, lista para descargar.`);
     if (!verTodas) siguienteDe(pieza);
   }
 
@@ -325,7 +325,12 @@ function Bandeja() {
 
                 {!revisable && (
                   <p className="text-sm text-suave">
-                    {pieza.estado === "aprobada" ? "Ya aprobaste esta pieza." : "Esta pieza fue descartada."}
+                    {pieza.estado === "aprobada" ? "Ya aprobaste esta pieza. " : "Esta pieza fue descartada."}
+                    {pieza.estado === "aprobada" && (
+                      <Link href={`/${estudio.slug}/entrega`} className="font-medium text-tinta underline underline-offset-4">
+                        Ver en Entrega
+                      </Link>
+                    )}
                   </p>
                 )}
               </div>
