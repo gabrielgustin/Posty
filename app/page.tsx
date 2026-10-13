@@ -9,7 +9,7 @@ import { Portada } from "@/components/landing/portada";
 import { Preguntas } from "@/components/landing/preguntas";
 
 export const metadata: Metadata = {
-  title: "Foja · El contenido de tu marca para redes, listo cada mes",
+  title: "Posty · El contenido de tu marca para redes, listo cada mes",
   description:
     "Suscripción mensual que planifica y arma tus publicaciones, historias y reels con tu marca. Vos revisás, aprobás y publicás.",
 };

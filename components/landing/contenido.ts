@@ -1,6 +1,6 @@
 import { PLANES, type Estudio, type Pieza, type Plan, type Trato } from "@/lib/tipos";
 
-export const NOMBRE = "Foja";
+export const NOMBRE = "Posty";
 
 // Datos que todavía no están definidos. Mientras un valor esté vacío, la página
 // muestra una marca "Falta" en su lugar; al completarlo desaparece sola.
