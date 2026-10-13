@@ -120,7 +120,7 @@ const INCLUYE_CM = [
 ];
 
 // Plan para quien lleva las redes de varias marcas. No es un Plan del panel: cada marca que
-// administre tendrá el suyo (Arranque o Despegue).
+// administre tendrá el suyo (Constante o Imparable).
 function TarjetaCm() {
   return (
     <article className="flex flex-col rounded-3xl border border-linea bg-panel p-7 md:col-span-2 md:p-9 lg:col-span-1">

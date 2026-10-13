@@ -123,14 +123,14 @@ export const porRevisar = (pieza: Pieza) => pieza.estado === "pendiente" || piez
 
 export const PLANES: Record<Plan, { nombre: string; publicaciones: number; historias: number; reels: number; resumen: string }> = {
   inicial: {
-    nombre: "Arranque",
+    nombre: "Constante",
     publicaciones: 2,
     historias: 3,
     reels: 0,
     resumen: "2 publicaciones y 3 historias por semana",
   },
   avanzado: {
-    nombre: "Despegue",
+    nombre: "Imparable",
     publicaciones: 3,
     historias: 4,
     reels: 1,
