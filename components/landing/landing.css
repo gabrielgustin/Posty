@@ -23,7 +23,7 @@
 .landing h1,
 .landing h2,
 .landing h3,
-.landing a[class*="bg-[var(--coral)]"],
+.landing :is(a, button)[class*="bg-[var(--coral)]"],
 .landing .titulo {
   font-family: "Poppins", system-ui, sans-serif;
   font-weight: 700;

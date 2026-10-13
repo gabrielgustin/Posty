@@ -1,4 +1,5 @@
-import { BotonInicio } from "./base";
+import Link from "next/link";
+import { BotonInicio, clasesBoton } from "./base";
 import { NOMBRE } from "./contenido";
 
 export const SECCIONES = [
@@ -11,7 +12,7 @@ export const SECCIONES = [
 export function Barra() {
   return (
     <header className="sticky top-0 z-40 border-b border-linea bg-fondo/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-5 md:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-5 md:gap-8 md:px-8">
         <a href="#inicio" className="shrink-0" aria-label={`${NOMBRE}, ir al inicio`}>
           {/* Logo horizontal: ancho mínimo 96 px, según la guía de marca. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -24,9 +25,14 @@ export function Barra() {
             </a>
           ))}
         </nav>
-        <BotonInicio variante="oscuro" tamanio="chico" className="ml-auto">
-          Empezar
-        </BotonInicio>
+        <div className="ml-auto flex items-center gap-2">
+          <Link href="/ingresar" className={clasesBoton("secundario", "chico")}>
+            Iniciar sesión
+          </Link>
+          <BotonInicio variante="oscuro" tamanio="chico">
+            Empezar
+          </BotonInicio>
+        </div>
       </div>
     </header>
   );
