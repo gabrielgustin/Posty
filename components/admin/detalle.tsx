@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useAdmin } from "@/components/admin/usar-admin";
-import { Dato, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
+import { Dato, EtiquetaCobro, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { Boton, CAMPO, EtiquetaEstado, Tarjeta } from "@/components/ui";
 import { dolares, nombreMes, pesos } from "@/lib/admin/metricas";
 import { ESTADOS, FORMATOS, PLANES, type Estado, type Formato, type Plan } from "@/lib/tipos";
@@ -13,7 +13,7 @@ const fechaCorta = (iso: string) =>
 
 export function DetalleCliente() {
   const { slug } = useParams<{ slug: string }>();
-  const { listo, mes, clientes, datos, ficha, guardarNota, cambiarEstado, cambiarPlan } = useAdmin();
+  const { listo, mes, clientes, datos, ficha, guardarNota, cambiarEstado, cambiarPlan, registrarCobro } = useAdmin();
 
   if (!listo) return <p className="text-suave">Cargando…</p>;
   const c = clientes.find((x) => x.estudio.slug === slug);
@@ -142,6 +142,44 @@ export function DetalleCliente() {
           )}
         </Tarjeta>
       </div>
+
+      <Tarjeta className="p-5 md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">Suscripción y cobros</h2>
+            <p className="mt-1 text-sm text-suave">
+              {c.desde ? `Cliente desde el ${c.desde}.` : "Cuenta de ejemplo: no tiene alta registrada."} Cada cobro cubre
+              30 días.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <EtiquetaCobro cobro={c.cobro} proximo={c.proximoCobro} />
+            <Boton onClick={() => registrarCobro(estudio, "pagado")}>Registrar cobro</Boton>
+            <Boton variante="sutil" onClick={() => registrarCobro(estudio, "vencido")}>
+              Marcar vencido
+            </Boton>
+          </div>
+        </div>
+        {f.cobros.length > 0 ? (
+          <ul className="mt-4 flex flex-col text-sm">
+            {f.cobros.map((x, i) => (
+              <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-linea py-2.5">
+                <span className="w-24 shrink-0 tabular-nums text-suave">{x.fecha}</span>
+                <span className="tabular-nums">{pesos(x.monto)}</span>
+                <span className="flex-1 text-suave">{x.referencia}</span>
+                <span className={x.estado === "vencido" ? "font-semibold text-red-700 dark:text-red-300" : ""}>
+                  {x.estado === "vencido" ? "Vencido" : "Pagado"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-suave">Todavía no hay cobros registrados.</p>
+        )}
+        <p className="mt-3 text-xs text-suave">
+          Los cobros que se crean al suscribirse son simulados; cuando esté Mercado Pago llegan solos.
+        </p>
+      </Tarjeta>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Tarjeta className="p-5 md:p-6">

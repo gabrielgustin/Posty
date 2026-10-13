@@ -15,6 +15,8 @@ import {
   type DatosAlta,
   type PlanElegido,
 } from "@/lib/alta";
+import { crearAcceso } from "@/lib/accesos";
+import { leerAdmin, registrarAlta } from "@/lib/admin/almacen";
 import { repositorio } from "@/lib/datos";
 import { urlCorta } from "@/lib/sitio";
 import { PLANES, RUBROS, type Plan } from "@/lib/tipos";
@@ -102,6 +104,7 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
   const [errorPago, setErrorPago] = useState("");
   const [creada, setCreada] = useState<{ slug: string; nombre: string } | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [emailRepetido, setEmailRepetido] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const primeraVez = useRef(true);
 
@@ -118,25 +121,40 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
   const cambiar = <K extends keyof DatosAlta>(clave: K, valor: DatosAlta[K]) =>
     setDatos((d) => ({ ...d, [clave]: valor }));
 
-  const errores = useMemo(() => (intentado ? validar(datos) : {}), [intentado, datos]);
+  const errores = useMemo(() => {
+    const e: ReturnType<typeof validar> = intentado ? validar(datos) : {};
+    if (emailRepetido && !e.email) e.email = "Ya hay una cuenta con ese email. Ingresá desde Iniciar sesión.";
+    return e;
+  }, [intentado, datos, emailRepetido]);
   const planMarca: Plan = planDeLaMarca(datos);
 
-  function continuarMarca() {
+  async function continuarMarca() {
     setIntentado(true);
-    if (Object.keys(validar(datos)).length === 0) setPaso("pago");
+    if (Object.keys(validar(datos)).length > 0) return;
+    // Una cuenta por email: si ya existe una, se manda a ingresar en vez de crear otra.
+    const email = datos.email.trim().toLowerCase();
+    const repetida = (await repositorio.listarEstudios()).some((e) => e.contacto.email.trim().toLowerCase() === email);
+    if (repetida) {
+      setEmailRepetido(true);
+      return;
+    }
+    setEmailRepetido(false);
+    setPaso("pago");
   }
 
   async function suscribirme() {
     setProcesando(true);
     setErrorPago("");
     try {
-      await procesarPago({ plan: planMarca, email: datos.email.trim() });
+      const { referencia } = await procesarPago({ plan: planMarca, email: datos.email.trim() });
       const existentes = (await repositorio.listarEstudios()).map((e) => e.slug);
       const slug = slugLibre(datos.nombre, existentes);
       await repositorio.guardarEstudio(armarEstudio(datos, slug));
       // En ventanas privadas el navegador puede no guardar: se verifica antes de avisar que está lista.
       const guardada = (await repositorio.listarEstudios()).some((e) => e.slug === slug);
       if (!guardada) throw new Error("sin almacenamiento");
+      await crearAcceso(slug, datos.email, datos.clave);
+      registrarAlta(slug, { referencia, monto: leerAdmin().ajustes.precios[planMarca] });
       setCreada({ slug, nombre: datos.nombre.trim() });
       setPaso("listo");
     } catch {
@@ -292,8 +310,25 @@ export function Alta({ planInicial }: { planInicial: PlanElegido }) {
                     inputMode="email"
                     autoComplete="email"
                     value={datos.email}
-                    onChange={(e) => cambiar("email", e.target.value)}
+                    onChange={(e) => {
+                      setEmailRepetido(false);
+                      cambiar("email", e.target.value);
+                    }}
                     placeholder="vos@tumarca.com"
+                  />
+                </Campo>
+
+                <Campo
+                  etiqueta="Elegí una contraseña"
+                  error={errores.clave}
+                  ayuda="Con tu email y esta contraseña entrás a tu panel."
+                >
+                  <input
+                    className={CAMPO}
+                    type="password"
+                    autoComplete="new-password"
+                    value={datos.clave}
+                    onChange={(e) => cambiar("clave", e.target.value)}
                   />
                 </Campo>
 

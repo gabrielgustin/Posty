@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAdmin } from "@/components/admin/usar-admin";
-import { Dato, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
+import { Dato, EtiquetaCobro, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { CAMPO, Encabezado, Tarjeta } from "@/components/ui";
 import { dolares, NOMBRE_PLAN, nombreMes, pesos, type Rentabilidad } from "@/lib/admin/metricas";
 import { PLANES, type Plan } from "@/lib/tipos";
@@ -75,6 +75,8 @@ function Ajustes({ ajustes, guardarAjustes }: Pick<UsoAdmin, "ajustes" | "guarda
 export function Resumen() {
   const { listo, mes, clientes, ajustes, guardarAjustes } = useAdmin();
   const [verAjustes, setVerAjustes] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
+  const [filtro, setFiltro] = useState<"todos" | "activos" | "baja" | "atencion">("todos");
 
   if (!listo) return <p className="text-suave">Cargando…</p>;
 
@@ -91,9 +93,43 @@ export function Resumen() {
   const frios = activos.filter((c) => c.diasSinActividad != null && c.diasSinActividad >= 14).length;
   const faltaConfigurar = ingreso == null || ajustes.cotizacion == null;
 
-  const lista = [...clientes].sort(
-    (a, b) => ORDEN[a.rentabilidad] - ORDEN[b.rentabilidad] || a.estudio.nombre.localeCompare(b.estudio.nombre),
-  );
+  const vencidos = activos.filter((c) => c.cobro === "vencido").length;
+  const texto = busqueda.trim().toLowerCase();
+  const lista = clientes
+    .filter((c) => {
+      if (filtro === "activos" && c.estado !== "activa") return false;
+      if (filtro === "baja" && c.estado !== "suspendida") return false;
+      if (filtro === "atencion" && c.rentabilidad !== "perdida" && c.rentabilidad !== "ajustar" && c.cobro !== "vencido") return false;
+      if (!texto) return true;
+      const e = c.estudio;
+      return [e.nombre, e.rubro, e.slug, e.contacto.email].some((v) => v.toLowerCase().includes(texto));
+    })
+    .sort((a, b) => ORDEN[a.rentabilidad] - ORDEN[b.rentabilidad] || a.estudio.nombre.localeCompare(b.estudio.nombre));
+
+  function exportar() {
+    const filas = [
+      ["Cliente", "Cuenta", "Email", "Plan", "Estado", "Piezas del mes", "Consumo IA (USD)", "Ingreso (ARS)", "Margen (ARS)", "Cobro", "Cliente desde"],
+      ...clientes.map((c) => [
+        c.estudio.nombre,
+        c.estudio.slug,
+        c.estudio.contacto.email,
+        NOMBRE_PLAN(c.estudio.plan),
+        c.estado === "activa" ? "Activa" : "De baja",
+        c.consumo.piezas,
+        c.consumo.usd.toFixed(2),
+        c.ingreso ?? "",
+        c.margen != null ? Math.round(c.margen) : "",
+        c.cobro === "vencido" ? "Vencido" : c.cobro === "al-dia" ? "Al día" : "",
+        c.desde ?? "",
+      ]),
+    ];
+    const csv = filas.map((f) => f.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const enlace = document.createElement("a");
+    enlace.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    enlace.download = `posty-clientes-${mes}.csv`;
+    enlace.click();
+    URL.revokeObjectURL(enlace.href);
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -117,19 +153,44 @@ export function Resumen() {
         />
       </div>
 
-      {(atencion > 0 || frios > 0) && (
+      {(atencion > 0 || frios > 0 || vencidos > 0) && (
         <div role="status" className="rounded-2xl border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-400/10 dark:text-amber-100">
           {atencion > 0 && <p><strong>{atencion}</strong> {atencion === 1 ? "cliente deja" : "clientes dejan"} poco margen o pérdida: mirá la tabla.</p>}
+          {vencidos > 0 && <p><strong>{vencidos}</strong> {vencidos === 1 ? "cliente tiene" : "clientes tienen"} el cobro vencido.</p>}
           {frios > 0 && <p><strong>{frios}</strong> {frios === 1 ? "cliente lleva" : "clientes llevan"} 14 días o más sin actividad: puede estar por darse de baja.</p>}
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder="Buscar por nombre, rubro, cuenta o email"
+          aria-label="Buscar clientes"
+          className={`${CAMPO} max-w-sm flex-1`}
+        />
+        <select value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)} aria-label="Filtrar clientes" className={`${CAMPO} w-auto`}>
+          <option value="todos">Todos</option>
+          <option value="activos">Activos</option>
+          <option value="baja">De baja</option>
+          <option value="atencion">Piden atención</option>
+        </select>
+        <button
+          type="button"
+          onClick={exportar}
+          className="inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-bold hover:bg-realce"
+        >
+          Descargar planilla (CSV)
+        </button>
+      </div>
+
       <Tarjeta className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-sm">
+          <table className="w-full min-w-[1000px] text-left text-sm">
             <thead className="border-b border-linea text-xs text-suave">
               <tr>
-                {["Cliente", "Plan", "Piezas del mes", "Consumo IA", "Ingreso", "Margen", "Actividad", "Estado", ""].map((t) => (
+                {["Cliente", "Plan", "Piezas del mes", "Consumo IA", "Ingreso", "Margen", "Cobro", "Actividad", "Estado", ""].map((t) => (
                   <th key={t} className="px-4 py-3 font-medium">{t}</th>
                 ))}
               </tr>
@@ -153,6 +214,7 @@ export function Resumen() {
                   <td className="px-4 py-3.5 tabular-nums">
                     {c.margen != null ? `${pesos(c.margen)} · ${Math.round(c.margenPct ?? 0)}%` : "—"}
                   </td>
+                  <td className="px-4 py-3.5"><EtiquetaCobro cobro={c.cobro} proximo={c.proximoCobro} /></td>
                   <td className="px-4 py-3.5 text-suave">{haceCuanto(c.diasSinActividad)}</td>
                   <td className="px-4 py-3.5"><EtiquetaRentabilidad valor={c.rentabilidad} /></td>
                   <td className="px-4 py-3.5 text-right">
@@ -162,6 +224,13 @@ export function Resumen() {
                   </td>
                 </tr>
               ))}
+              {lista.length === 0 && (
+                <tr>
+                  <td colSpan={10} className="px-4 py-8 text-center text-suave">
+                    No hay clientes que coincidan con la búsqueda.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

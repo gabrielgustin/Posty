@@ -21,7 +21,18 @@ export interface Movimiento {
   texto: string;
 }
 
+// Un cobro de la suscripción. Hoy los de /alta son simulados (no pasó plata de verdad).
+export interface Cobro {
+  fecha: string; // AAAA-MM-DD
+  monto: number | null;
+  referencia: string;
+  estado: "pagado" | "vencido";
+}
+
 export interface Ficha {
+  // Día en que se dio de alta la suscripción (lo registra /alta; las cuentas de ejemplo no lo tienen).
+  desde?: string;
+  cobros: Cobro[];
   nota: string;
   movimientos: Movimiento[];
 }
@@ -38,7 +49,7 @@ export const AJUSTES_INICIALES: Ajustes = {
   margenMinimo: 60,
 };
 
-export const FICHA_VACIA: Ficha = { nota: "", movimientos: [] };
+export const FICHA_VACIA: Ficha = { cobros: [], nota: "", movimientos: [] };
 
 export function leerAdmin(): DatosAdmin {
   try {
@@ -58,6 +69,25 @@ export function leerAdmin(): DatosAdmin {
     // Almacenamiento bloqueado o dañado: se arranca de cero.
   }
   return { ajustes: AJUSTES_INICIALES, fichas: {} };
+}
+
+// Lo llama /alta al crear una cuenta: anota el día de alta y el primer cobro.
+export function registrarAlta(slug: string, cobro: { referencia: string; monto: number | null }) {
+  const datos = leerAdmin();
+  const fecha = new Date().toISOString().slice(0, 10);
+  const previa = datos.fichas[slug] ?? FICHA_VACIA;
+  guardarAdmin({
+    ...datos,
+    fichas: {
+      ...datos.fichas,
+      [slug]: {
+        ...previa,
+        desde: fecha,
+        cobros: [{ fecha, monto: cobro.monto, referencia: cobro.referencia, estado: "pagado" }, ...previa.cobros],
+        movimientos: [{ fecha, texto: "Alta de la suscripción" }, ...previa.movimientos],
+      },
+    },
+  });
 }
 
 export function guardarAdmin(datos: DatosAdmin) {

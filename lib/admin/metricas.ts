@@ -1,5 +1,5 @@
 import { FORMATOS, PLANES, type EstadoCuenta, type Estudio, type Evento, type Formato, type Pieza, type Plan } from "@/lib/tipos";
-import type { Ajustes } from "./almacen";
+import type { Ajustes, Ficha } from "./almacen";
 
 // Consumo estimado de IA por pieza, en dólares. NO ES UNA MEDICIÓN: hasta que exista la tabla
 // `uso_ia` (docs/ARQUITECTURA.md) se calcula con estos valores, que parten de la estimación de
@@ -69,6 +69,10 @@ export interface Cliente {
   ultimaActividad: string | null;
   porRevisar: number;
   diasSinActividad: number | null;
+  desde: string | null;
+  // Cada cobro cubre un mes; el próximo vence 30 días después del último pagado.
+  proximoCobro: string | null;
+  cobro: "al-dia" | "vencido" | "sin-cobros";
 }
 
 const DIA = 86_400_000;
@@ -81,6 +85,7 @@ export function calcularCliente(
   ajustes: Ajustes,
   mes: string,
   ahora: number,
+  ficha?: Ficha,
 ): Cliente {
   const consumo = consumoDelMes(estudio.id, piezas, historial, mes);
   const anterior = consumoDelMes(estudio.id, piezas, historial, mesAnterior(mes));
@@ -100,9 +105,16 @@ export function calcularCliente(
     rentabilidad = margenPct < 0 ? "perdida" : margenPct < ajustes.margenMinimo ? "ajustar" : "rentable";
   }
 
+  const ultimoPago = ficha?.cobros.find((x) => x.estado === "pagado") ?? null;
+  const proximoCobro = ultimoPago ? new Date(Date.parse(ultimoPago.fecha) + 30 * DIA).toISOString().slice(0, 10) : null;
+  const vencido = ficha?.cobros[0]?.estado === "vencido" || (proximoCobro != null && Date.parse(proximoCobro) < ahora);
+
   return {
     estudio,
     estado,
+    desde: ficha?.desde ?? null,
+    proximoCobro,
+    cobro: !ficha || ficha.cobros.length === 0 ? "sin-cobros" : vencido ? "vencido" : "al-dia",
     consumo,
     anterior,
     ingreso,

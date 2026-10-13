@@ -46,11 +46,11 @@ export function useAdmin() {
 
   const clientes = useMemo<Cliente[]>(() => {
     return datos.estudios.map((e) =>
-      calcularCliente(e, e.estado ?? "activa", datos.piezas, datos.historial, ajustes, mes, ahora),
+      calcularCliente(e, e.estado ?? "activa", datos.piezas, datos.historial, ajustes, mes, ahora, fichas?.[e.slug]),
     );
-  }, [datos.estudios, datos.piezas, datos.historial, ajustes, mes, ahora]);
+  }, [datos.estudios, datos.piezas, datos.historial, fichas, ajustes, mes, ahora]);
 
-  const ficha = (slug: string): Ficha => fichas?.[slug] ?? FICHA_VACIA;
+  const ficha = (slug: string): Ficha => ({ ...FICHA_VACIA, ...fichas?.[slug] });
 
   const guardarFicha = (slug: string, parcial: Partial<Ficha>) =>
     cambiar((d) => ({ ...d, fichas: { ...d.fichas, [slug]: { ...FICHA_VACIA, ...d.fichas[slug], ...parcial } } }));
@@ -71,6 +71,17 @@ export function useAdmin() {
       datos.guardarEstudio({ ...estudio, estado });
       guardarFicha(estudio.slug, {
         movimientos: [{ fecha: hoy(), texto }, ...actual.movimientos],
+      });
+    },
+    registrarCobro(estudio: Estudio, estado: "pagado" | "vencido") {
+      const monto = ajustes.precios[estudio.plan];
+      const cobro = { fecha: hoy(), monto, referencia: "manual", estado };
+      guardarFicha(estudio.slug, {
+        cobros: [cobro, ...ficha(estudio.slug).cobros],
+        movimientos: [
+          { fecha: hoy(), texto: estado === "pagado" ? "Cobro registrado" : "Cobro marcado como vencido" },
+          ...ficha(estudio.slug).movimientos,
+        ],
       });
     },
     cambiarPlan(estudio: Estudio, plan: Plan) {

@@ -22,6 +22,8 @@ export interface DatosAlta {
   rubro: string;
   instagram: string;
   email: string;
+  // Para volver a ingresar a la cuenta. No viaja a ningún lado: ver lib/accesos.ts.
+  clave: string;
   whatsapp: string;
   trato: Trato;
   paleta: string;
@@ -33,6 +35,7 @@ export const DATOS_VACIOS: Omit<DatosAlta, "plan"> = {
   rubro: "",
   instagram: "",
   email: "",
+  clave: "",
   whatsapp: "",
   // No se pregunta al suscribirse: arranca de vos y se cambia desde el Perfil.
   trato: "vos",
@@ -138,10 +141,11 @@ export const planDeLaMarca = (d: Pick<DatosAlta, "plan" | "planMarca">): Plan =>
   d.plan === "community-manager" ? d.planMarca : d.plan;
 
 export function validar(d: DatosAlta) {
-  const errores: Partial<Record<"nombre" | "rubro" | "email" | "instagram" | "whatsapp", string>> = {};
+  const errores: Partial<Record<"nombre" | "rubro" | "email" | "clave" | "instagram" | "whatsapp", string>> = {};
   if (d.nombre.trim().length < 2) errores.nombre = "Contanos cómo se llama tu marca.";
   if (!d.rubro) errores.rubro = "Elegí a qué se dedica.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) errores.email = "Escribí un email válido.";
+  if (d.clave.length < 6) errores.clave = "Usá al menos 6 caracteres.";
   if (d.instagram && !/^@?[A-Za-z0-9._]{1,30}$/.test(d.instagram.trim()))
     errores.instagram = "Solo letras, números, puntos y guiones bajos.";
   if (d.whatsapp && d.whatsapp.replace(/\D/g, "").length < 8) errores.whatsapp = "Revisá el número.";

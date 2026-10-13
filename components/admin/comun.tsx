@@ -32,3 +32,22 @@ export function Dato({ titulo, valor, nota, alerta }: { titulo: string; valor: s
     </div>
   );
 }
+
+const fechaLarga = (iso: string) =>
+  new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short" }).format(new Date(`${iso}T12:00:00`));
+
+export function EtiquetaCobro({ cobro, proximo }: { cobro: "al-dia" | "vencido" | "sin-cobros"; proximo: string | null }) {
+  if (cobro === "sin-cobros") return <span className="text-suave">—</span>;
+  const vencido = cobro === "vencido";
+  return (
+    <span
+      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
+        vencido
+          ? "bg-red-100 text-red-900 dark:bg-red-400/15 dark:text-red-200"
+          : "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200"
+      }`}
+    >
+      {vencido ? "Vencido" : `Al día${proximo ? ` · vence ${fechaLarga(proximo)}` : ""}`}
+    </span>
+  );
+}
