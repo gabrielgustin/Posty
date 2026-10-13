@@ -8,11 +8,17 @@ import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
 import { eliminarAcceso } from "@/lib/accesos";
+import { WHATSAPP } from "@/components/landing/contenido";
 import { descargar } from "@/lib/descarga";
 import { TIPOGRAFIAS } from "@/lib/marca";
 import { pendientes } from "@/lib/perfil";
 import { MAX_EJEMPLO, MAX_NOTA, MAX_REFERENCIAS, usuarioDeInstagram } from "@/lib/referencias";
 import { PLANES, RUBROS, type Emojis, type Estudio, type Plan, type Referencia, type Trato, type Voz } from "@/lib/tipos";
+
+function pedidoDeCambio(estudio: Estudio, plan: string) {
+  const mensaje = `Hola, quiero cambiar el plan de ${estudio.nombre} (${estudio.slug}) a ${plan}.`;
+  return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
+}
 
 const SECCIONES = [
   ["negocio", "Tu negocio"],
@@ -496,7 +502,7 @@ function VistaPrevia({ estudio }: { estudio: Estudio }) {
 }
 
 export function Perfil() {
-  const { listo, estudio, guardarEstudio } = useEstudio();
+  const { listo, estudio, guardarEstudio, real } = useEstudio();
   const restaurarDemo = useRestaurarDemo();
   const archivo = useRef<HTMLInputElement>(null);
   if (!listo || !estudio) return null;
@@ -920,7 +926,15 @@ export function Perfil() {
             </Campo>
           </Seccion>
 
-          <Seccion id="plan" titulo="Tu plan" ayuda="Define cuánto contenido te planificamos cada mes.">
+          <Seccion
+            id="plan"
+            titulo="Tu plan"
+            ayuda={
+              real
+                ? "Define cuánto contenido te planificamos cada mes. Para cambiarlo, tocá el plan y nos escribís por WhatsApp."
+                : "Define cuánto contenido te planificamos cada mes."
+            }
+          >
             <div className="grid gap-3 sm:grid-cols-2">
               {(Object.keys(PLANES) as Plan[]).map((clave) => {
                 const plan = PLANES[clave];
@@ -930,7 +944,12 @@ export function Perfil() {
                     key={clave}
                     type="button"
                     aria-pressed={activo}
-                    onClick={() => cambiar({ plan: clave })}
+                    onClick={() => {
+                      if (activo) return;
+                      // En una cuenta real el plan lo cambia Posty (va de la mano del cobro): se pide por WhatsApp.
+                      if (real) window.open(pedidoDeCambio(estudio, plan.nombre), "_blank", "noopener");
+                      else cambiar({ plan: clave });
+                    }}
                     className={`rounded-2xl border p-4 text-left transition ${activo ? "border-tinta bg-realce" : "border-linea hover:bg-realce"}`}
                   >
                     <span className="flex items-center justify-between">
@@ -953,11 +972,13 @@ export function Perfil() {
             <MisDatos estudio={estudio} />
           </Seccion>
 
-          <Seccion titulo="Datos de la demo" ayuda="Vuelve todo al estado inicial. Se borran las cuentas que hayas creado en este navegador y los cambios hechos.">
-            <div>
-              <Boton onClick={() => restaurarDemo()}>Restaurar datos de ejemplo</Boton>
-            </div>
-          </Seccion>
+          {!real && (
+            <Seccion titulo="Datos de la demo" ayuda="Vuelve todo al estado inicial. Se borran las cuentas que hayas creado en este navegador y los cambios hechos.">
+              <div>
+                <Boton onClick={() => restaurarDemo()}>Restaurar datos de ejemplo</Boton>
+              </div>
+            </Seccion>
+          )}
         </div>
 
         <aside className="sticky top-16 hidden lg:block">

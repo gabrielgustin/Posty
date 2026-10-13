@@ -3,12 +3,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import estudiosDeEjemplo from "@/data/estudios.json";
-import { repositorio } from "@/lib/datos";
+import { repositorio, usaCuentaReal } from "@/lib/datos";
 import { nuevoId } from "@/lib/texto";
 import type { Accion, Estudio, Evento, Pieza } from "@/lib/tipos";
 
 interface Datos {
   listo: boolean;
+  // true si es una cuenta real (con sesión); false en la demostración pública.
+  real: boolean;
   estudios: Estudio[];
   piezas: Pieza[];
   historial: Evento[];
@@ -26,14 +28,21 @@ const Contexto = createContext<Datos | null>(null);
 
 export function ProveedorDatos({ children }: { children: React.ReactNode }) {
   const [listo, setListo] = useState(false);
+  const [real, setReal] = useState(false);
   const [estudios, setEstudios] = useState<Estudio[]>([]);
   const [piezas, setPiezas] = useState<Pieza[]>([]);
   const [historial, setHistorial] = useState<Evento[]>([]);
 
   const cargar = useCallback(
     () =>
-      Promise.all([repositorio.listarEstudios(), repositorio.listarPiezas(), repositorio.listarHistorial()]).then(
-        ([e, p, h]) => {
+      Promise.all([
+        repositorio.listarEstudios(),
+        repositorio.listarPiezas(),
+        repositorio.listarHistorial(),
+        usaCuentaReal(),
+      ]).then(
+        ([e, p, h, r]) => {
+          setReal(r);
           setEstudios(e);
           setPiezas(p);
           setHistorial(h);
@@ -60,18 +69,20 @@ export function ProveedorDatos({ children }: { children: React.ReactNode }) {
       fecha: new Date().toISOString(),
     };
     setHistorial((lista) => [...lista, evento]);
-    repositorio.registrarEvento(evento);
+    repositorio.registrarEvento(evento).catch(() => {});
   }, []);
 
   const valor = useMemo<Datos>(
     () => ({
       listo,
+      real,
       estudios,
       piezas,
       historial,
       guardarEstudio(estudio) {
         setEstudios((lista) => lista.map((x) => (x.id === estudio.id ? estudio : x)));
-        repositorio.guardarEstudio(estudio);
+        // Si la base rechaza el cambio, se vuelve a lo guardado en vez de dejar la pantalla mintiendo.
+        repositorio.guardarEstudio(estudio).catch(() => void cargar());
       },
       guardarPieza(pieza, accion, detalle) {
         const actualizada = { ...pieza, actualizada: new Date().toISOString() };
@@ -80,7 +91,7 @@ export function ProveedorDatos({ children }: { children: React.ReactNode }) {
             ? lista.map((x) => (x.id === pieza.id ? actualizada : x))
             : [...lista, actualizada],
         );
-        repositorio.guardarPieza(actualizada);
+        repositorio.guardarPieza(actualizada).catch(() => void cargar());
         if (accion) anotarEvento(actualizada, accion, detalle);
       },
       anotar(pieza, accion, detalle) {
@@ -97,7 +108,7 @@ export function ProveedorDatos({ children }: { children: React.ReactNode }) {
         await cargar();
       },
     }),
-    [listo, estudios, piezas, historial, cargar, anotarEvento],
+    [listo, real, estudios, piezas, historial, cargar, anotarEvento],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

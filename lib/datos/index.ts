@@ -12,6 +12,11 @@ async function elegir(): Promise<Repositorio> {
   return data.session ? repositorioSupabase : repositorioLocal;
 }
 
+// ¿Se está trabajando sobre una cuenta real (con sesión) o sobre la demostración local?
+export async function usaCuentaReal(): Promise<boolean> {
+  return (await elegir()) === repositorioSupabase;
+}
+
 export const repositorio: Repositorio = {
   listarEstudios: async () => (await elegir()).listarEstudios(),
   guardarEstudio: async (e) => (await elegir()).guardarEstudio(e),
