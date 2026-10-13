@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  async redirects() {
-    return [{ source: "/", destination: "/cambel/calendario", permanent: false }];
-  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

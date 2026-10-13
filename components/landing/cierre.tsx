@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { Icono } from "@/components/ui";
+import { SECCIONES } from "./barra";
+import { BotonInicio, Falta } from "./base";
+import { DEMO, NOMBRE, WHATSAPP } from "./contenido";
+
+export function Cierre() {
+  return (
+    <section className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">
+      <div className="rounded-3xl bg-tinta px-6 py-16 text-center text-fondo md:px-12 md:py-20">
+        <h2 className="mx-auto max-w-2xl text-balance text-3xl font-semibold tracking-tight md:text-5xl md:leading-[1.08]">
+          Empezá el mes con el contenido resuelto.
+        </h2>
+        <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed opacity-75">
+          Elegí tu plan, cargá tu marca y recibí el calendario listo para aprobar.
+        </p>
+        <BotonInicio variante="invertido" className="mt-9">
+          Quiero empezar
+          <Icono nombre="flecha" className="size-4" />
+        </BotonInicio>
+        {!WHATSAPP && (
+          <p className="mt-5">
+            <Falta>número de WhatsApp de ventas (por ahora los botones llevan a /alta)</Falta>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function Pie() {
+  return (
+    <footer className="border-t border-linea">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 text-sm text-suave md:flex-row md:items-center md:justify-between md:px-8">
+        <div>
+          <p className="text-lg font-semibold tracking-tight text-tinta">{NOMBRE}</p>
+          <p className="mt-1">Tu contenido para redes, cada mes.</p>
+        </div>
+        <nav className="flex flex-wrap gap-x-6 gap-y-2">
+          {SECCIONES.map((s) => (
+            <a key={s.ancla} href={s.ancla} className="transition hover:text-tinta">
+              {s.nombre}
+            </a>
+          ))}
+          {DEMO && (
+            <Link href={DEMO} className="transition hover:text-tinta">
+              Ver la demo
+            </Link>
+          )}
+        </nav>
+      </div>
+    </footer>
+  );
+}

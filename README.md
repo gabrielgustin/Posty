@@ -22,7 +22,7 @@ pnpm install
 pnpm dev
 ```
 
-Abrí http://localhost:3900. Si `pnpm` no te funciona, usá `npx pnpm install` y `npx pnpm dev`.
+Abrí http://localhost:3900 para ver la landing de venta, o http://localhost:3900/cambel/calendario para entrar al panel. Si `pnpm` no te funciona, usá `npx pnpm install` y `npx pnpm dev`.
 
 No hace falta configurar nada: la demo abre con datos de ejemplo y funciona sin internet.
 
@@ -55,6 +55,7 @@ Antes de cada reunión: Perfil → "Restaurar datos de ejemplo". Las fechas de l
 
 | Carpeta | Qué hay |
 | --- | --- |
+| `app/page.tsx` y `components/landing` | La landing de venta (`/`). Los datos que faltan definir (precios, WhatsApp y condiciones) se completan en `components/landing/contenido.ts`. |
 | `app/[estudio]/…` | Las seis pantallas. Cada cuenta tiene su propia dirección (`/cambel/…`). En el código una cuenta se llama `Estudio`. |
 | `app/alta` | Lugar reservado para la inscripción de nuevas cuentas. |
 | `app/api/generar` | Servicio que redacta el contenido de una pieza. |
