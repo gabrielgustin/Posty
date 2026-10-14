@@ -13,7 +13,7 @@ SaaS por suscripción: planifica y arma el contenido mensual de redes de una mar
 - **Secretos**: nunca en archivos, memoria ni chat. `.env*` queda fuera de git; los `NEXT_PUBLIC_*` se inlinean al compilar.
 - **URLs**: `/` landing, `/alta`, `/ingresar`, `/admin`, `/terminos`, `/privacidad`, `/<cuenta>/…` panel, `/api/…`. No cambiar las existentes sin avisar.
 - **Next.js 16**: leer la guía en `node_modules/next/dist/docs/` antes de usar una API.
-- **Flujo**: rama + PR con vista previa; el merge lo hace Gabriel. No tocar producción ni gastar plata sin confirmar.
+- **Flujo**: cambios directo a `main` (Vercel publica solo); ramas y PR solo si Gabriel los pide. No tocar producción ni gastar plata sin confirmar.
 - **Hecho** = `pnpm lint` y `pnpm build` pasan.
 
 ## Áreas
