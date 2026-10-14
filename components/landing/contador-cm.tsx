@@ -44,7 +44,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
         <p className="text-center" aria-live="polite">
           <span className="titulo text-2xl">{marcas}</span>{" "}
           <span className="text-sm text-suave">marcas</span>
-          <span className="block text-xs text-suave">{formatoPesos(Math.round(precio / marcas))} por marca</span>
+          <span className="block text-xs text-suave">{marcas <= MARCAS_BASE ? `${formatoPesos(PRECIO_POR_MARCA)} por marca` : `${MARCAS_BASE} × ${formatoPesos(PRECIO_POR_MARCA)} + ${marcas - MARCAS_BASE} × ${formatoPesos(POR_MARCA_EXTRA)}`}</span>
         </p>
         <button
           type="button"
