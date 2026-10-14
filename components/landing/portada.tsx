@@ -34,7 +34,7 @@ export function Portada() {
             </a>
           </div>
           <ul
-            className="entrada mt-8 flex flex-col gap-2.5 text-[15px] font-medium text-tinta sm:flex-row sm:flex-wrap sm:gap-x-6"
+            className="entrada mt-8 flex flex-col gap-2.5 text-[15px] font-medium text-tinta"
             style={{ "--retraso": "300ms" } as React.CSSProperties}
           >
             {CLAVES.map((clave) => (
