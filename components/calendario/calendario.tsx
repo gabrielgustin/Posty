@@ -5,12 +5,14 @@ import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
 import { DIAS_SEMANA, fechaCorta, fechaLarga, hoyISO, nombreMes, semanasDelMes } from "@/lib/fechas";
+import { guardarContexto, hayContexto, leerContexto, temasDelContexto, type ContextoMes } from "@/lib/contexto-mes";
 import { pedirContenido } from "@/lib/ia/cliente";
 import { memoriaDe } from "@/lib/memoria";
 import { areaSugerida, horarioSugerido } from "@/lib/piezas";
 import { historiaNueva, huecosDelMes, temasEnOrden, usoDelPlan } from "@/lib/planificador";
 import { nuevoId } from "@/lib/texto";
 import { esPublicacion, ESTADOS, FORMATOS, PLANES, porRevisar, type Formato, type Pieza } from "@/lib/tipos";
+import { ContanosDelMes } from "./contanos-del-mes";
 import { PanelPieza } from "./panel-pieza";
 import { PrimerosPasos } from "./primeros-pasos";
 
@@ -77,6 +79,8 @@ function Mes() {
   const [destino, setDestino] = useState<string | null>(null);
   const [progreso, setProgreso] = useState<string | null>(null);
   const [avisoPlan, setAvisoPlan] = useState<string | null>(null);
+  const [contando, setContando] = useState(false);
+  const [contexto, setContexto] = useState<ContextoMes>(() => leerContexto(estudio?.id ?? "", `${anio}-${String(mes + 1).padStart(2, "0")}`));
 
   const prefijo = `${anio}-${String(mes + 1).padStart(2, "0")}`;
   const delMes = useMemo(() => piezas.filter((p) => p.fecha.startsWith(prefijo)), [piezas, prefijo]);
@@ -105,10 +109,20 @@ function Mes() {
 
   // Completa el mes según el plan: primero las publicaciones y el reel, después
   // las historias, que acompañan a la publicación más cercana.
-  async function completarMes() {
+  // Antes de armar, se le hacen unas preguntas cortas para que el contenido sea más personal.
+  function abrirContanos() {
+    setContexto(leerContexto(estudio!.id, prefijo));
+    setContando(true);
+  }
+
+  async function completarMes(ctx: ContextoMes) {
     const actual = estudio!;
     const locales = [...piezas];
-    const temas = temasEnOrden(actual, memoriaDe(locales));
+    // Lo que la persona quiere sumar va primero: cada idea se vuelve una pieza del mes.
+    const propios = temasDelContexto(ctx);
+    const vistos = new Set(propios.map((t) => t.toLowerCase()));
+    const temas = [...propios, ...temasEnOrden(actual, memoriaDe(locales)).filter((t) => !vistos.has(t.toLowerCase()))];
+    const contextoMes = hayContexto(ctx) ? ctx : undefined;
     if (temas.length === 0) {
       setAvisoPlan("Cargá temas en el perfil de la marca para poder planificar el mes.");
       return;
@@ -142,7 +156,13 @@ function Mes() {
         } else {
           const tema = temas[siguienteTema++ % temas.length];
           const area = areaSugerida(tema, actual.areas) ?? actual.areas[0] ?? "";
-          const r = await pedirContenido(actual, { tema, formato: hueco.formato, area, memoria: memoriaDe(locales) });
+          const r = await pedirContenido(actual, {
+            tema,
+            formato: hueco.formato,
+            area,
+            memoria: memoriaDe(locales),
+            contextoMes,
+          });
           nueva = { ...base, area, tema, contenido: r.contenido };
         }
         guardarPieza(nueva, "planificada");
@@ -194,7 +214,7 @@ function Mes() {
         piezas={piezas}
         historial={historial}
         armando={!!progreso}
-        onArmarMes={completarMes}
+        onArmarMes={abrirContanos}
       />
 
       <Tarjeta className="mb-4 p-4 md:p-5">
@@ -203,7 +223,7 @@ function Mes() {
             <p className="text-sm font-semibold">Plan {plan.nombre}</p>
             <p className="text-xs text-suave">{plan.resumen}</p>
           </div>
-          <Boton variante={huecos.length > 0 ? "primario" : "secundario"} disabled={huecos.length === 0 || !!progreso} onClick={completarMes}>
+          <Boton variante={huecos.length > 0 ? "primario" : "secundario"} disabled={huecos.length === 0 || !!progreso} onClick={abrirContanos}>
             <Icono nombre="generar" className="size-4" />
             {progreso ?? (huecos.length > 0 ? `Completar el mes (${huecos.length} piezas)` : "Mes completo")}
           </Boton>
@@ -377,6 +397,20 @@ function Mes() {
       </section>
 
       {seleccionada && <PanelPieza key={seleccionada.id} pieza={seleccionada} onCerrar={() => setAbierta(null)} />}
+
+      <ContanosDelMes
+        abierta={contando}
+        mes={nombreMes(anio, mes)}
+        piezas={huecos.length}
+        areas={estudio.areas}
+        inicial={contexto}
+        onCerrar={() => setContando(false)}
+        onArmar={(ctx) => {
+          guardarContexto(estudio.id, prefijo, ctx);
+          setContando(false);
+          void completarMes(ctx);
+        }}
+      />
     </>
   );
 }

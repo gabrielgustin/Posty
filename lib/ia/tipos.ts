@@ -1,3 +1,4 @@
+import type { ContextoMes } from "@/lib/contexto-mes";
 import type { Recuerdo } from "@/lib/memoria";
 import type { Contenido, Estudio, Formato } from "@/lib/tipos";
 
@@ -23,6 +24,8 @@ export interface Solicitud {
   anterior?: Contenido;
   // Lo que la marca ya generó, para no repetirlo.
   memoria?: Recuerdo[];
+  // Lo que la marca contó antes de armar el mes (novedades, qué destacar, fechas).
+  contextoMes?: ContextoMes;
 }
 
 // "claude": escrito por la IA. "ejemplo": texto prearmado para ese tema.

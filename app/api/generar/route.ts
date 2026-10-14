@@ -1,4 +1,5 @@
 import { autorizarIA } from "@/lib/ia/acceso";
+import { limpiarContexto } from "@/lib/contexto-mes";
 import { generarTexto, iaDisponible } from "@/lib/ia/generarTexto";
 import type { Solicitud } from "@/lib/ia/tipos";
 import { FORMATOS } from "@/lib/tipos";
@@ -27,5 +28,6 @@ export async function POST(request: Request) {
   const acceso = await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "generar");
   if (!acceso.ok) return acceso.respuesta;
   await acceso.registrar(cuerpo.formato);
-  return Response.json(await generarTexto(cuerpo));
+  // Solo viajan los campos conocidos y con su tope de largo.
+  return Response.json(await generarTexto({ ...cuerpo, contextoMes: limpiarContexto(cuerpo.contextoMes) }));
 }

@@ -3,6 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { CATEGORIAS, revisar, type Alerta } from "@/lib/cumplimiento";
 import { FORMATOS, type Contenido, type Formato } from "@/lib/tipos";
+import { describirContexto } from "@/lib/contexto-mes";
 import { contenidoDeEjemplo } from "./ejemplos";
 import { describirMemoria, describirPerfil, FORMATO_DE_PIEZA, reglasDe } from "./perfil";
 import { MAX_PUNTOS, type Resultado, type Solicitud } from "./tipos";
@@ -57,6 +58,11 @@ ${describirMemoria(s.memoria)}`;
 
 function pedido(s: Solicitud, alertas?: Alerta[]) {
   const partes = [`Área o servicio: ${s.area}`, `Formato: ${FORMATOS[s.formato].toLowerCase()}`, `Tema: ${s.tema}`];
+  if (s.contextoMes) {
+    partes.push(
+      `Lo que la marca te cuenta de este mes (usalo para que la pieza sea más personal y actual; no inventes datos, fechas ni precios que no estén acá ni en el perfil):\n${describirContexto(s.contextoMes)}`,
+    );
+  }
   if (s.anterior) partes.push(`Versión anterior de la pieza:\n${JSON.stringify(s.anterior, null, 2)}`);
   if (s.comentario) partes.push(`La marca pidió estos cambios sobre la versión anterior: ${s.comentario}`);
   if (alertas?.length) {
