@@ -74,7 +74,7 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         )}
       </div>
       <p className="mt-2 text-[15px] text-suave">
-        Unas {publicaciones * 4} publicaciones y {historias * 4} historias al mes
+        Hasta {publicaciones * 4} publicaciones y {historias * 4} historias al mes
         {reels ? `, más ${plural(reels, "reel", "reels")}` : ""}.
       </p>
 
