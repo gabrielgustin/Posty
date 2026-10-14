@@ -1,24 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Miniatura } from "@/components/piezas/miniatura";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, Encabezado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
 import {
+  compartirArchivos,
   copiar,
   descargar,
   descargarPaquete,
   descargarTodo,
   descargarVideo,
+  descripcionDe,
   imagenesDe,
+  prepararParaCompartir,
+  puedeCompartirArchivos,
   puedeGrabarVideo,
 } from "@/lib/exportar";
 import { fechaLarga, hoyISO } from "@/lib/fechas";
 import { guionDe, laminasDe } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
 
-const PASOS = ["Descargá el material", "Copiá el texto y los hashtags", "Publicá en el horario sugerido", "Marcala como publicada"];
+const PASOS = ["Descargá o compartí el material", "Copiá el texto y los hashtags", "Publicá en el horario sugerido", "Marcala como publicada"];
 
 function diasHasta(fecha: string) {
   return Math.round((Date.parse(fecha) - Date.parse(hoyISO())) / 86_400_000);
@@ -54,6 +58,14 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
   const [tarea, setTarea] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [abierto, setAbierto] = useState(false);
+  // Compartir directo a Instagram: solo en navegadores que pueden mandar archivos al menú de compartir.
+  // (en el servidor y en la primera pintura vale false, para no desfasar la página).
+  const puedeCompartir = useSyncExternalStore(
+    () => () => {},
+    puedeCompartirArchivos,
+    () => false,
+  );
+  const [paraCompartir, setParaCompartir] = useState<File[] | null>(null);
   const vertical = pieza.formato === "historia" || pieza.formato === "reel";
   const publicada = pieza.estado === "publicada";
   const { texto, hashtags } = pieza.contenido;
@@ -69,6 +81,24 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
       setError(e instanceof Error ? e.message : "Uy, algo falló al preparar la descarga. Probá de nuevo.");
     } finally {
       setTarea(null);
+    }
+  }
+
+  // Paso 1: arma los archivos y copia la descripción. El menú de compartir se abre en el paso 2, con un toque nuevo.
+  const prepararInstagram = () =>
+    hacer("Preparando para Instagram…", async () => {
+      const archivos = await prepararParaCompartir(estudio, pieza, (p) => setTarea(`Preparando el video… ${p}%`));
+      await copiar(descripcionDe(pieza));
+      setParaCompartir(archivos);
+    });
+
+  async function abrirInstagram() {
+    if (!paraCompartir) return;
+    setError(null);
+    try {
+      if (await compartirArchivos(paraCompartir)) anotar(pieza, "descargada", "Compartida a Instagram");
+    } catch {
+      setError("No pudimos abrir el menú de compartir. Probá descargando el material.");
     }
   }
 
@@ -141,16 +171,49 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
         </div>
       )}
 
+      {!publicada && puedeCompartir && (
+        <div className="mt-4 rounded-2xl bg-realce p-3.5 md:p-4">
+          {paraCompartir ? (
+            <>
+              <p className="text-sm">
+                <strong>Listo.</strong> Ya copiamos el texto y los hashtags: elegí Instagram en el menú y pegalos como
+                descripción.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Boton variante="primario" className="min-h-11" onClick={abrirInstagram}>
+                  <Icono nombre="entrega" className="size-4" />
+                  Compartir en Instagram
+                </Boton>
+                <Boton variante="sutil" onClick={() => setParaCompartir(null)}>
+                  Cancelar
+                </Boton>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="min-w-0 flex-1 text-sm">
+                <strong>Publicalo en Instagram desde acá.</strong> Armamos el material y lo mandás a la app en dos
+                toques.
+              </p>
+              <Boton variante="primario" className="min-h-11" disabled={!!tarea} onClick={prepararInstagram}>
+                <Icono nombre="entrega" className="size-4" />
+                Publicar en Instagram
+              </Boton>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="mt-4 flex flex-wrap gap-2">
         {pieza.formato === "post" && (
-          <Boton variante={publicada ? "secundario" : "primario"} disabled={!!tarea} onClick={() => bajarImagen()}>
+          <Boton variante={publicada || puedeCompartir ? "secundario" : "primario"} disabled={!!tarea} onClick={() => bajarImagen()}>
             <Icono nombre="entrega" className="size-4" />
             Descargar imagen
           </Boton>
         )}
         {pieza.formato === "carrusel" && (
           <Boton
-            variante={publicada ? "secundario" : "primario"}
+            variante={publicada || puedeCompartir ? "secundario" : "primario"}
             disabled={!!tarea}
             onClick={() => hacer("Armando el ZIP del carrusel…", () => descargarPaquete(estudio, pieza))}
           >
@@ -162,7 +225,7 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
           <>
             {puedeGrabarVideo() && (
               <Boton
-                variante={publicada ? "secundario" : "primario"}
+                variante={publicada || puedeCompartir ? "secundario" : "primario"}
                 disabled={!!tarea}
                 onClick={() =>
                   hacer("Preparando el video…", () => descargarVideo(estudio, pieza, (p) => setTarea(`Grabando el video… ${p}%`)))
