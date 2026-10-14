@@ -15,7 +15,7 @@ const VENTAJAS_IMPARABLE: string[] = ["Tus propias fotos en las piezas", "Más m
 const COMUNES = ["Calendario del mes armado", "Tu marca en cada pieza", "Revisión y aprobación antes de publicar"];
 
 // Cada línea del cupo lleva como viñeta el mismo símbolo que se ve en "Una semana tipo".
-type Viñeta = Dia | "reel" | "check";
+type Viñeta = Dia | "reel";
 const plural = (cantidad: number, uno: string, varios: string) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
 
 // Reparto de ejemplo del cupo semanal, alternando historias y publicaciones.
@@ -97,25 +97,19 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         </div>
       </div>
 
-      <ul className="mt-7 flex flex-col gap-3 text-[15px]">
-        {incluye.map(({ texto, vineta }) => (
-          <li key={texto} className="flex items-start gap-3">
-            <span className="mt-0.5 grid size-4 shrink-0 place-items-center">
-              {vineta === "check" ? (
-                <Icono nombre="check" className="size-4" />
-              ) : vineta === "reel" ? (
-                <Icono nombre="reel" className="size-4" />
-              ) : (
-                <Marca dia={vineta} />
-              )}
-            </span>
-            <span className={vineta === "check" ? "" : "font-semibold"}>{texto}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="mb-9 mt-7 rounded-2xl bg-[var(--sol)]/30 p-4">
+        <ul className="flex flex-col gap-3 border-b border-tinta/15 pb-4 text-[15px]">
+          {incluye.map(({ texto, vineta }) => (
+            <li key={texto} className="flex items-start gap-3">
+              <span className="mt-0.5 grid size-5 shrink-0 place-items-center">
+                {vineta === "reel" ? <Icono nombre="reel" className="size-4" /> : <Marca dia={vineta as Dia} />}
+              </span>
+              <span className="font-semibold">{texto}</span>
+            </li>
+          ))}
+        </ul>
 
-      <div className="mb-9 mt-6 rounded-2xl bg-[var(--sol)]/30 p-4">
-        <p className="text-sm font-semibold">{plan === "avanzado" ? `Todo lo de ${PLANES.inicial.nombre}:` : "Qué incluye:"}</p>
+        <p className="mt-4 text-sm font-semibold">{plan === "avanzado" ? `Todo lo de ${PLANES.inicial.nombre}:` : "Qué incluye:"}</p>
         <ul className="mt-3 flex flex-col gap-2.5">
           {COMUNES.map((texto) => (
             <li key={texto} className="flex items-start gap-3 text-[15px]">
