@@ -12,11 +12,10 @@ export const PRECIO_POR_MARCA = 25_000;
 export const MARCAS_BASE = 6;
 export const POR_MARCA_EXTRA = 20_000;
 
-export function precioCm(marcas: number) {
+// `porMarca` y `extra` salen de los ajustes del dueño (consola /admin); por defecto, la tabla pública.
+export function precioCm(marcas: number, porMarca = PRECIO_POR_MARCA, extra = POR_MARCA_EXTRA) {
   const n = Math.min(Math.max(Math.round(marcas), MARCAS_MINIMAS), MARCAS_MAXIMAS);
-  return n <= MARCAS_BASE
-    ? n * PRECIO_POR_MARCA
-    : MARCAS_BASE * PRECIO_POR_MARCA + (n - MARCAS_BASE) * POR_MARCA_EXTRA;
+  return n <= MARCAS_BASE ? n * porMarca : MARCAS_BASE * porMarca + (n - MARCAS_BASE) * extra;
 }
 
 // Espacio sin corte entre el signo y el monto: que "$" no quede solo al final de una línea.

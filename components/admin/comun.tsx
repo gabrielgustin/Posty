@@ -1,4 +1,5 @@
-import type { Rentabilidad } from "@/lib/admin/metricas";
+import type { TipoMovimiento } from "@/lib/admin/almacen";
+import type { Prueba, Rentabilidad } from "@/lib/admin/metricas";
 
 const ESTILO: Record<Rentabilidad, { texto: string; clases: string }> = {
   rentable: { texto: "Rentable", clases: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200" },
@@ -36,9 +37,32 @@ export function Dato({ titulo, valor, nota, alerta }: { titulo: string; valor: s
 const fechaLarga = (iso: string) =>
   new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short" }).format(new Date(`${iso}T12:00:00`));
 
-export function EtiquetaCobro({ cobro, proximo }: { cobro: "al-dia" | "vencido" | "sin-cobros"; proximo: string | null }) {
+export function EtiquetaCobro({
+  cobro,
+  proximo,
+  prueba,
+}: {
+  cobro: "al-dia" | "vencido" | "sin-cobros" | "prueba";
+  proximo: string | null;
+  prueba?: Prueba | null;
+}) {
+  if (prueba && cobro === "prueba") {
+    const urgente = prueba.fase === "por-vencer";
+    return (
+      <span
+        className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
+          urgente
+            ? "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200"
+            : "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-200"
+        }`}
+      >
+        Mes gratis · {prueba.dias === 0 ? "termina hoy" : prueba.dias === 1 ? "queda 1 día" : `quedan ${prueba.dias} días`}
+      </span>
+    );
+  }
   if (cobro === "sin-cobros") return <span className="text-suave">—</span>;
   const vencido = cobro === "vencido";
+  const gratisTerminado = vencido && prueba?.fase === "terminada";
   return (
     <span
       className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -47,7 +71,25 @@ export function EtiquetaCobro({ cobro, proximo }: { cobro: "al-dia" | "vencido" 
           : "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200"
       }`}
     >
-      {vencido ? "Vencido" : `Al día${proximo ? ` · vence ${fechaLarga(proximo)}` : ""}`}
+      {gratisTerminado ? "Terminó el mes gratis" : vencido ? "Vencido" : `Al día${proximo ? ` · vence ${fechaLarga(proximo)}` : ""}`}
+    </span>
+  );
+}
+
+const TIPOS: Record<TipoMovimiento, { texto: string; clases: string }> = {
+  alta: { texto: "Alta", clases: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200" },
+  plan: { texto: "Plan", clases: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-200" },
+  baja: { texto: "Baja", clases: "bg-red-100 text-red-900 dark:bg-red-400/15 dark:text-red-200" },
+  cobro: { texto: "Cobro", clases: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200" },
+  mensaje: { texto: "Mensaje", clases: "bg-violet-100 text-violet-900 dark:bg-violet-400/15 dark:text-violet-200" },
+  otro: { texto: "Otro", clases: "bg-realce text-suave" },
+};
+
+export function EtiquetaMovimiento({ tipo = "otro" }: { tipo?: TipoMovimiento }) {
+  const t = TIPOS[tipo] ?? TIPOS.otro;
+  return (
+    <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${t.clases}`}>
+      {t.texto}
     </span>
   );
 }

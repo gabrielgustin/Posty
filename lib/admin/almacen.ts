@@ -1,3 +1,4 @@
+import { POR_MARCA_EXTRA, PRECIO_POR_MARCA } from "@/lib/precios";
 import type { Plan } from "@/lib/tipos";
 
 // Lo que el dueño anota sobre sus clientes y sobre su propia cuenta de resultados.
@@ -14,11 +15,19 @@ export interface Ajustes {
   comision: number;
   // Margen mínimo (en %) para considerar rentable a un cliente.
   margenMinimo: number;
+  // Plan Community Manager: pesos por marca hasta la 6ª y por cada marca desde la 7ª.
+  cmPorMarca: number;
+  cmExtra: number;
 }
+
+// Qué clase de movimiento es, para mostrarlo ordenado en la ficha del cliente.
+export type TipoMovimiento = "alta" | "plan" | "baja" | "cobro" | "mensaje" | "otro";
 
 export interface Movimiento {
   fecha: string;
   texto: string;
+  // Los movimientos anteriores no lo tienen: se muestran como "otro".
+  tipo?: TipoMovimiento;
 }
 
 // Un cobro de la suscripción. Hoy los de /alta son simulados (no pasó plata de verdad).
@@ -47,6 +56,8 @@ export const AJUSTES_INICIALES: Ajustes = {
   cotizacion: null,
   comision: 0,
   margenMinimo: 60,
+  cmPorMarca: PRECIO_POR_MARCA,
+  cmExtra: POR_MARCA_EXTRA,
 };
 
 export const FICHA_VACIA: Ficha = { cobros: [], nota: "", movimientos: [] };
@@ -71,8 +82,8 @@ export function leerAdmin(): DatosAdmin {
   return { ajustes: AJUSTES_INICIALES, fichas: {} };
 }
 
-// Lo llama /alta al crear una cuenta: anota el día de alta y el primer cobro.
-export function registrarAlta(slug: string, cobro: { referencia: string; monto: number | null }) {
+// Lo llama /alta al crear una cuenta: anota el día de alta y el período del primer mes gratis.
+export function registrarAlta(slug: string) {
   const datos = leerAdmin();
   const fecha = new Date().toISOString().slice(0, 10);
   const previa = datos.fichas[slug] ?? FICHA_VACIA;
@@ -83,8 +94,12 @@ export function registrarAlta(slug: string, cobro: { referencia: string; monto: 
       [slug]: {
         ...previa,
         desde: fecha,
-        cobros: [{ fecha, monto: cobro.monto, referencia: cobro.referencia, estado: "pagado" }, ...previa.cobros],
-        movimientos: [{ fecha, texto: "Alta de la suscripción" }, ...previa.movimientos],
+        // El primer mes es gratis: queda anotado como un período cubierto de $ 0.
+        cobros: [{ fecha, monto: 0, referencia: "mes-gratis", estado: "pagado" }, ...previa.cobros],
+        movimientos: [
+          { fecha, texto: "Alta de la suscripción con el primer mes gratis", tipo: "alta" },
+          ...previa.movimientos,
+        ],
       },
     },
   });

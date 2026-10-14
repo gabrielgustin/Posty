@@ -23,6 +23,8 @@ export async function leerAdminDeBase(): Promise<DatosAdmin> {
         cotizacion: fila.cotizacion == null ? null : Number(fila.cotizacion),
         comision: Number(fila.comision ?? 0),
         margenMinimo: Number(fila.margen_minimo ?? 60),
+        cmPorMarca: Number((fila.precios as Record<string, unknown> | null)?.cmPorMarca ?? AJUSTES_INICIALES.cmPorMarca),
+        cmExtra: Number((fila.precios as Record<string, unknown> | null)?.cmExtra ?? AJUSTES_INICIALES.cmExtra),
       }
     : AJUSTES_INICIALES;
 
@@ -55,7 +57,8 @@ export async function guardarAjustesEnBase(a: Ajustes) {
   comprobar(
     await supabase().from("ajustes").upsert({
       id: 1,
-      precios: a.precios,
+      // Los valores del plan Community Manager van dentro del mismo jsonb: no hace falta una columna nueva.
+      precios: { ...a.precios, cmPorMarca: a.cmPorMarca, cmExtra: a.cmExtra },
       cotizacion: a.cotizacion,
       comision: a.comision,
       margen_minimo: a.margenMinimo,

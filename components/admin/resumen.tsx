@@ -6,6 +6,7 @@ import { useAdmin } from "@/components/admin/usar-admin";
 import { Dato, EtiquetaCobro, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { CAMPO, Encabezado, Tarjeta } from "@/components/ui";
 import { dolares, NOMBRE_PLAN, nombreMes, pesos, type Rentabilidad } from "@/lib/admin/metricas";
+import { precioCm } from "@/lib/precios";
 import { PLANES, type Plan } from "@/lib/tipos";
 
 const ORDEN: Record<Rentabilidad, number> = { perdida: 0, ajustar: 1, "sin-datos": 2, rentable: 3, suspendida: 4 };
@@ -40,6 +41,24 @@ function Ajustes({ ajustes, guardarAjustes }: Pick<UsoAdmin, "ajustes" | "guarda
           </label>
         ))}
         <label className="block text-sm font-medium">
+          Community Manager: por marca, hasta la 6ª (pesos)
+          <input
+            inputMode="numeric"
+            defaultValue={ajustes.cmPorMarca}
+            onBlur={(e) => guardarAjustes({ cmPorMarca: numero(e.target.value) ?? ajustes.cmPorMarca })}
+            className={`${CAMPO} mt-1.5`}
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Community Manager: cada marca desde la 7ª (pesos)
+          <input
+            inputMode="numeric"
+            defaultValue={ajustes.cmExtra}
+            onBlur={(e) => guardarAjustes({ cmExtra: numero(e.target.value) ?? ajustes.cmExtra })}
+            className={`${CAMPO} mt-1.5`}
+          />
+        </label>
+        <label className="block text-sm font-medium">
           Pesos por dólar
           <input
             inputMode="decimal"
@@ -68,6 +87,16 @@ function Ajustes({ ajustes, guardarAjustes }: Pick<UsoAdmin, "ajustes" | "guarda
           />
         </label>
       </div>
+      <div className="mt-5 border-t border-linea pt-4">
+        <p className="text-sm font-medium">Así queda el plan Community Manager según las marcas</p>
+        <div className="mt-2 flex flex-wrap gap-2 text-xs">
+          {[3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+            <span key={n} className="rounded-full bg-realce px-3 py-1.5 tabular-nums">
+              {n} marcas · <strong>{pesos(precioCm(n, ajustes.cmPorMarca, ajustes.cmExtra))}</strong>
+            </span>
+          ))}
+        </div>
+      </div>
     </Tarjeta>
   );
 }
@@ -76,13 +105,19 @@ export function Resumen() {
   const { listo, mes, clientes, ajustes, guardarAjustes } = useAdmin();
   const [verAjustes, setVerAjustes] = useState(false);
   const [busqueda, setBusqueda] = useState("");
-  const [filtro, setFiltro] = useState<"todos" | "activos" | "baja" | "atencion">("todos");
+  const [filtro, setFiltro] = useState<"todos" | "activos" | "baja" | "gratis" | "vencidos" | "pidieron" | "atencion">("todos");
+  const [copiado, setCopiado] = useState(false);
 
   if (!listo) return <p className="text-suave">Cargando…</p>;
 
   const activos = clientes.filter((c) => c.estado === "activa");
   const suspendidos = clientes.length - activos.length;
-  const ingreso = activos.every((c) => c.ingreso != null) ? activos.reduce((s, c) => s + (c.ingreso ?? 0), 0) : null;
+  // Los que están en su mes gratis todavía no pagan: no suman al ingreso, pero su consumo sí es un costo.
+  const pagan = activos.filter((c) => !c.prueba);
+  const enGratis = activos.filter((c) => c.prueba && c.prueba.fase !== "terminada");
+  const porVencer = enGratis.filter((c) => c.prueba?.fase === "por-vencer").sort((a, b) => (a.prueba?.dias ?? 0) - (b.prueba?.dias ?? 0));
+  const gratisTerminados = activos.filter((c) => c.prueba?.fase === "terminada");
+  const ingreso = pagan.every((c) => c.ingreso != null) ? pagan.reduce((s, c) => s + (c.ingreso ?? 0), 0) : null;
   const usd = activos.reduce((s, c) => s + c.consumo.usd, 0);
   const costo =
     ajustes.cotizacion != null && ingreso != null
@@ -93,12 +128,15 @@ export function Resumen() {
   const frios = activos.filter((c) => c.diasSinActividad != null && c.diasSinActividad >= 14).length;
   const faltaConfigurar = ingreso == null || ajustes.cotizacion == null;
 
-  const vencidos = activos.filter((c) => c.cobro === "vencido").length;
+  const vencidos = activos.filter((c) => c.cobro === "vencido" && c.prueba?.fase !== "terminada").length;
   const texto = busqueda.trim().toLowerCase();
   const lista = clientes
     .filter((c) => {
       if (filtro === "activos" && c.estado !== "activa") return false;
       if (filtro === "baja" && c.estado !== "suspendida") return false;
+      if (filtro === "gratis" && !c.prueba) return false;
+      if (filtro === "vencidos" && c.cobro !== "vencido") return false;
+      if (filtro === "pidieron" && !c.estudio.bajaSolicitada) return false;
       if (filtro === "atencion" && c.rentabilidad !== "perdida" && c.rentabilidad !== "ajustar" && c.cobro !== "vencido") return false;
       if (!texto) return true;
       const e = c.estudio;
@@ -108,27 +146,40 @@ export function Resumen() {
 
   function exportar() {
     const filas = [
-      ["Cliente", "Cuenta", "Email", "Plan", "Estado", "Piezas del mes", "Consumo IA (USD)", "Ingreso (ARS)", "Margen (ARS)", "Cobro", "Cliente desde"],
-      ...clientes.map((c) => [
+      ["Cliente", "Cuenta", "Email", "WhatsApp", "Plan", "Estado", "Piezas del mes", "Consumo IA (USD)", "Ingreso (ARS)", "Margen (ARS)", "Cobro", "Mes gratis hasta", "Cliente desde"],
+      ...lista.map((c) => [
         c.estudio.nombre,
         c.estudio.slug,
         c.estudio.contacto.email,
+        c.estudio.contacto.whatsapp,
         NOMBRE_PLAN(c.estudio.plan),
         c.estado === "activa" ? "Activa" : "De baja",
         c.consumo.piezas,
         c.consumo.usd.toFixed(2),
         c.ingreso ?? "",
         c.margen != null ? Math.round(c.margen) : "",
-        c.cobro === "vencido" ? "Vencido" : c.cobro === "al-dia" ? "Al día" : "",
+        c.cobro === "vencido" ? "Vencido" : c.cobro === "al-dia" ? "Al día" : c.cobro === "prueba" ? "Mes gratis" : "",
+        c.prueba?.hasta ?? "",
         c.desde ?? "",
       ]),
     ];
     const csv = filas.map((f) => f.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const enlace = document.createElement("a");
     enlace.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
-    enlace.download = `posty-clientes-${mes}.csv`;
+    enlace.download = `posty-clientes-${filtro}-${mes}.csv`;
     enlace.click();
     URL.revokeObjectURL(enlace.href);
+  }
+
+  async function copiarEmails() {
+    const emails = [...new Set(lista.map((c) => c.estudio.contacto.email.trim()).filter(Boolean))];
+    try {
+      await navigator.clipboard.writeText(emails.join(", "));
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      window.prompt("Copiá los emails:", emails.join(", "));
+    }
   }
 
   return (
@@ -140,7 +191,7 @@ export function Resumen() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Dato titulo="Clientes activos" valor={String(activos.length)} nota={suspendidos ? `${suspendidos} de baja` : "Ninguno de baja"} />
-        <Dato titulo="Ingreso del mes" valor={pesos(ingreso)} nota={ingreso == null ? "Cargá los precios de los planes" : "Suma de los planes activos"} />
+        <Dato titulo="Ingreso del mes" valor={pesos(ingreso)} nota={ingreso == null ? "Cargá los precios de los planes" : enGratis.length > 0 ? `Sin contar ${enGratis.length} en mes gratis` : "Suma de los planes activos"} />
         <Dato
           titulo="Consumo de IA (estimado)"
           valor={dolares(usd)}
@@ -152,6 +203,28 @@ export function Resumen() {
           nota={margen != null && ingreso ? `${Math.round((margen / ingreso) * 100)}% del ingreso` : "Falta cargar precios y dólar"}
         />
       </div>
+
+      {(porVencer.length > 0 || gratisTerminados.length > 0) && (
+        <div role="status" className="rounded-2xl border border-sky-300 bg-sky-50 p-4 text-sm text-sky-950 dark:bg-sky-400/10 dark:text-sky-100">
+          <p className="font-semibold">Mes gratis: hay que escribirles para coordinar el cobro</p>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {[...gratisTerminados, ...porVencer].map((c) => (
+              <li key={c.estudio.id} className="flex flex-wrap items-center gap-x-3">
+                <Link href={`/admin/clientes/${c.estudio.slug}`} className="font-semibold underline underline-offset-4">
+                  {c.estudio.nombre}
+                </Link>
+                <span>
+                  {c.prueba?.fase === "terminada"
+                    ? `terminó hace ${Math.abs(c.prueba.dias)} ${Math.abs(c.prueba.dias) === 1 ? "día" : "días"}`
+                    : c.prueba?.dias === 0
+                      ? "termina hoy"
+                      : `${c.prueba?.dias === 1 ? "queda 1 día" : `quedan ${c.prueba?.dias} días`} (hasta el ${c.prueba?.hasta.split("-").reverse().join("/")})`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {(atencion > 0 || frios > 0 || vencidos > 0) && (
         <div role="status" className="rounded-2xl border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-400/10 dark:text-amber-100">
@@ -174,6 +247,9 @@ export function Resumen() {
           <option value="todos">Todos</option>
           <option value="activos">Activos</option>
           <option value="baja">De baja</option>
+          <option value="gratis">En mes gratis</option>
+          <option value="vencidos">Con cobro vencido</option>
+          <option value="pidieron">Pidieron la baja</option>
           <option value="atencion">Piden atención</option>
         </select>
         <button
@@ -181,7 +257,14 @@ export function Resumen() {
           onClick={exportar}
           className="inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-bold hover:bg-realce"
         >
-          Descargar planilla (CSV)
+          Descargar planilla ({lista.length}) · CSV
+        </button>
+        <button
+          type="button"
+          onClick={copiarEmails}
+          className="inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-bold hover:bg-realce"
+        >
+          {copiado ? "¡Copiados!" : "Copiar emails"}
         </button>
       </div>
 
@@ -217,7 +300,7 @@ export function Resumen() {
                   <td className="px-4 py-3.5 tabular-nums">
                     {c.margen != null ? `${pesos(c.margen)} · ${Math.round(c.margenPct ?? 0)}%` : "—"}
                   </td>
-                  <td className="px-4 py-3.5"><EtiquetaCobro cobro={c.cobro} proximo={c.proximoCobro} /></td>
+                  <td className="px-4 py-3.5"><EtiquetaCobro cobro={c.cobro} proximo={c.proximoCobro} prueba={c.prueba} /></td>
                   <td className="px-4 py-3.5 text-suave">{haceCuanto(c.diasSinActividad)}</td>
                   <td className="px-4 py-3.5"><EtiquetaRentabilidad valor={c.rentabilidad} /></td>
                   <td className="px-4 py-3.5 text-right">

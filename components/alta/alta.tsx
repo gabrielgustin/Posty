@@ -27,7 +27,7 @@ import {
 } from "@/lib/alta";
 import { crearAcceso } from "@/lib/accesos";
 import { crearCuentaEnBase, guardarAltaPendiente, registrarse, registroReal } from "@/lib/auth";
-import { leerAdmin, registrarAlta } from "@/lib/admin/almacen";
+import { registrarAlta } from "@/lib/admin/almacen";
 import { repositorio } from "@/lib/datos";
 import { urlCorta } from "@/lib/sitio";
 import { PLANES, RUBROS, type Plan } from "@/lib/tipos";
@@ -188,7 +188,7 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
         return;
       }
 
-      const { referencia } = await procesarPago({ plan: planMarca, email: datos.email.trim() });
+      await procesarPago({ plan: planMarca, email: datos.email.trim() });
       const existentes = (await repositorio.listarEstudios()).map((e) => e.slug);
       const slug = slugLibre(datos.nombre, existentes);
       await repositorio.guardarEstudio(armarEstudio(datos, slug));
@@ -196,7 +196,7 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
       const guardada = (await repositorio.listarEstudios()).some((e) => e.slug === slug);
       if (!guardada) throw new Error("sin almacenamiento");
       await crearAcceso(slug, datos.email, datos.clave);
-      registrarAlta(slug, { referencia, monto: leerAdmin().ajustes.precios[planMarca] });
+      registrarAlta(slug);
       setCreada({ slug, nombre: datos.nombre.trim() });
       setPaso("listo");
     } catch {

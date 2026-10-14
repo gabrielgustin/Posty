@@ -17,8 +17,8 @@ import {
   guardarFichaEnBase,
   leerAdminDeBase,
 } from "@/lib/admin/base";
-import { calcularCliente, mesDe, type Cliente } from "@/lib/admin/metricas";
-import type { EstadoCuenta, Estudio, Plan } from "@/lib/tipos";
+import { calcularCliente, ingresoDe, mesDe, type Cliente } from "@/lib/admin/metricas";
+import { PLANES, type EstadoCuenta, type Estudio, type Plan } from "@/lib/tipos";
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -114,20 +114,27 @@ export function useAdmin() {
     guardarNota: (slug: string, nota: string) => guardarFicha(slug, { nota }),
     cambiarEstado(estudio: Estudio, estado: EstadoCuenta) {
       const actual = ficha(estudio.slug);
-      const texto = estado === "suspendida" ? "Dada de baja" : "Dada de alta";
+      const texto = estado === "suspendida" ? "Dada de baja" : "Dada de alta de nuevo";
       // El estado vive en la cuenta: es lo que lee el panel del cliente.
       datos.guardarEstudio({ ...estudio, estado });
       guardarFicha(estudio.slug, {
-        movimientos: [{ fecha: hoy(), texto }, ...actual.movimientos],
+        movimientos: [
+          { fecha: hoy(), texto, tipo: estado === "suspendida" ? "baja" : "alta" },
+          ...actual.movimientos,
+        ],
       });
     },
     registrarCobro(estudio: Estudio, estado: "pagado" | "vencido") {
-      const monto = ajustes.precios[estudio.plan];
+      const monto = ingresoDe(estudio, ajustes);
       const cobro = { fecha: hoy(), monto, referencia: "manual", estado };
       guardarFicha(estudio.slug, {
         cobros: [cobro, ...ficha(estudio.slug).cobros],
         movimientos: [
-          { fecha: hoy(), texto: estado === "pagado" ? "Cobro registrado" : "Cobro marcado como vencido" },
+          {
+            fecha: hoy(),
+            texto: estado === "pagado" ? "Cobro registrado" : "Cobro marcado como vencido",
+            tipo: "cobro" as const,
+          },
           ...ficha(estudio.slug).movimientos,
         ],
       });
@@ -136,7 +143,20 @@ export function useAdmin() {
       if (plan === estudio.plan) return;
       datos.guardarEstudio({ ...estudio, plan });
       guardarFicha(estudio.slug, {
-        movimientos: [{ fecha: hoy(), texto: `Cambio de plan: ${estudio.plan} → ${plan}` }, ...ficha(estudio.slug).movimientos],
+        movimientos: [
+          {
+            fecha: hoy(),
+            texto: `Cambio de plan: ${PLANES[estudio.plan].nombre} → ${PLANES[plan].nombre}`,
+            tipo: "plan" as const,
+          },
+          ...ficha(estudio.slug).movimientos,
+        ],
+      });
+    },
+    // Deja anotado que se le escribió al cliente (por ejemplo, el aviso de cobro).
+    registrarMensaje(estudio: Estudio, texto: string) {
+      guardarFicha(estudio.slug, {
+        movimientos: [{ fecha: hoy(), texto, tipo: "mensaje" as const }, ...ficha(estudio.slug).movimientos],
       });
     },
   };

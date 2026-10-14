@@ -1,4 +1,5 @@
 import { FORMATOS, PLANES, type EstadoCuenta, type Estudio, type Evento, type Formato, type Pieza, type Plan } from "@/lib/tipos";
+import { precioCm } from "@/lib/precios";
 import type { Ajustes, Ficha } from "./almacen";
 
 // Consumo estimado de IA por pieza, en dólares. NO ES UNA MEDICIÓN: hasta que exista la tabla
@@ -54,6 +55,22 @@ export function consumoDelMes(estudioId: string, piezas: Pieza[], historial: Eve
   return { piezas: cantidad, regeneraciones, usd, porFormato };
 }
 
+// Lo que se cobra por mes: la tabla del plan o, si contrató varias marcas, la del Community Manager.
+export function ingresoDe(estudio: Estudio, ajustes: Ajustes): number | null {
+  if (estudio.marcasContratadas) return precioCm(estudio.marcasContratadas, ajustes.cmPorMarca, ajustes.cmExtra);
+  return ajustes.precios[estudio.plan];
+}
+
+// Primer mes gratis: cuántos días faltan para que termine (negativo = ya terminó sin cobrarse).
+export interface Prueba {
+  hasta: string; // AAAA-MM-DD
+  dias: number;
+  // "gratis" falta más de una semana · "por-vencer" 7 días o menos · "terminada" ya pasó y no hay cobro
+  fase: "gratis" | "por-vencer" | "terminada";
+}
+
+export const DIAS_AVISO = 7;
+
 export type Rentabilidad = "rentable" | "ajustar" | "perdida" | "sin-datos" | "suspendida";
 
 export interface Cliente {
@@ -72,7 +89,9 @@ export interface Cliente {
   desde: string | null;
   // Cada cobro cubre un mes; el próximo vence 30 días después del último pagado.
   proximoCobro: string | null;
-  cobro: "al-dia" | "vencido" | "sin-cobros";
+  cobro: "al-dia" | "vencido" | "sin-cobros" | "prueba";
+  // Solo mientras no haya un cobro pagado con monto: el primer mes gratis.
+  prueba: Prueba | null;
 }
 
 const DIA = 86_400_000;
@@ -93,7 +112,7 @@ export function calcularCliente(
   const ultima = propias.reduce<string | null>((max, p) => (!max || p.actualizada > max ? p.actualizada : max), null);
   const porRevisar = propias.filter((p) => p.estado === "pendiente" || p.estado === "cambios").length;
 
-  const ingreso = ajustes.precios[estudio.plan];
+  const ingreso = ingresoDe(estudio, ajustes);
   const costoIA = ajustes.cotizacion != null ? consumo.usd * ajustes.cotizacion : null;
   const costo = costoIA != null && ingreso != null ? costoIA + (ingreso * ajustes.comision) / 100 : null;
   const margen = ingreso != null && costo != null ? ingreso - costo : null;
@@ -109,12 +128,33 @@ export function calcularCliente(
   const proximoCobro = ultimoPago ? new Date(Date.parse(ultimoPago.fecha) + 30 * DIA).toISOString().slice(0, 10) : null;
   const vencido = ficha?.cobros[0]?.estado === "vencido" || (proximoCobro != null && Date.parse(proximoCobro) < ahora);
 
+  // El mes gratis dura hasta `pruebaHasta` (se guarda al darse de alta). Deja de ser prueba cuando hay un cobro real.
+  const pagoReal = ficha?.cobros.some((x) => x.estado === "pagado" && (x.monto ?? 0) > 0) ?? false;
+  let prueba: Prueba | null = null;
+  if (estudio.pruebaHasta && !pagoReal) {
+    const dias = Math.floor((Date.parse(`${estudio.pruebaHasta}T23:59:59`) - ahora) / DIA);
+    prueba = {
+      hasta: estudio.pruebaHasta,
+      dias,
+      fase: dias < 0 ? "terminada" : dias <= DIAS_AVISO ? "por-vencer" : "gratis",
+    };
+  }
+
   return {
     estudio,
     estado,
     desde: ficha?.desde ?? null,
     proximoCobro,
-    cobro: !ficha || ficha.cobros.length === 0 ? "sin-cobros" : vencido ? "vencido" : "al-dia",
+    prueba,
+    cobro: prueba
+      ? prueba.fase === "terminada"
+        ? "vencido"
+        : "prueba"
+      : !ficha || ficha.cobros.length === 0
+        ? "sin-cobros"
+        : vencido
+          ? "vencido"
+          : "al-dia",
     consumo,
     anterior,
     ingreso,

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 import { useAdmin } from "@/components/admin/usar-admin";
-import { Dato, EtiquetaCobro, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
+import { Dato, EtiquetaCobro, EtiquetaMovimiento, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { Boton, CAMPO, EtiquetaEstado, Tarjeta } from "@/components/ui";
+import { armarMensaje, enlaceWhatsAppCliente, MENSAJES, type TipoMensaje } from "@/lib/admin/mensajes";
 import { dolares, nombreMes, pesos } from "@/lib/admin/metricas";
 import { formatoPesos, precioCm } from "@/lib/precios";
 import { ESTADOS, FORMATOS, PLANES, type Estado, type Formato, type Plan } from "@/lib/tipos";
@@ -14,7 +16,11 @@ const fechaCorta = (iso: string) =>
 
 export function DetalleCliente() {
   const { slug } = useParams<{ slug: string }>();
-  const { listo, mes, clientes, datos, ficha, guardarNota, cambiarEstado, cambiarPlan, registrarCobro } = useAdmin();
+  const { listo, mes, clientes, datos, ficha, guardarNota, cambiarEstado, cambiarPlan, registrarCobro, registrarMensaje } =
+    useAdmin();
+  const [tipoMensaje, setTipoMensaje] = useState<TipoMensaje | "">("");
+  const [textoMensaje, setTextoMensaje] = useState("");
+  const [copiado, setCopiado] = useState(false);
 
   if (!listo) return <p className="text-suave">Cargando…</p>;
   const c = clientes.find((x) => x.estudio.slug === slug);
@@ -40,6 +46,39 @@ export function DetalleCliente() {
   const porEstado = (Object.keys(ESTADOS) as Estado[]).map((e) => ({ e, n: piezas.filter((p) => p.estado === e).length }));
   const diferencia = c.consumo.usd - c.anterior.usd;
   const whatsapp = estudio.contacto.whatsapp.replace(/\D/g, "");
+
+  // Entre el mes gratis y el cobro, el mensaje que más hace falta cambia: se sugiere el que corresponde.
+  const sugerido: TipoMensaje = c.cobro === "vencido" && c.prueba?.fase !== "terminada" ? "cobro-vencido" : c.prueba ? "fin-del-mes-gratis" : "bienvenida";
+
+  function elegirMensaje(tipo: TipoMensaje | "") {
+    setTipoMensaje(tipo);
+    setTextoMensaje(tipo ? armarMensaje(tipo, c!) : "");
+  }
+
+  function abrirWhatsApp() {
+    const nombre = MENSAJES.find((m) => m.id === tipoMensaje)?.nombre ?? "Mensaje";
+    registrarMensaje(estudio, `WhatsApp enviado: ${nombre}`);
+    window.open(enlaceWhatsAppCliente(whatsapp, textoMensaje), "_blank", "noopener,noreferrer");
+  }
+
+  async function copiarMensaje() {
+    try {
+      await navigator.clipboard.writeText(textoMensaje);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      window.prompt("Copiá el mensaje:", textoMensaje);
+    }
+  }
+
+  // Todo lo que pasó con la cuenta, de lo más nuevo a lo más viejo. La baja pedida por el cliente
+  // vive en su cuenta, no en lo que anota el dueño: se suma acá para que se vea en el mismo lugar.
+  const movimientos = [
+    ...f.movimientos,
+    ...(estudio.bajaSolicitada
+      ? [{ fecha: estudio.bajaSolicitada, texto: "El cliente pidió la baja desde su perfil", tipo: "baja" as const }]
+      : []),
+  ].sort((a, b) => b.fecha.localeCompare(a.fecha));
 
   function darDeBaja() {
     const aviso = `¿Dar de baja a ${estudio.nombre}? Sus datos se conservan y podés darla de alta de nuevo cuando quieras.`;
@@ -95,7 +134,14 @@ export function DetalleCliente() {
           valor={`${diferencia >= 0 ? "+" : "−"}${dolares(Math.abs(diferencia))}`}
           nota={`Antes: ${dolares(c.anterior.usd)}`}
         />
-        <Dato titulo="Ingreso por mes" valor={pesos(c.ingreso)} nota={c.ingreso == null ? "Cargá el precio del plan en Tus clientes" : `Plan ${PLANES[estudio.plan].nombre}`} />
+        <Dato titulo="Ingreso por mes" valor={pesos(c.ingreso)} nota={
+            c.ingreso == null
+              ? "Cargá el precio del plan en Tus clientes"
+              : estudio.marcasContratadas
+                ? `Community Manager · ${estudio.marcasContratadas} marcas`
+                : `Plan ${PLANES[estudio.plan].nombre}`
+          }
+        />
         <Dato
           titulo="Te deja"
           valor={pesos(c.margen)}
@@ -156,19 +202,22 @@ export function DetalleCliente() {
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Suscripción y cobros</h2>
             <p className="mt-1 text-sm text-suave">
-              {c.desde ? `Cliente desde el ${c.desde}.` : "Cuenta de ejemplo: no tiene alta registrada."} Cada cobro cubre
+              {c.desde ? `Cliente desde el ${c.desde}.` : "Sin fecha de alta registrada."} Cada cobro cubre
               30 días.
-              {estudio.pruebaHasta && (
+              {c.prueba && (
                 <>
                   {" "}
-                  <strong>Mes gratis hasta el {estudio.pruebaHasta.split("-").reverse().join("/")}</strong>: escribile
-                  antes para coordinar el primer cobro.
+                  <strong>
+                    {c.prueba.fase === "terminada" ? "Terminó su mes gratis el" : "Mes gratis hasta el"}{" "}
+                    {c.prueba.hasta.split("-").reverse().join("/")}
+                  </strong>
+                  : {c.prueba.fase === "terminada" ? "coordiná el cobro cuanto antes." : "escribile antes para coordinar el primer cobro."}
                 </>
               )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <EtiquetaCobro cobro={c.cobro} proximo={c.proximoCobro} />
+            <EtiquetaCobro cobro={c.cobro} proximo={c.proximoCobro} prueba={c.prueba} />
             <Boton onClick={() => registrarCobro(estudio, "pagado")}>Registrar cobro</Boton>
             <Boton variante="sutil" onClick={() => registrarCobro(estudio, "vencido")}>
               Marcar vencido
@@ -194,6 +243,55 @@ export function DetalleCliente() {
         <p className="mt-3 text-xs text-suave">
           Los cobros que se crean al suscribirse son simulados; cuando esté Mercado Pago llegan solos.
         </p>
+      </Tarjeta>
+
+      <Tarjeta className="p-5 md:p-6">
+        <h2 className="text-lg font-semibold tracking-tight">Escribirle por WhatsApp</h2>
+        {whatsapp ? (
+          <>
+            <p className="mt-1 text-sm text-suave">
+              Elegí un mensaje, editalo si querés y abrilo en WhatsApp. Queda anotado en los movimientos.
+              {tipoMensaje === "" && (
+                <>
+                  {" "}
+                  Para esta cuenta te sugerimos: <strong>{MENSAJES.find((m) => m.id === sugerido)?.nombre}</strong>.
+                </>
+              )}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {MENSAJES.map((m) => (
+                <Boton
+                  key={m.id}
+                  variante={tipoMensaje === m.id ? "primario" : undefined}
+                  onClick={() => elegirMensaje(m.id)}
+                >
+                  {m.nombre}
+                </Boton>
+              ))}
+            </div>
+            {tipoMensaje !== "" && (
+              <>
+                <textarea
+                  value={textoMensaje}
+                  onChange={(e) => setTextoMensaje(e.target.value)}
+                  rows={5}
+                  aria-label="Mensaje para el cliente"
+                  className={`${CAMPO} mt-4 resize-y`}
+                />
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Boton onClick={abrirWhatsApp}>Abrir en WhatsApp</Boton>
+                  <Boton variante="sutil" onClick={copiarMensaje}>
+                    {copiado ? "¡Copiado!" : "Copiar mensaje"}
+                  </Boton>
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-suave">
+            Este cliente no cargó su WhatsApp. Pedíselo por email o completalo en su perfil.
+          </p>
+        )}
       </Tarjeta>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -254,18 +352,26 @@ export function DetalleCliente() {
             placeholder="Ej.: pidió un descuento, acordamos revisar en noviembre…"
             className={`${CAMPO} mt-3 resize-y`}
           />
-          {f.movimientos.length > 0 && (
-            <ul className="mt-4 flex flex-col text-sm">
-              {f.movimientos.map((m, i) => (
-                <li key={i} className="flex gap-3 border-t border-linea py-2">
-                  <span className="w-24 shrink-0 text-suave tabular-nums">{m.fecha}</span>
-                  <span>{m.texto}</span>
-                </li>
-              ))}
-            </ul>
-          )}
         </Tarjeta>
       </div>
+
+      <Tarjeta className="p-5 md:p-6">
+        <h2 className="text-lg font-semibold tracking-tight">Movimientos de la cuenta</h2>
+        <p className="mt-1 text-sm text-suave">Altas, cambios de plan, bajas, cobros y mensajes, del más nuevo al más viejo.</p>
+        {movimientos.length > 0 ? (
+          <ul className="mt-4 flex flex-col text-sm">
+            {movimientos.map((m, i) => (
+              <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-linea py-2.5 first:border-0">
+                <span className="w-24 shrink-0 text-suave tabular-nums">{m.fecha.split("-").reverse().join("/")}</span>
+                <EtiquetaMovimiento tipo={m.tipo} />
+                <span className="min-w-0 flex-1">{m.texto}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-suave">Todavía no hay movimientos.</p>
+        )}
+      </Tarjeta>
     </div>
   );
 }
