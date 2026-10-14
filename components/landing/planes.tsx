@@ -10,16 +10,7 @@ type Dia = "publicacion" | "historia" | null;
 
 const DIAS = ["L", "M", "M", "J", "V", "S", "D"];
 // Lo que suma el plan Imparable respecto de Constante. Se muestra solo en su tarjeta.
-const VENTAJAS_IMPARABLE: { titulo: string; detalle: string }[] = [
-  {
-    titulo: "Tus propias fotos en las piezas",
-    detalle: "Subís fotos de tu equipo, tu local o tus productos y las usamos de portada, para que el contenido se vea más humano.",
-  },
-  {
-    titulo: "Más margen para pedir cambios",
-    detalle: "El doble de pedidos al mes para rehacer piezas o sumar las que necesites.",
-  },
-];
+const VENTAJAS_IMPARABLE: string[] = ["Tus propias fotos en las piezas", "Más margen para pedir cambios"];
 
 const COMUNES = ["Calendario del mes armado", "Tu marca en cada pieza", "Revisión y aprobación antes de publicar"];
 
@@ -140,15 +131,12 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
           <>
             <p className="mt-5 border-t border-tinta/15 pt-4 text-sm font-semibold">Y además:</p>
             <ul className="mt-3 flex flex-col gap-3">
-              {VENTAJAS_IMPARABLE.map(({ titulo, detalle }) => (
-                <li key={titulo} className="flex items-start gap-3 text-[15px]">
+              {VENTAJAS_IMPARABLE.map((texto) => (
+                <li key={texto} className="flex items-start gap-3 text-[15px]">
                   <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
                     <Icono nombre="mas" className="size-3.5" />
                   </span>
-                  <span>
-                    <span className="block font-semibold">{titulo}</span>
-                    <span className="mt-0.5 block text-sm leading-relaxed text-suave">{detalle}</span>
-                  </span>
+                  {texto}
                 </li>
               ))}
             </ul>
