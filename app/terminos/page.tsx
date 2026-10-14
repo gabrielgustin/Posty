@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "@/components/landing/landing.css";
 import { NOMBRE } from "@/components/landing/contenido";
-import { Apartado, Falta, PaginaLegal } from "@/components/landing/legal";
+import { Apartado, PaginaLegal } from "@/components/landing/legal";
 import { SITIO } from "@/lib/sitio";
 
 export const metadata: Metadata = {
@@ -12,15 +12,15 @@ export const metadata: Metadata = {
 
 export default function Terminos() {
   return (
-    <PaginaLegal titulo="Términos y condiciones" actualizado="octubre de 2026 (borrador)">
-      <Apartado titulo="1. Quiénes somos y qué es el servicio">
+    <PaginaLegal titulo="Términos y condiciones" actualizado="octubre de 2026">
+      <Apartado titulo="1. Qué es el servicio">
         <p>
           {NOMBRE} es un servicio por suscripción que planifica y arma cada mes el contenido de redes sociales de tu marca
           (publicaciones, carruseles, historias y reels) para que lo revises, apruebes y publiques.
         </p>
         <p>
-          Lo presta <Falta>razón social y CUIT</Falta>, con domicilio en <Falta>domicilio legal</Falta> (en adelante,
-          &ldquo;{NOMBRE}&rdquo;). Al crear una cuenta aceptás estos términos.
+          Lo presta su titular, desde la República Argentina. Al crear una cuenta aceptás estos términos. Para cualquier
+          consulta podés escribirnos por WhatsApp o desde la propia app.
         </p>
       </Apartado>
 
@@ -45,17 +45,19 @@ export default function Terminos() {
           cobro mensual.
         </p>
         <p>
-          <Falta>qué pasa si un cobro es rechazado (plazos antes de suspender la cuenta)</Falta>
+          Si un cobro es rechazado, te avisamos y podemos suspender la cuenta hasta que se regularice. Tus datos no se
+          borran por eso.
         </p>
       </Apartado>
 
       <Apartado titulo="4. Cancelación y baja">
         <p>
-          Podés pedir la baja cuando quieras, con el botón «Pedir la baja» de tu perfil. Se hace efectiva al final del período
-          ya pagado, salvo lo que corresponda por tus derechos como consumidor. La baja no borra tus datos de inmediato: ver la Política de privacidad.
+          Podés pedir la baja cuando quieras, con el botón «Pedir la baja» de tu perfil. Se hace efectiva al final del
+          período ya pagado, salvo lo que corresponda por tus derechos como consumidor.
         </p>
         <p>
-          <Falta>botón de arrepentimiento y plazos (revisar Ley 24.240 y Resolución 424/2020)</Falta>
+          La baja no borra tus datos de inmediato: podés descargarlos y eliminarlos cuando quieras desde tu perfil. Mirá la
+          Política de privacidad.
         </p>
         <p>
           Podemos suspender una cuenta por falta de pago o por incumplir estos términos, avisándote por el medio de contacto
@@ -84,7 +86,7 @@ export default function Terminos() {
           prestarte el servicio. Las piezas que se generan para tu cuenta las podés usar libremente en tus redes.
         </p>
         <p>
-          La plataforma, su diseño y su código son de {NOMBRE} y no pueden copiarse ni revenderse sin autorización.
+          La plataforma, su diseño y su código pertenecen a {NOMBRE} y no pueden copiarse ni revenderse sin autorización.
         </p>
       </Apartado>
 
@@ -105,23 +107,22 @@ export default function Terminos() {
       <Apartado titulo="9. Responsabilidad">
         <p>
           {NOMBRE} no responde por el resultado comercial de tus publicaciones ni por el contenido que decidas aprobar y
-          publicar. Nuestra responsabilidad se limita, en la medida que la ley lo permita, a lo que pagaste en el último mes
-          de servicio. <Falta>revisión legal de esta cláusula</Falta>
+          publicar. En la medida en que la ley lo permita, nuestra responsabilidad se limita a lo que pagaste en el último
+          mes de servicio.
         </p>
       </Apartado>
 
       <Apartado titulo="10. Cambios en estos términos">
         <p>
           Si cambiamos estos términos, publicamos la nueva versión acá con su fecha y, si el cambio es importante, te
-          avisamos por email.
+          avisamos por la app o por el medio de contacto que nos diste.
         </p>
       </Apartado>
 
-      <Apartado titulo="11. Ley aplicable y contacto">
+      <Apartado titulo="11. Ley aplicable y consultas">
         <p>
-          Estos términos se rigen por las leyes de la República Argentina. Para cualquier controversia, los tribunales
-          competentes son <Falta>jurisdicción</Falta>, sin perjuicio de tus derechos como consumidor. Para consultas
-          escribinos a <Falta>email de contacto</Falta> o por WhatsApp.
+          Estos términos se rigen por las leyes de la República Argentina. Tus derechos como consumidor quedan a salvo y
+          los podés ejercer ante la autoridad de tu domicilio. Para consultas, escribinos por WhatsApp.
         </p>
       </Apartado>
     </PaginaLegal>
