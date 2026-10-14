@@ -2,26 +2,40 @@
 
 # Posty
 
-App por suscripción que planifica y arma el contenido mensual de redes de una marca (posts, carruseles, historias y reels). La arquitectura y las decisiones están en `docs/ARQUITECTURA.md`; leelo antes de tocar la estructura.
+SaaS por suscripción: planifica y arma el contenido mensual de redes de una marca (posts, carruseles, historias y reels). Los detalles viven en los archivos de "Leer solo si hace falta".
 
-## Reglas del proyecto
+## Reglas críticas
 
-- **Idioma**: interfaz, comentarios y nombres de código en español rioplatense, como el resto del repo. Sin jerga técnica en la interfaz.
-- **Áreas**: la landing y el alta (`app/page.tsx`, `components/landing/`, `app/alta/`, `app/ingresar/`, `app/terminos/`, `app/privacidad/`), la consola del dueño (`app/admin/`, `components/admin/`, `lib/admin/`) y el panel de las cuentas (todo lo demás). Si en algún momento vuelven a trabajar dos chats a la vez, cada uno toca solo lo suyo y guarda con rutas explícitas, nunca con `git add -A`.
-- **Dos marcas, no se mezclan**: la marca de **Posty** (la empresa: colores, tipografías y logo de la interfaz) está en `docs/marca/guia-de-marca.md`, en los tokens de `app/globals.css` y en `public/marca/`. La marca de **cada cuenta** (Cambel, etc.) es dato del cliente: vive en su perfil (`data/estudios.json`, `lib/marca.ts`) y solo se ve dentro de las piezas y de su vista previa. Nunca usar los colores de una cuenta en la interfaz ni al revés. El texto sobre Coral es siempre Tinta, nunca blanco.
-- **Datos**: las pantallas hablan solo con `Repositorio` (`lib/datos`). No se lee ni escribe almacenamiento directo desde un componente.
-- **IA**: se llama únicamente desde el servidor (`app/api/*` y `lib/ia`). La clave nunca llega al navegador.
-- **URLs**: `/` landing, `/alta` inscripción, `/ingresar` ingreso, `/admin` consola del dueño, `/terminos` y `/privacidad` legales, `/<cuenta>/…` panel, `/api/…` servicios. No cambiar las URLs existentes sin avisar: la landing las usa.
-- **Next.js 16**: antes de usar una API, leer la guía correspondiente en `node_modules/next/dist/docs/`.
-- **Antes de dar algo por hecho**: `pnpm lint` y `pnpm build` tienen que pasar.
+- **Idioma**: español rioplatense en interfaz, comentarios y nombres de código. Sin jerga técnica en la interfaz.
+- **Dos marcas, no se mezclan**: Posty (`docs/marca/guia-de-marca.md`, tokens de `app/globals.css`, `public/marca/`) y la de cada cuenta (su perfil, `lib/marca.ts`; solo se ve dentro de las piezas). El texto sobre Coral es siempre Tinta, nunca blanco.
+- **Datos**: las pantallas hablan solo con `Repositorio` (`lib/datos`). Modo dual: Supabase con sesión, demo local sin sesión. Nunca leer ni escribir almacenamiento desde un componente.
+- **IA**: solo en el servidor (`app/api/*`, `lib/ia`); la clave nunca llega al navegador. Cada llamada exige sesión, cuenta propia y tope mensual.
+- **Secretos**: nunca en archivos, memoria ni chat. `.env*` queda fuera de git; los `NEXT_PUBLIC_*` se inlinean al compilar.
+- **URLs**: `/` landing, `/alta`, `/ingresar`, `/admin`, `/terminos`, `/privacidad`, `/<cuenta>/…` panel, `/api/…`. No cambiar las existentes sin avisar.
+- **Next.js 16**: leer la guía en `node_modules/next/dist/docs/` antes de usar una API.
+- **Flujo**: rama + PR con vista previa; el merge lo hace Gabriel. No tocar producción ni gastar plata sin confirmar.
+- **Hecho** = `pnpm lint` y `pnpm build` pasan.
+
+## Áreas
+
+- Landing y alta: `app/page.tsx`, `components/landing/`, `app/alta/`, `app/ingresar/`, `app/terminos/`, `app/privacidad/`.
+- Consola del dueño: `app/admin/`, `components/admin/`, `lib/admin/`.
+- Panel de las cuentas: todo lo demás.
 
 ## Comandos
 
 ```bash
-pnpm install
 pnpm dev      # http://localhost:3900
 pnpm lint
 pnpm build
 ```
 
-Si `pnpm` no responde, usar `npx pnpm …`.
+Si `pnpm` no responde: `npx pnpm …`.
+
+## Leer solo si hace falta
+
+- Arquitectura y decisiones: `docs/ARQUITECTURA.md`
+- Marca: `docs/marca/guia-de-marca.md`
+- Esquema y RLS: `supabase/migrations/`
+- Límites conocidos: `LIMITACIONES.md`
+- Nunca leer enteros: `data/piezas.json`, `pnpm-lock.yaml`, `.next/`
