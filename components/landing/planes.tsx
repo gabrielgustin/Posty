@@ -16,14 +16,6 @@ const VENTAJAS_IMPARABLE: { titulo: string; detalle: string }[] = [
     detalle: "Subís fotos de tu equipo, tu local o tus productos y las usamos de portada, para que el contenido se vea más humano.",
   },
   {
-    titulo: "Un reel por mes",
-    detalle: "Un video corto, animado y con texto en pantalla, listo para subir.",
-  },
-  {
-    titulo: "Más publicaciones e historias",
-    detalle: "Una publicación y una historia más por semana que en Constante.",
-  },
-  {
     titulo: "Más margen para pedir cambios",
     detalle: "El doble de pedidos al mes para rehacer piezas o sumar las que necesites.",
   },
