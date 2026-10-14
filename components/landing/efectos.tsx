@@ -146,7 +146,7 @@ export function BarraInferior() {
       }`}
     >
       <a href="#planes" tabIndex={visible ? 0 : -1} className={`${clasesBoton("primario")} w-full`}>
-        Elegí tu plan
+        Probá 1 mes gratis
       </a>
     </div>
   );

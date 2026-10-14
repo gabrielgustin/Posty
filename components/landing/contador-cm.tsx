@@ -29,7 +29,10 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
         <span className="titulo text-4xl tracking-tight">{formatoPesos(precio)}</span>
         <span className="text-sm text-suave">por mes</span>
       </div>
-      <p className="mt-2 text-[15px] text-suave">
+      <p className="mt-3 inline-flex self-start rounded-full bg-[var(--sol)] px-3 py-1 text-xs font-semibold text-tinta">
+        Primer mes gratis
+      </p>
+      <p className="mt-3 text-[15px] text-suave">
         Hasta 8 publicaciones y 12 historias al mes.
       </p>
 

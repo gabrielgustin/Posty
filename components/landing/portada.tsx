@@ -3,7 +3,11 @@ import { BotonInicio, clasesBoton } from "./base";
 import { ALBA, LUMBRE, NOGAL, NOMBRE } from "./contenido";
 import { Historia, PublicacionFeed, Reel } from "./piezas";
 
-const CLAVES = ["Para cualquier rubro", "Nada sale sin tu aprobación"];
+const CLAVES = [
+  "Nunca te pedimos tu contraseña de Instagram",
+  "Nada sale sin tu aprobación",
+  "Para cualquier rubro",
+];
 
 export function Portada() {
   return (
@@ -11,10 +15,10 @@ export function Portada() {
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-10 pt-14 md:px-8 md:pb-28 md:pt-20 lg:grid-cols-[1.05fr_1fr]">
         <div>
           <p className="entrada inline-flex rounded-full bg-[var(--sol)] px-3.5 py-1.5 text-[13px] font-semibold text-tinta">
-            Contenido mensual para tus redes
+            Primer mes gratis · Sin permanencia
           </p>
           <h1 className="entrada mt-6 text-balance text-[38px] leading-[1.08] tracking-tight md:text-[56px]">
-            Tu contenido de redes, <span className="text-[var(--coral)]">sin vueltas.</span>
+            Tu contenido de Instagram, <span className="text-[var(--coral)]">sin vueltas.</span>
           </h1>
           <p className="entrada mt-6 max-w-xl text-lg leading-relaxed text-suave" style={{ "--retraso": "140ms" } as React.CSSProperties}>
             {NOMBRE} planifica el mes y arma cada publicación, historia y reel con tu logo, tus colores y tu forma de
@@ -22,7 +26,7 @@ export function Portada() {
           </p>
           <div className="entrada mt-8 flex flex-wrap gap-3" style={{ "--retraso": "220ms" } as React.CSSProperties}>
             <BotonInicio>
-              Quiero empezar
+              Probar 1 mes gratis
               <Icono nombre="flecha" className="size-4" />
             </BotonInicio>
             <a href="#planes" className={clasesBoton("secundario")}>

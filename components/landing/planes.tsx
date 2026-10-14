@@ -73,7 +73,10 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
           <Falta>precio del plan {nombre}</Falta>
         )}
       </div>
-      <p className="mt-2 text-[15px] text-suave">
+      <p className="mt-3 inline-flex self-start rounded-full bg-[var(--sol)] px-3 py-1 text-xs font-semibold text-tinta">
+        Primer mes gratis
+      </p>
+      <p className="mt-3 text-[15px] text-suave">
         Hasta {publicaciones * 4} publicaciones y {historias * 4} historias al mes
         {reels ? `, más ${plural(reels, "reel", "reels")}` : ""}.
       </p>
@@ -175,13 +178,16 @@ export function Planes() {
       id="planes"
       escalonado
       titulo="Tres planes, según lo que necesites"
-      bajada="Suscripción mensual. Los dos primeros son para una marca; el tercero, para quien lleva las redes de varias."
+      bajada="Suscripción mensual con el primer mes gratis. Los dos primeros son para una marca; el tercero, para quien lleva las redes de varias."
     >
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Tarjeta plan="inicial" />
         <Tarjeta plan="avanzado" destacado retraso={120} />
         <TarjetaCm />
       </div>
+      <p className="mt-8 text-center text-sm text-suave">
+        Sin permanencia · Baja inmediata desde tu perfil · Pagás con Mercado Pago
+      </p>
     </Seccion>
   );
 }

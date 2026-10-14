@@ -1,5 +1,8 @@
 // Precios del plan Community Manager según la cantidad de marcas. Un solo lugar para que la
 // landing, la inscripción y la consola muestren siempre lo mismo.
+// Días del primer mes gratis, antes del primer cobro.
+export const DIAS_DE_PRUEBA = 30;
+
 export const MARCAS_MINIMAS = 3;
 export const MARCAS_MAXIMAS = 10;
 

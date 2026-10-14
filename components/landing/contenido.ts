@@ -19,7 +19,15 @@ export const CONDICIONES = {
   cambioDePlan:
     "Sí, cuando quieras. Lo pedís desde tu perfil, en «Tu plan», y el cambio rige desde tu próximo cobro mensual.",
   cancelacion:
-    "Desde tu perfil, con el botón «Pedir la baja». Tu cuenta sigue activa hasta el final del mes que ya pagaste y después no se renueva. Antes podés descargar todo tu contenido.",
+    "Cuando quieras, desde tu perfil, con el botón «Pedir la baja». Queda registrada al instante, sin llamadas ni explicaciones, y no se te vuelve a cobrar. Tu cuenta sigue activa hasta el final del mes que ya pagaste y antes podés descargar todo tu contenido.",
+  pago:
+    "Pagás una cuota mensual con Mercado Pago. Los datos de tu tarjeta los maneja Mercado Pago: Posty no los ve ni los guarda. El precio es el de tu plan, sin extras ni sorpresas.",
+  mesGratis:
+    "Tu primer mes es gratis, con tu plan completo. Hoy no pagás nada. Antes de que termine te escribimos: si querés seguir, pagás con Mercado Pago; si no, no se te cobra nada y tu cuenta se pausa.",
+  instagram:
+    "No, nunca. Posty no se conecta a tu cuenta de Instagram ni te pide tu usuario o tu contraseña: te entrega cada pieza lista y la subís vos, desde tu celular o tu computadora.",
+  tiempo:
+    "Cargar tu marca lleva unos minutos y el calendario del mes se arma en el momento: el mismo día ya podés estar revisando tus primeras piezas.",
 };
 
 // Plan "Community Manager" (varias marcas): el precio sube con la cantidad de marcas (lib/precios.ts).
@@ -44,6 +52,10 @@ export function enlaceWhatsApp() {
 }
 
 export const PREGUNTAS: { pregunta: string; respuesta: string; falta?: string }[] = [
+  { pregunta: "¿Cómo funciona el mes gratis?", respuesta: CONDICIONES.mesGratis },
+  { pregunta: "¿Necesitan mi contraseña de Instagram?", respuesta: CONDICIONES.instagram },
+  { pregunta: "¿Cuánto tarda en empezar?", respuesta: CONDICIONES.tiempo },
+  { pregunta: "¿Cómo pago?", respuesta: CONDICIONES.pago },
   {
     pregunta: `¿${NOMBRE} publica por mí?`,
     respuesta: `No. ${NOMBRE} te entrega cada pieza lista, con la imagen o el video, el texto y los hashtags, y te muestra qué toca publicar cada día. Subirla a tu cuenta queda en tus manos.`,

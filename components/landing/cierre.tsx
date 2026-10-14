@@ -13,10 +13,10 @@ export function Cierre() {
           Empezá el mes con el contenido resuelto.
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-[17px] leading-relaxed opacity-75">
-          Elegí tu plan, cargá tu marca y recibí el calendario listo para aprobar.
+          Tu primer mes es gratis. Elegí tu plan, cargá tu marca y recibí el calendario listo para aprobar.
         </p>
         <BotonInicio className="mt-9">
-          Quiero empezar
+          Probar 1 mes gratis
           <Icono nombre="flecha" className="size-4" />
         </BotonInicio>
       </Revelar>
@@ -31,7 +31,7 @@ export function Pie() {
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/marca/logo/posty-logo-horizontal.svg" alt={NOMBRE} className="h-8 w-auto" />
-          <p className="mt-3">Tu contenido de redes, sin vueltas.</p>
+          <p className="mt-3">Tu contenido de Instagram, sin vueltas.</p>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-2">
           {SECCIONES.map((s) => (
