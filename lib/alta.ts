@@ -1,4 +1,4 @@
-import { MARCAS_MINIMAS } from "@/lib/precios";
+import { DIAS_DE_PRUEBA, MARCAS_MINIMAS } from "@/lib/precios";
 import type { Estudio, Plan, Trato } from "@/lib/tipos";
 
 // Lógica de la inscripción (/alta): qué se pide, cómo se arma la cuenta y cómo se cobra.
@@ -158,6 +158,14 @@ export function validar(d: DatosAlta) {
 
 // Cuenta lista para guardar. Arranca con datos genéricos que sirven en cualquier rubro,
 // para que "Completar el mes" ande desde el primer día; el Perfil los reemplaza.
+// Último día del primer mes gratis (AAAA-MM-DD), contado desde hoy.
+export function finDeLaPrueba(desde: Date = new Date()): string {
+  const fin = new Date(desde);
+  fin.setDate(fin.getDate() + DIAS_DE_PRUEBA);
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `${fin.getFullYear()}-${dos(fin.getMonth() + 1)}-${dos(fin.getDate())}`;
+}
+
 export function armarEstudio(d: DatosAlta, slug: string): Estudio {
   const paleta = PALETAS.find((p) => p.id === d.paleta) ?? PALETAS[0];
   const nombre = d.nombre.trim();
@@ -209,6 +217,7 @@ export function armarEstudio(d: DatosAlta, slug: string): Estudio {
     aclaracion: "",
     contacto: { whatsapp: d.whatsapp.trim(), web: "", email: d.email.trim(), direccion: "", horario: "" },
     ...(d.plan === "community-manager" ? { marcasContratadas: d.marcas } : {}),
+    pruebaHasta: finDeLaPrueba(),
   };
 }
 

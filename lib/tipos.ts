@@ -45,6 +45,8 @@ export interface Estudio {
   marcasContratadas?: number;
   // Día (AAAA-MM-DD) en que la persona pidió la baja de la suscripción desde su perfil; no existe si no la pidió.
   bajaSolicitada?: string;
+  // Día (AAAA-MM-DD) hasta el que la cuenta tiene su primer mes gratis; el primer cobro es después.
+  pruebaHasta?: string;
   nombre: string;
   bajada: string;
   rubro: string;

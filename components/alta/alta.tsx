@@ -18,6 +18,7 @@ import {
   armarEstudio,
   DATOS_VACIOS,
   planDeLaMarca,
+  finDeLaPrueba,
   procesarPago,
   slugLibre,
   validar,
@@ -475,9 +476,9 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
         {paso === "pago" && (
           <section className="mt-10">
             <h1 ref={titulo} tabIndex={-1} className={tituloClase}>
-              Revisá y suscribite
+              Revisá y empezá tu mes gratis
             </h1>
-            <p className="mt-3 text-[16px] leading-relaxed text-suave">Un último vistazo antes de empezar.</p>
+            <p className="mt-3 text-[16px] leading-relaxed text-suave">Un último vistazo. Hoy no pagás nada.</p>
 
             <div className="mt-8 rounded-2xl border border-linea bg-panel p-6">
               <dl className="grid gap-4 text-[15px] sm:grid-cols-2">
@@ -508,9 +509,13 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
               </dl>
 
               <div className="mt-6 flex flex-wrap items-baseline justify-between gap-3 border-t border-linea pt-5">
-                <span className="text-sm text-suave">Total mensual</span>
+                <span className="text-sm text-suave">Hoy pagás</span>
+                <span className="titulo text-3xl tracking-tight">{formatoPesos(0)}</span>
+              </div>
+              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
+                <span className="text-sm text-suave">Después de tu mes gratis, por mes</span>
                 {precio ? (
-                  <span className="titulo text-3xl tracking-tight">{precio}</span>
+                  <span className="font-semibold">{precio}</span>
                 ) : (
                   <Falta>precio del plan {nombreDelPlan(datos.plan)}</Falta>
                 )}
@@ -518,8 +523,8 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
             </div>
 
             <p className="mt-4 rounded-xl bg-[var(--sol)]/35 px-4 py-3 text-[14px] leading-relaxed">
-              <strong>Es una demostración:</strong> no se cobra nada ni se envía ningún correo. Cuando esté activo el
-              cobro con Mercado Pago, el pago se completa en este paso.
+              <strong>Tu primer mes es gratis.</strong> Antes de que termine te escribimos: si querés seguir, pagás con
+              Mercado Pago; si no, no se te cobra nada y tu cuenta se pausa. Sin permanencia: pedís la baja cuando quieras.
             </p>
 
             <label className="mt-5 flex items-start gap-3 text-[14px] leading-relaxed">
@@ -558,7 +563,7 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
                 onClick={suscribirme}
                 className={`${clasesBoton("primario")} disabled:opacity-70 sm:flex-1`}
               >
-                {procesando ? "Armando tu espacio…" : "Suscribirme con Mercado Pago"}
+                {procesando ? "Armando tu espacio…" : "Empezar mi mes gratis"}
               </button>
             </div>
           </section>
@@ -594,7 +599,8 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
               ¡Listo, {creada.nombre}! Tu espacio ya está armado.
             </h1>
             <p className="mx-auto mt-3 max-w-lg text-[16px] leading-relaxed text-suave">
-              Entrá a tu perfil, completalo y pedí tu primer mes de contenido.
+              Entrá a tu perfil, completalo y pedí tu primer mes de contenido. Tu mes gratis llega hasta el{" "}
+              {finDeLaPrueba().split("-").reverse().join("/")}.
             </p>
 
             <div className="mx-auto mt-8 max-w-md rounded-2xl border border-linea bg-panel p-5 text-left">

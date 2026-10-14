@@ -118,7 +118,7 @@ Hoy el cobro y los cambios de plan o bajas son **manuales**: el cliente los pide
 
 ## Pendiente
 
-1. **Cobro automático** con Mercado Pago Suscripciones y suspensión automática (hoy `cobros` y `suscripciones` se cargan a mano).
+1. **Cobro automático** con Mercado Pago Suscripciones y suspensión automática (hoy `cobros` y `suscripciones` se cargan a mano). El **primer mes es gratis**: la cuenta guarda `pruebaHasta` en el perfil y el aviso previo al primer cobro es manual (WhatsApp o email desde `/admin`).
 2. **Medir tokens reales** en `uso_ia` y ajustar el costo; límite de pedidos por minuto además del tope mensual.
 3. **"Agregar marca"** para el plan Community Manager en el panel (el contador existe en la landing y el alta).
 4. **Emails** transaccionales y recuperación de contraseña (confirmación por email apagada hoy).

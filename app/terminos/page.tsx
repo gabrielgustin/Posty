@@ -38,6 +38,10 @@ export default function Terminos() {
           suscribirte. Si lo modificamos, te avisamos antes de que rija para tu próxima cuota.
         </p>
         <p>
+          El primer mes es gratuito. Durante ese mes no se cobra nada. Antes de que termine nos comunicamos con vos: si
+          querés seguir, empezás a pagar la cuota mensual; si no, no se te cobra nada y la cuenta queda en pausa.
+        </p>
+        <p>
           El cobro se hace de forma recurrente a través de Mercado Pago. {NOMBRE} no guarda los datos de tu tarjeta.
         </p>
         <p>

@@ -158,6 +158,13 @@ export function DetalleCliente() {
             <p className="mt-1 text-sm text-suave">
               {c.desde ? `Cliente desde el ${c.desde}.` : "Cuenta de ejemplo: no tiene alta registrada."} Cada cobro cubre
               30 días.
+              {estudio.pruebaHasta && (
+                <>
+                  {" "}
+                  <strong>Mes gratis hasta el {estudio.pruebaHasta.split("-").reverse().join("/")}</strong>: escribile
+                  antes para coordinar el primer cobro.
+                </>
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
