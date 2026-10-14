@@ -13,7 +13,7 @@ const PROMESAS = [
     texto: "Pedís la baja desde tu perfil, al instante y sin llamadas. No se te vuelve a cobrar.",
   },
   {
-    titulo: "Pagás con Mercado Pago",
+    titulo: "Débito automático con Mercado Pago",
     texto: "Una cuota mensual, sin extras. Los datos de tu tarjeta los maneja Mercado Pago, no Posty.",
   },
 ];

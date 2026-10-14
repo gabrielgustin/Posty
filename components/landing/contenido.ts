@@ -21,7 +21,7 @@ export const CONDICIONES = {
   cancelacion:
     "Cuando quieras, desde tu perfil, con el botón «Pedir la baja». Queda registrada al instante, sin llamadas ni explicaciones, y no se te vuelve a cobrar. Tu cuenta sigue activa hasta el final del mes que ya pagaste y antes podés descargar todo tu contenido.",
   pago:
-    "Pagás una cuota mensual con Mercado Pago. Los datos de tu tarjeta los maneja Mercado Pago: Posty no los ve ni los guarda. El precio es el de tu plan, sin extras ni sorpresas.",
+    "La cuota mensual se cobra por débito automático con Mercado Pago. Los datos de tu tarjeta los maneja Mercado Pago: Posty no los ve ni los guarda. El precio es el de tu plan, sin extras ni sorpresas.",
   mesGratis:
     "Tu primer mes es gratis, con tu plan completo. Hoy no pagás nada. Antes de que termine te escribimos: si querés seguir, pagás con Mercado Pago; si no, no se te cobra nada y tu cuenta se pausa.",
   instagram:

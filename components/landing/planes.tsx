@@ -214,7 +214,7 @@ export function Planes() {
         <TarjetaCm />
       </div>
       <p className="mt-8 text-center text-sm text-suave">
-        Sin permanencia · Baja inmediata desde tu perfil · Pagás con Mercado Pago
+        Sin permanencia · Baja inmediata desde tu perfil · Débito automático con Mercado Pago
       </p>
     </Seccion>
   );
