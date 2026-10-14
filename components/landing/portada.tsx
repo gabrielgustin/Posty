@@ -33,10 +33,15 @@ export function Portada() {
               Ver planes
             </a>
           </div>
-          <ul className="entrada mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-suave" style={{ "--retraso": "300ms" } as React.CSSProperties}>
+          <ul
+            className="entrada mt-8 flex flex-col gap-2.5 text-[15px] font-medium text-tinta sm:flex-row sm:flex-wrap sm:gap-x-6"
+            style={{ "--retraso": "300ms" } as React.CSSProperties}
+          >
             {CLAVES.map((clave) => (
-              <li key={clave} className="flex items-center gap-2">
-                <Icono nombre="check" className="size-4 text-tinta" />
+              <li key={clave} className="flex items-center gap-2.5">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[var(--sol)] text-tinta">
+                  <Icono nombre="check" className="size-3.5" />
+                </span>
                 {clave}
               </li>
             ))}
