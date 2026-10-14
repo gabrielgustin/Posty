@@ -9,10 +9,30 @@ import { ContadorCm } from "./contador-cm";
 type Dia = "publicacion" | "historia" | null;
 
 const DIAS = ["L", "M", "M", "J", "V", "S", "D"];
+// Lo que suma el plan Imparable respecto de Constante. Se muestra solo en su tarjeta.
+const VENTAJAS_IMPARABLE: { titulo: string; detalle: string }[] = [
+  {
+    titulo: "Tus propias fotos en las piezas",
+    detalle: "Subís fotos de tu equipo, tu local o tus productos y las usamos de portada, para que el contenido se vea más humano.",
+  },
+  {
+    titulo: "Un reel por mes",
+    detalle: "Un video corto, animado y con texto en pantalla, listo para subir.",
+  },
+  {
+    titulo: "Más publicaciones e historias",
+    detalle: "Una publicación y una historia más por semana que en Constante.",
+  },
+  {
+    titulo: "Más margen para pedir cambios",
+    detalle: "El doble de pedidos al mes para rehacer piezas o sumar las que necesites.",
+  },
+];
+
 const COMUNES = ["Calendario del mes armado", "Tu marca en cada pieza", "Revisión y aprobación antes de publicar"];
 
 // Cada línea del cupo lleva como viñeta el mismo símbolo que se ve en "Una semana tipo".
-type Viñeta = Dia | "reel" | "foto" | "check";
+type Viñeta = Dia | "reel" | "check";
 const plural = (cantidad: number, uno: string, varios: string) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
 
 // Reparto de ejemplo del cupo semanal, alternando historias y publicaciones.
@@ -45,9 +65,6 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
     { texto: `${plural(publicaciones, "publicación", "publicaciones")} por semana`, vineta: "publicacion" },
     { texto: `${plural(historias, "historia", "historias")} por semana`, vineta: "historia" },
     ...(reels ? [{ texto: `${plural(reels, "reel", "reels")} por mes`, vineta: "reel" as const }] : []),
-    ...(PLANES[plan].fotosPropias
-      ? [{ texto: "Tus propias fotos en las piezas, para humanizar tu contenido", vineta: "foto" as const }]
-      : []),
     ...COMUNES.map((texto) => ({ texto, vineta: "check" as const })),
   ];
 
@@ -98,7 +115,7 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         </div>
       </div>
 
-      <ul className="mb-9 mt-7 flex flex-col gap-3 text-[15px]">
+      <ul className={`mt-7 flex flex-col gap-3 text-[15px] ${plan === "avanzado" ? "" : "mb-9"}`}>
         {incluye.map(({ texto, vineta }) => (
           <li key={texto} className="flex items-start gap-3">
             <span className="mt-0.5 grid size-4 shrink-0 place-items-center">
@@ -106,8 +123,6 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
                 <Icono nombre="check" className="size-4" />
               ) : vineta === "reel" ? (
                 <Icono nombre="reel" className="size-4" />
-              ) : vineta === "foto" ? (
-                <Icono nombre="foto" className="size-4" />
               ) : (
                 <Marca dia={vineta} />
               )}
@@ -116,6 +131,25 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
           </li>
         ))}
       </ul>
+
+      {plan === "avanzado" && (
+        <div className="mb-9 mt-6 rounded-2xl bg-[var(--sol)]/30 p-4">
+          <p className="text-sm font-semibold">Todo lo de {PLANES.inicial.nombre}, y además:</p>
+          <ul className="mt-3 flex flex-col gap-3">
+            {VENTAJAS_IMPARABLE.map(({ titulo, detalle }) => (
+              <li key={titulo} className="flex items-start gap-3 text-[15px]">
+                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
+                  <Icono nombre="mas" className="size-3.5" />
+                </span>
+                <span>
+                  <span className="block font-semibold">{titulo}</span>
+                  <span className="mt-0.5 block text-sm leading-relaxed text-suave">{detalle}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <BotonInicio plan={plan} variante={destacado ? "primario" : "secundario"} className="mt-auto w-full">
         Elegir {nombre}
