@@ -30,8 +30,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
         <span className="text-sm text-suave">por mes</span>
       </div>
       <p className="mt-2 text-[15px] text-suave">
-        Hasta {MARCAS_BASE} marcas, {formatoPesos(PRECIO_POR_MARCA)} cada una. Desde la {MARCAS_BASE + 1}ª,{" "}
-        {formatoPesos(POR_MARCA_EXTRA)} más por marca. Máximo {MARCAS_MAXIMAS}.
+        Hasta 8 publicaciones y 12 historias al mes.
       </p>
 
       <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-linea p-3">
