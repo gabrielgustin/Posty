@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { Icono } from "@/components/ui";
-import { formatoPesos, MARCAS_MAXIMAS, MARCAS_MINIMAS, precioCm } from "@/lib/precios";
+import {
+  formatoPesos,
+  MARCAS_BASE,
+  MARCAS_MAXIMAS,
+  MARCAS_MINIMAS,
+  POR_MARCA_EXTRA,
+  PRECIO_POR_MARCA,
+  precioCm,
+} from "@/lib/precios";
 import { BotonInicio } from "./base";
 
 // Precio del plan Community Manager con un contador de marcas: el precio se actualiza al instante.
@@ -50,7 +58,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
       </div>
       <p className="mt-3 flex items-start gap-2 text-[13px] leading-relaxed text-suave">
         <Icono nombre="check" className="mt-0.5 size-4 shrink-0" />
-        Cada marca que sumás baja el precio por marca. Desde la 6ª, {formatoPesos(15_000)} cada una.
+        Hasta {MARCAS_BASE} marcas, {formatoPesos(PRECIO_POR_MARCA)} cada una. Desde la {MARCAS_BASE + 1}ª, {formatoPesos(POR_MARCA_EXTRA)} más por marca. Máximo {MARCAS_MAXIMAS}.
       </p>
 
       {children}
