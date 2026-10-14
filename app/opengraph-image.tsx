@@ -58,7 +58,7 @@ export default async function Imagen() {
             Tu contenido de Instagram,&nbsp;<span style={{ color: CORAL }}>sin vueltas.</span>
           </div>
           <div style={{ display: "flex", fontSize: 32, marginTop: 28, fontWeight: 400, opacity: 0.8 }}>
-            Posty arma tu mes de publicaciones, historias y reels.
+            Arma tu mes de publicaciones, historias y reels.
           </div>
         </div>
 
@@ -74,7 +74,7 @@ export default async function Imagen() {
           >
             Primer mes gratis
           </div>
-          <div style={{ display: "flex", fontSize: 30, opacity: 0.75 }}>Sin permanencia · posty.com.ar</div>
+          <div style={{ display: "flex", fontSize: 30, opacity: 0.75 }}>posty.com.ar</div>
         </div>
       </div>
     ),
