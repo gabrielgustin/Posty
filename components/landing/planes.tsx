@@ -123,8 +123,7 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
 
         {plan === "avanzado" && (
           <>
-            <p className="mt-5 border-t border-tinta/15 pt-4 text-sm font-semibold">Y además:</p>
-            <ul className="mt-3 flex flex-col gap-3">
+            <ul className="mt-2.5 flex flex-col gap-2.5">
               {VENTAJAS_IMPARABLE.map((texto) => (
                 <li key={texto} className="flex items-start gap-3 text-[15px]">
                   <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
