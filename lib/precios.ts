@@ -16,5 +16,6 @@ export function precioCm(marcas: number) {
     : MARCAS_BASE * PRECIO_POR_MARCA + (n - MARCAS_BASE) * POR_MARCA_EXTRA;
 }
 
+// Espacio sin corte entre el signo y el monto: que "$" no quede solo al final de una línea.
 export const formatoPesos = (monto: number) =>
-  `$ ${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 }).format(monto)}`;
+  `$\u00a0${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 }).format(monto)}`;
