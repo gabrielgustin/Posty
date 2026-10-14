@@ -65,7 +65,6 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
     { texto: `${plural(publicaciones, "publicación", "publicaciones")} por semana`, vineta: "publicacion" },
     { texto: `${plural(historias, "historia", "historias")} por semana`, vineta: "historia" },
     ...(reels ? [{ texto: `${plural(reels, "reel", "reels")} por mes`, vineta: "reel" as const }] : []),
-    ...COMUNES.map((texto) => ({ texto, vineta: "check" as const })),
   ];
 
   return (
@@ -115,7 +114,7 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         </div>
       </div>
 
-      <ul className={`mt-7 flex flex-col gap-3 text-[15px] ${plan === "avanzado" ? "" : "mb-9"}`}>
+      <ul className="mt-7 flex flex-col gap-3 text-[15px]">
         {incluye.map(({ texto, vineta }) => (
           <li key={texto} className="flex items-start gap-3">
             <span className="mt-0.5 grid size-4 shrink-0 place-items-center">
@@ -132,24 +131,38 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         ))}
       </ul>
 
-      {plan === "avanzado" && (
-        <div className="mb-9 mt-6 rounded-2xl bg-[var(--sol)]/30 p-4">
-          <p className="text-sm font-semibold">Todo lo de {PLANES.inicial.nombre}, y además:</p>
-          <ul className="mt-3 flex flex-col gap-3">
-            {VENTAJAS_IMPARABLE.map(({ titulo, detalle }) => (
-              <li key={titulo} className="flex items-start gap-3 text-[15px]">
-                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
-                  <Icono nombre="mas" className="size-3.5" />
-                </span>
-                <span>
-                  <span className="block font-semibold">{titulo}</span>
-                  <span className="mt-0.5 block text-sm leading-relaxed text-suave">{detalle}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <div className="mb-9 mt-6 rounded-2xl bg-[var(--sol)]/30 p-4">
+        <p className="text-sm font-semibold">{plan === "avanzado" ? `Todo lo de ${PLANES.inicial.nombre}:` : "Qué incluye:"}</p>
+        <ul className="mt-3 flex flex-col gap-2.5">
+          {COMUNES.map((texto) => (
+            <li key={texto} className="flex items-start gap-3 text-[15px]">
+              <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
+                <Icono nombre="check" className="size-3.5" />
+              </span>
+              {texto}
+            </li>
+          ))}
+        </ul>
+
+        {plan === "avanzado" && (
+          <>
+            <p className="mt-5 border-t border-tinta/15 pt-4 text-sm font-semibold">Y además:</p>
+            <ul className="mt-3 flex flex-col gap-3">
+              {VENTAJAS_IMPARABLE.map(({ titulo, detalle }) => (
+                <li key={titulo} className="flex items-start gap-3 text-[15px]">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
+                    <Icono nombre="mas" className="size-3.5" />
+                  </span>
+                  <span>
+                    <span className="block font-semibold">{titulo}</span>
+                    <span className="mt-0.5 block text-sm leading-relaxed text-suave">{detalle}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
 
       <BotonInicio plan={plan} variante={destacado ? "primario" : "secundario"} className="mt-auto w-full">
         Elegir {nombre}
