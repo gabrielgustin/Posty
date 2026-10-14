@@ -201,16 +201,19 @@ function TarjetaCm() {
           </div>
         </div>
   
-        <ul className="mb-9 mt-7 flex flex-col gap-3 text-[15px]">
-          {INCLUYE_CM.map((texto) => (
-            <li key={texto} className="flex items-start gap-3">
-              <span className="mt-0.5 grid size-4 shrink-0 place-items-center">
-                <Icono nombre="check" className="size-4" />
-              </span>
-              <span>{texto}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="mb-9 mt-6 rounded-2xl bg-[var(--sol)]/30 p-4">
+          <p className="text-sm font-semibold">Qué incluye:</p>
+          <ul className="mt-3 flex flex-col gap-2.5">
+            {INCLUYE_CM.map((texto) => (
+              <li key={texto} className="flex items-start gap-3 text-[15px]">
+                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
+                  <Icono nombre="check" className="size-3.5" />
+                </span>
+                {texto}
+              </li>
+            ))}
+          </ul>
+        </div>
       </ContadorCm>
     </Revelar>
   );
