@@ -1,15 +1,19 @@
 // Precios del plan Community Manager según la cantidad de marcas. Un solo lugar para que la
 // landing, la inscripción y la consola muestren siempre lo mismo.
 export const MARCAS_MINIMAS = 3;
-export const MARCAS_MAXIMAS = 15;
+export const MARCAS_MAXIMAS = 10;
 
-// 3 marcas $ 60.000 · 4 marcas $ 70.000 · 5 marcas $ 80.000 · desde la 6ª, $ 15.000 por marca.
-const ESCALON: Record<number, number> = { 3: 60_000, 4: 70_000, 5: 80_000 };
-const POR_MARCA_EXTRA = 15_000;
+// De 3 a 6 marcas, $ 25.000 por marca (3 → $ 75.000 … 6 → $ 150.000). De la 7ª en adelante,
+// $ 20.000 más por cada una. Tope: 10 marcas.
+export const PRECIO_POR_MARCA = 25_000;
+export const MARCAS_BASE = 6;
+export const POR_MARCA_EXTRA = 20_000;
 
 export function precioCm(marcas: number) {
   const n = Math.min(Math.max(Math.round(marcas), MARCAS_MINIMAS), MARCAS_MAXIMAS);
-  return n <= 5 ? ESCALON[n] : ESCALON[5] + (n - 5) * POR_MARCA_EXTRA;
+  return n <= MARCAS_BASE
+    ? n * PRECIO_POR_MARCA
+    : MARCAS_BASE * PRECIO_POR_MARCA + (n - MARCAS_BASE) * POR_MARCA_EXTRA;
 }
 
 export const formatoPesos = (monto: number) =>

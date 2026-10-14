@@ -4,7 +4,15 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clasesBoton, Falta } from "@/components/landing/base";
 import { PRECIOS } from "@/components/landing/contenido";
-import { formatoPesos, MARCAS_MAXIMAS, MARCAS_MINIMAS, precioCm } from "@/lib/precios";
+import {
+  formatoPesos,
+  MARCAS_BASE,
+  MARCAS_MAXIMAS,
+  MARCAS_MINIMAS,
+  POR_MARCA_EXTRA,
+  PRECIO_POR_MARCA,
+  precioCm,
+} from "@/lib/precios";
 import { Icono } from "@/components/ui";
 import {
   armarEstudio,
@@ -296,7 +304,7 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
                 <div>
                   <p className="text-[15px] font-semibold">¿Cuántas marcas llevás?</p>
                   <p className="text-sm text-suave">
-                    Cada marca extra baja el precio por marca. Desde la 6ª, {formatoPesos(15_000)} cada una.
+                    Hasta {MARCAS_BASE} marcas, {formatoPesos(PRECIO_POR_MARCA)} cada una. Desde la {MARCAS_BASE + 1}ª, {formatoPesos(POR_MARCA_EXTRA)} más por marca. Máximo {MARCAS_MAXIMAS}.
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
