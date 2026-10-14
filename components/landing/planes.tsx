@@ -12,7 +12,7 @@ const DIAS = ["L", "M", "M", "J", "V", "S", "D"];
 const COMUNES = ["Calendario del mes armado", "Tu marca en cada pieza", "Revisión y aprobación antes de publicar"];
 
 // Cada línea del cupo lleva como viñeta el mismo símbolo que se ve en "Una semana tipo".
-type Viñeta = Dia | "reel" | "check";
+type Viñeta = Dia | "reel" | "foto" | "check";
 const plural = (cantidad: number, uno: string, varios: string) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
 
 // Reparto de ejemplo del cupo semanal, alternando historias y publicaciones.
@@ -45,6 +45,9 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
     { texto: `${plural(publicaciones, "publicación", "publicaciones")} por semana`, vineta: "publicacion" },
     { texto: `${plural(historias, "historia", "historias")} por semana`, vineta: "historia" },
     ...(reels ? [{ texto: `${plural(reels, "reel", "reels")} por mes`, vineta: "reel" as const }] : []),
+    ...(PLANES[plan].fotosPropias
+      ? [{ texto: "Tus propias fotos en las piezas, para humanizar tu contenido", vineta: "foto" as const }]
+      : []),
     ...COMUNES.map((texto) => ({ texto, vineta: "check" as const })),
   ];
 
@@ -103,6 +106,8 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
                 <Icono nombre="check" className="size-4" />
               ) : vineta === "reel" ? (
                 <Icono nombre="reel" className="size-4" />
+              ) : vineta === "foto" ? (
+                <Icono nombre="foto" className="size-4" />
               ) : (
                 <Marca dia={vineta} />
               )}

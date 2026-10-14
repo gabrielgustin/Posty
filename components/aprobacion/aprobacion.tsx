@@ -90,7 +90,14 @@ function Bandeja() {
         memoria: memoriaDe(piezas, pieza.id),
       });
       guardarPieza(
-        { ...pieza, contenido: r.contenido, estado: "cambios", comentario: pedido, version: pieza.version + 1 },
+        {
+          ...pieza,
+          // La foto elegida para la portada se conserva al pedir cambios de texto.
+          contenido: pieza.contenido.imagen ? { ...r.contenido, imagen: pieza.contenido.imagen } : r.contenido,
+          estado: "cambios",
+          comentario: pedido,
+          version: pieza.version + 1,
+        },
         "cambios",
         pedido,
       );

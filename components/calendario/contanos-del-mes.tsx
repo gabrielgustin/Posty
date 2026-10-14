@@ -20,8 +20,9 @@ interface Propiedades {
   mes: string; // "octubre de 2026"
   piezas: number; // cuántas piezas se van a armar
   areas: string[]; // servicios o áreas del perfil, para destacar con un toque
+  fotos: number; // fotos propias cargadas (0 si el plan no las incluye o no cargó ninguna)
   inicial: ContextoMes;
-  onArmar(contexto: ContextoMes): void;
+  onArmar(contexto: ContextoMes, usarFotos: boolean): void;
   onCerrar(): void;
 }
 
@@ -29,11 +30,13 @@ function Dialogo({
   mes,
   piezas,
   areas,
+  fotos,
   inicial,
   onArmar,
   onCerrar,
 }: Propiedades) {
   const [datos, setDatos] = useState<ContextoMes>(inicial);
+  const [usarFotos, setUsarFotos] = useState(true);
   const primero = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -185,13 +188,30 @@ function Dialogo({
               className={`${CAMPO} mt-2 resize-y`}
             />
           </label>
+
+          {fotos > 0 && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-realce p-4 text-sm">
+              <input
+                type="checkbox"
+                checked={usarFotos}
+                onChange={(e) => setUsarFotos(e.target.checked)}
+                className="mt-0.5 size-4 shrink-0 accent-[var(--coral)]"
+              />
+              <span>
+                <span className="block font-semibold">Usar mis fotos en las portadas</span>
+                <span className="block text-[13px] text-suave">
+                  Repartimos tus {fotos} {fotos === 1 ? "foto" : "fotos"} entre las piezas. Después podés cambiar cada una.
+                </span>
+              </span>
+            </label>
+          )}
         </div>
 
         <footer className="flex flex-col-reverse gap-2 border-t border-linea bg-panel px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-7">
-          <Boton variante="sutil" onClick={() => onArmar(CONTEXTO_VACIO)}>
+          <Boton variante="sutil" onClick={() => onArmar(CONTEXTO_VACIO, fotos > 0 && usarFotos)}>
             Saltear y armar igual
           </Boton>
-          <Boton variante="primario" className="min-h-12 sm:min-w-52" onClick={() => onArmar(datos)}>
+          <Boton variante="primario" className="min-h-12 sm:min-w-52" onClick={() => onArmar(datos, fotos > 0 && usarFotos)}>
             <Icono nombre="generar" className="size-4" />
             Armar mi mes
           </Boton>

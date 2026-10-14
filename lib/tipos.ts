@@ -45,6 +45,8 @@ export interface Estudio {
   marcasContratadas?: number;
   // Día (AAAA-MM-DD) en que la persona pidió la baja de la suscripción desde su perfil; no existe si no la pidió.
   bajaSolicitada?: string;
+  // Galería de fotos propias de la marca (solo plan Imparable). Hasta MAX_FOTOS.
+  fotos?: Foto[];
   // Día (AAAA-MM-DD) hasta el que la cuenta tiene su primer mes gratis; el primer cobro es después.
   pruebaHasta?: string;
   nombre: string;
@@ -83,7 +85,17 @@ export interface Contenido {
   cierre: string;
   texto: string;
   hashtags: string[];
+  // Foto propia de la marca para la portada de la pieza (plan Imparable): dirección de la imagen.
+  imagen?: string;
 }
+
+// Una foto que la marca cargó en su galería (plan Imparable) para humanizar sus piezas.
+export interface Foto {
+  id: string;
+  src: string;
+}
+
+export const MAX_FOTOS = 12;
 
 export interface Pieza {
   id: string;
@@ -140,13 +152,17 @@ export const ESTADOS: Record<Estado, string> = {
 export const esPublicacion = (formato: Formato) => formato === "post" || formato === "carrusel";
 export const porRevisar = (pieza: Pieza) => pieza.estado === "pendiente" || pieza.estado === "cambios";
 
-export const PLANES: Record<Plan, { nombre: string; publicaciones: number; historias: number; reels: number; resumen: string }> = {
+export const PLANES: Record<
+  Plan,
+  { nombre: string; publicaciones: number; historias: number; reels: number; resumen: string; fotosPropias: boolean }
+> = {
   inicial: {
     nombre: "Constante",
     publicaciones: 2,
     historias: 3,
     reels: 0,
     resumen: "2 publicaciones y 3 historias por semana",
+    fotosPropias: false,
   },
   avanzado: {
     nombre: "Imparable",
@@ -154,6 +170,7 @@ export const PLANES: Record<Plan, { nombre: string; publicaciones: number; histo
     historias: 4,
     reels: 1,
     resumen: "3 publicaciones y 4 historias por semana, más 1 reel al mes",
+    fotosPropias: true,
   },
 };
 

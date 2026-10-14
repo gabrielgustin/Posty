@@ -42,7 +42,7 @@ const PASOS: { id: Exclude<Paso, "listo">; nombre: string }[] = [
 
 const OPCIONES: { id: PlanElegido; nombre: string; resumen: string }[] = [
   { id: "inicial", nombre: PLANES.inicial.nombre, resumen: PLANES.inicial.resumen },
-  { id: "avanzado", nombre: PLANES.avanzado.nombre, resumen: PLANES.avanzado.resumen },
+  { id: "avanzado", nombre: PLANES.avanzado.nombre, resumen: `${PLANES.avanzado.resumen}. Sumá tus propias fotos a las piezas.` },
   {
     id: "community-manager",
     nombre: "Community Manager",

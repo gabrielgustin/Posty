@@ -2,7 +2,7 @@
 
 import { fuentes, paleta } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
-import { LogoEstudio, Simbolo } from "./base";
+import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
 import { POST, tamanioTitulo } from "./post";
 
 // Una lámina del carrusel (1080 × 1350). La 0 es la portada, la última el cierre
@@ -20,7 +20,10 @@ export function LaminaCarrusel({
   const total = puntos.length + 2;
   const esPortada = indice === 0;
   const esCierre = indice === total - 1;
-  const p = paleta(estudio, esPortada || esCierre ? "primario" : "fondo");
+  // La foto propia va solo en la portada.
+  const foto = esPortada ? pieza.contenido.imagen : undefined;
+  const colores = paleta(estudio, esPortada || esCierre ? "primario" : "fondo");
+  const p = foto ? { ...colores, ...SOBRE_FOTO } : colores;
   const f = fuentes(estudio);
   const deslizar = { vos: "Deslizá", usted: "Deslice", tu: "Desliza" }[estudio.voz.trato];
   const base: React.CSSProperties = {
@@ -34,6 +37,7 @@ export function LaminaCarrusel({
     flexDirection: "column",
     position: "relative",
     overflow: "hidden",
+    isolation: "isolate",
   };
   const pie = (
     <div
@@ -57,9 +61,13 @@ export function LaminaCarrusel({
   if (esPortada) {
     return (
       <div style={base}>
-        <div style={{ position: "absolute", right: -170, top: 260, opacity: 0.1 }}>
-          <Simbolo estudio={estudio} alto={680} color={p.texto} acento={p.acento} />
-        </div>
+        {foto ? (
+          <FondoFoto src={foto} />
+        ) : (
+          <div style={{ position: "absolute", right: -170, top: 260, opacity: 0.1 }}>
+            <Simbolo estudio={estudio} alto={680} color={p.texto} acento={p.acento} />
+          </div>
+        )}
         <LogoEstudio estudio={estudio} alto={64} color={p.texto} />
         <div style={{ marginTop: "auto", marginBottom: 90, position: "relative" }}>
           <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", color: p.acento }}>

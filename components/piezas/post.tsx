@@ -2,7 +2,7 @@
 
 import { fuentes, paleta, variantePorId } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
-import { LogoEstudio, Simbolo } from "./base";
+import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
 
 export const POST = { ancho: 1080, alto: 1350 };
 
@@ -22,7 +22,8 @@ export function PlantillaPost({
   pieza: Pick<Pieza, "id" | "area" | "contenido">;
   refNodo?: React.Ref<HTMLDivElement>;
 }) {
-  const p = paleta(estudio, variantePorId(pieza.id));
+  const foto = pieza.contenido.imagen;
+  const p = foto ? { ...paleta(estudio, variantePorId(pieza.id)), ...SOBRE_FOTO } : paleta(estudio, variantePorId(pieza.id));
   const f = fuentes(estudio);
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
 
@@ -40,11 +41,16 @@ export function PlantillaPost({
         flexDirection: "column",
         position: "relative",
         overflow: "hidden",
+        isolation: "isolate",
       }}
     >
-      <div style={{ position: "absolute", right: -150, bottom: -150, opacity: 0.1 }}>
-        <Simbolo estudio={estudio} alto={620} color={p.texto} acento={p.acento} />
-      </div>
+      {foto ? (
+        <FondoFoto src={foto} />
+      ) : (
+        <div style={{ position: "absolute", right: -150, bottom: -150, opacity: 0.1 }}>
+          <Simbolo estudio={estudio} alto={620} color={p.texto} acento={p.acento} />
+        </div>
+      )}
 
       <LogoEstudio estudio={estudio} alto={64} color={p.texto} />
 

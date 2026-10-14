@@ -142,7 +142,10 @@ function Taller({ editando }: { editando: Pieza | null }) {
 
   function guardar() {
     if (!pieza) return;
-    guardarPieza(pieza, editando ? "editada" : "generada", editando ? "Editada con el asistente" : undefined);
+    // Si la pieza ya tenía una foto elegida, se conserva aunque el texto se haya rehecho.
+    const foto = editando?.contenido.imagen;
+    const aGuardar = foto && !pieza.contenido.imagen ? { ...pieza, contenido: { ...pieza.contenido, imagen: foto } } : pieza;
+    guardarPieza(aGuardar, editando ? "editada" : "generada", editando ? "Editada con el asistente" : undefined);
     setGuardada(pieza.id);
   }
 

@@ -6,7 +6,7 @@ import { MarcoInstagram } from "@/components/instagram/marco";
 import { useEstudio } from "@/components/proveedor-datos";
 import { CAMPO, EtiquetaEstado, EtiquetaFormato, Icono } from "@/components/ui";
 import { fechaCorta, fechaLarga } from "@/lib/fechas";
-import { porRevisar, type Pieza } from "@/lib/tipos";
+import { PLANES, porRevisar, type Pieza } from "@/lib/tipos";
 
 const ENLACE =
   "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition";
@@ -26,6 +26,12 @@ export function PanelPieza({ pieza, onCerrar }: { pieza: Pieza; onCerrar(): void
   if (!estudio) return null;
 
   const cerrada = pieza.estado === "publicada" || pieza.estado === "descartada";
+
+  function elegirFoto(src: string | undefined) {
+    const { imagen: _anterior, ...resto } = pieza.contenido;
+    void _anterior;
+    guardarPieza({ ...pieza, contenido: src ? { ...resto, imagen: src } : resto }, "editada", src ? "Eligió una foto propia" : "Quitó la foto");
+  }
 
   function reprogramar(cambios: Partial<Pick<Pieza, "fecha" | "hora">>) {
     const nueva = { ...pieza, ...cambios };
@@ -99,6 +105,54 @@ export function PanelPieza({ pieza, onCerrar }: { pieza: Pieza; onCerrar(): void
             </Link>
           )}
         </div>
+
+        {!cerrada && PLANES[estudio.plan].fotosPropias && (
+          <section className="mt-7">
+            <h3 className="text-sm font-semibold">Foto de la portada</h3>
+            {(estudio.fotos ?? []).length > 0 ? (
+              <>
+                <p className="mt-1 text-xs text-suave">Elegí una de tus fotos para la portada de esta pieza.</p>
+                <ul className="sin-barra -mx-1 mt-3 flex gap-2.5 overflow-x-auto px-1 pb-1">
+                  <li className="shrink-0">
+                    <button
+                      type="button"
+                      aria-pressed={!pieza.contenido.imagen}
+                      onClick={() => elegirFoto(undefined)}
+                      className={`grid size-16 place-items-center rounded-xl border text-xs font-medium ${
+                        !pieza.contenido.imagen ? "border-tinta ring-2 ring-tinta/30" : "border-linea hover:bg-realce"
+                      }`}
+                    >
+                      Sin foto
+                    </button>
+                  </li>
+                  {(estudio.fotos ?? []).map((f) => (
+                    <li key={f.id} className="shrink-0">
+                      <button
+                        type="button"
+                        aria-pressed={pieza.contenido.imagen === f.src}
+                        aria-label="Usar esta foto"
+                        onClick={() => elegirFoto(f.src)}
+                        className={`block size-16 overflow-hidden rounded-xl border ${
+                          pieza.contenido.imagen === f.src ? "border-tinta ring-2 ring-tinta/30" : "border-linea"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={f.src} alt="" className="size-full object-cover" loading="lazy" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-suave">
+                Todavía no cargaste fotos.{" "}
+                <Link href={`/${estudio.slug}/perfil#fotos`} className="font-semibold underline underline-offset-4">
+                  Subir fotos
+                </Link>
+              </p>
+            )}
+          </section>
+        )}
 
         {!cerrada && (
           <section className="mt-7">

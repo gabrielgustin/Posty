@@ -3,7 +3,7 @@
 import { fuentes, paleta, type Variante } from "@/lib/marca";
 import type { Escena } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
-import { LogoEstudio, Simbolo } from "./base";
+import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
 import { tamanioTitulo } from "./post";
 
 export const VERTICAL = { ancho: 1080, alto: 1920 };
@@ -26,7 +26,9 @@ export function EscenaVertical({
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
   const variante: Variante =
     escena.tipo === "lista" ? "fondo" : escena.tipo === "punto" ? (escena.indice % 2 === 0 ? "fondo" : "secundario") : "primario";
-  const p = paleta(estudio, variante);
+  // La foto propia va solo en la portada de la historia o del reel.
+  const foto = escena.tipo === "portada" ? pieza.contenido.imagen : undefined;
+  const p = foto ? { ...paleta(estudio, variante), ...SOBRE_FOTO } : paleta(estudio, variante);
   const f = fuentes(estudio);
   let orden = 0;
   const entra = (extra: React.CSSProperties = {}): React.CSSProperties =>
@@ -46,19 +48,24 @@ export function EscenaVertical({
         justifyContent: "center",
         position: "relative",
         overflow: "hidden",
+        isolation: "isolate",
       }}
     >
-      <div
-        style={{
-          position: "absolute",
-          right: -220,
-          bottom: 180,
-          opacity: 0.09,
-          ...(animada ? { animation: "girar-lento 40s linear infinite" } : {}),
-        }}
-      >
-        <Simbolo estudio={estudio} alto={860} color={p.texto} acento={p.acento} />
-      </div>
+      {foto ? (
+        <FondoFoto src={foto} />
+      ) : (
+        <div
+          style={{
+            position: "absolute",
+            right: -220,
+            bottom: 180,
+            opacity: 0.09,
+            ...(animada ? { animation: "girar-lento 40s linear infinite" } : {}),
+          }}
+        >
+          <Simbolo estudio={estudio} alto={860} color={p.texto} acento={p.acento} />
+        </div>
+      )}
 
       {escena.tipo === "portada" && (
         <div style={{ position: "relative" }}>

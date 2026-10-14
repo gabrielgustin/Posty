@@ -26,6 +26,8 @@ export const CONDICIONES = {
     "Tu primer mes es gratis, con tu plan completo. Hoy no pagás nada. Antes de que termine te escribimos: si querés seguir, pagás con Mercado Pago; si no, no se te cobra nada y tu cuenta se pausa.",
   instagram:
     "No, nunca. Posty no se conecta a tu cuenta de Instagram ni te pide tu usuario o tu contraseña: te entrega cada pieza lista y la subís vos, desde tu celular o tu computadora.",
+  fotos:
+    "Sí, en el plan Imparable. Cargás fotos de tu equipo, tu local o tus productos y las usamos como fondo de la portada de tus publicaciones, historias y reels, para que el contenido se vea más humano. Elegís cuál va en cada pieza antes de aprobarla.",
   tiempo:
     "Cargar tu marca lleva unos minutos y el calendario del mes se arma en el momento: el mismo día ya podés estar revisando tus primeras piezas.",
 };
@@ -55,6 +57,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string; falta?: string }[
   { pregunta: "¿Cómo funciona el mes gratis?", respuesta: CONDICIONES.mesGratis },
   { pregunta: "¿Necesitan mi contraseña de Instagram?", respuesta: CONDICIONES.instagram },
   { pregunta: "¿Cuánto tarda en empezar?", respuesta: CONDICIONES.tiempo },
+  { pregunta: "¿Puedo usar mis propias fotos?", respuesta: CONDICIONES.fotos },
   { pregunta: "¿Cómo pago?", respuesta: CONDICIONES.pago },
   {
     pregunta: `¿${NOMBRE} publica por mí?`,

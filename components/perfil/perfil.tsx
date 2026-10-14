@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEstudio } from "@/components/proveedor-datos";
+import { GaleriaFotos } from "@/components/perfil/fotos";
 import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
@@ -23,6 +24,7 @@ function pedidoDeCambio(estudio: Estudio, plan: string) {
 const SECCIONES = [
   ["negocio", "Tu negocio"],
   ["marca", "Marca"],
+  ["fotos", "Tus fotos"],
   ["voz", "Voz y estilo"],
   ["publico", "Público"],
   ["referencias", "Referencias"],
@@ -798,6 +800,14 @@ export function Perfil() {
                 placeholder="Por ejemplo: frases cortas, nada de mayúsculas sostenidas."
               />
             </Campo>
+          </Seccion>
+
+          <Seccion
+            id="fotos"
+            titulo="Tus fotos"
+            ayuda="Fotos reales de tu equipo, tu local o tus productos para humanizar el contenido."
+          >
+            <GaleriaFotos estudio={estudio} onCambio={(fotos) => cambiar({ fotos })} />
           </Seccion>
 
           <Seccion id="publico" titulo="Público y objetivos" ayuda="A quién le hablás y para qué publicás.">

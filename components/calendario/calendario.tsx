@@ -115,7 +115,7 @@ function Mes() {
     setContando(true);
   }
 
-  async function completarMes(ctx: ContextoMes) {
+  async function completarMes(ctx: ContextoMes, usarFotos: boolean) {
     const actual = estudio!;
     const locales = [...piezas];
     // Lo que la persona quiere sumar va primero: cada idea se vuelve una pieza del mes.
@@ -123,6 +123,11 @@ function Mes() {
     const vistos = new Set(propios.map((t) => t.toLowerCase()));
     const temas = [...propios, ...temasEnOrden(actual, memoriaDe(locales)).filter((t) => !vistos.has(t.toLowerCase()))];
     const contextoMes = hayContexto(ctx) ? ctx : undefined;
+    // Las fotos propias (plan Imparable) se reparten entre las piezas, seguidas desde la última usada.
+    const fotos = usarFotos && PLANES[actual.plan].fotosPropias ? (actual.fotos ?? []) : [];
+    let siguienteFoto = locales.filter((p) => p.contenido.imagen).length;
+    const conFoto = (c: Pieza["contenido"]): Pieza["contenido"] =>
+      fotos.length > 0 ? { ...c, imagen: fotos[siguienteFoto++ % fotos.length].src } : c;
     if (temas.length === 0) {
       setAvisoPlan("Cargá temas en el perfil de la marca para poder planificar el mes.");
       return;
@@ -152,7 +157,7 @@ function Mes() {
 
         let nueva: Pieza;
         if (historia) {
-          nueva = { ...base, area: historia.area, tema: historia.tema, contenido: historia.contenido };
+          nueva = { ...base, area: historia.area, tema: historia.tema, contenido: conFoto(historia.contenido) };
         } else {
           const tema = temas[siguienteTema++ % temas.length];
           const area = areaSugerida(tema, actual.areas) ?? actual.areas[0] ?? "";
@@ -163,7 +168,7 @@ function Mes() {
             memoria: memoriaDe(locales),
             contextoMes,
           });
-          nueva = { ...base, area, tema, contenido: r.contenido };
+          nueva = { ...base, area, tema, contenido: conFoto(r.contenido) };
         }
         guardarPieza(nueva, "planificada");
         locales.push(nueva);
@@ -403,12 +408,13 @@ function Mes() {
         mes={nombreMes(anio, mes)}
         piezas={huecos.length}
         areas={estudio.areas}
+        fotos={PLANES[estudio.plan].fotosPropias ? (estudio.fotos ?? []).length : 0}
         inicial={contexto}
         onCerrar={() => setContando(false)}
-        onArmar={(ctx) => {
+        onArmar={(ctx, usarFotos) => {
           guardarContexto(estudio.id, prefijo, ctx);
           setContando(false);
-          void completarMes(ctx);
+          void completarMes(ctx, usarFotos);
         }}
       />
     </>

@@ -47,6 +47,13 @@ const TRAZOS: Record<string, React.ReactNode> = {
     </>
   ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  foto: (
+    <>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M8.5 5.5l1.2-2h4.6l1.2 2" />
+    </>
+  ),
   mas: <path d="M12 5v14M5 12h14" />,
   copiar: (
     <>

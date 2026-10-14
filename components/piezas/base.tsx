@@ -50,6 +50,33 @@ export function Escalado({
   );
 }
 
+// Colores del texto cuando la pieza lleva una foto propia de fondo: siempre claros sobre la foto oscurecida.
+export const SOBRE_FOTO = { fondo: "#1B1B1B", texto: "#FFFFFF", suave: "rgba(255,255,255,0.88)", acento: "#FFFFFF" };
+
+// Foto de la marca a pantalla completa, oscurecida hacia abajo para que el texto se lea. Va detrás del
+// contenido (zIndex -1), así que la plantilla que la usa tiene que crear su propio contexto (isolation).
+export function FondoFoto({ src }: { src: string }) {
+  return (
+    <div style={{ position: "absolute", inset: 0, zIndex: -1, background: SOBRE_FOTO.fondo }}>
+      {/* crossOrigin: hace falta para poder exportar la pieza a imagen con una foto de otra dirección. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt=""
+        crossOrigin="anonymous"
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: "linear-gradient(180deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.5) 45%, rgba(0,0,0,0.82) 100%)",
+        }}
+      />
+    </div>
+  );
+}
+
 export function Simbolo({
   estudio,
   alto,
