@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Icono } from "@/components/ui";
 import {
   formatoPesos,
   MARCAS_BASE,
@@ -30,6 +29,10 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
         <span className="titulo text-4xl tracking-tight">{formatoPesos(precio)}</span>
         <span className="text-sm text-suave">por mes</span>
       </div>
+      <p className="mt-2 text-[15px] text-suave">
+        Hasta {MARCAS_BASE} marcas, {formatoPesos(PRECIO_POR_MARCA)} cada una. Desde la {MARCAS_BASE + 1}ª,{" "}
+        {formatoPesos(POR_MARCA_EXTRA)} más por marca. Máximo {MARCAS_MAXIMAS}.
+      </p>
 
       <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-linea p-3">
         <button
@@ -56,11 +59,6 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
           +
         </button>
       </div>
-      <p className="mt-3 flex items-start gap-2 text-[13px] leading-relaxed text-suave">
-        <Icono nombre="check" className="mt-0.5 size-4 shrink-0" />
-        Hasta {MARCAS_BASE} marcas, {formatoPesos(PRECIO_POR_MARCA)} cada una. Desde la {MARCAS_BASE + 1}ª, {formatoPesos(POR_MARCA_EXTRA)} más por marca. Máximo {MARCAS_MAXIMAS}.
-      </p>
-
       {children}
 
       <BotonInicio plan="community-manager" marcas={marcas} variante="secundario" className="mt-auto w-full">
