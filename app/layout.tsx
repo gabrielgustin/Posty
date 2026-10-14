@@ -18,7 +18,7 @@ import "@fontsource/poppins/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Posty · Tu contenido para redes, listo cada mes",
+  title: "Posty · Tu contenido de Instagram, sin vueltas",
   description: "Planificación y contenido mensual para redes con tu marca, listo para revisar, aprobar y publicar.",
 };
 
