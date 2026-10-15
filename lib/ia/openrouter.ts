@@ -129,3 +129,49 @@ export async function pedirJSON<E extends z.ZodType>({
   }
   return { dato: null, uso };
 }
+
+// ── Embeddings (voyage-4) ────────────────────────────────────────────────────
+// Convierten textos en vectores para compararlos por significado: sirven para elegir la foto que va con
+// un tema y para detectar piezas que repiten algo ya publicado.
+export const MODELO_EMBEDDINGS = process.env.OPENROUTER_MODELO_EMBEDDINGS || "voyageai/voyage-4";
+
+export async function embeber(textos: string[]): Promise<{ vectores: number[][]; uso: Uso }> {
+  if (textos.length === 0) return { vectores: [], uso: SIN_USO };
+  const respuesta = await fetch("https://openrouter.ai/api/v1/embeddings", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://www.posty.com.ar",
+      "X-Title": "Posty",
+    },
+    body: JSON.stringify({ model: MODELO_EMBEDDINGS, input: textos.map((t) => t.slice(0, 2000)) }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!respuesta.ok) {
+    console.error("[openrouter] embeddings", respuesta.status, await respuesta.text().catch(() => ""));
+    throw new ErrorIA(mensajeDeEstado(respuesta.status), respuesta.status);
+  }
+  const dato = (await respuesta.json()) as {
+    data?: { index: number; embedding: number[] }[];
+    usage?: { prompt_tokens?: number; total_tokens?: number; cost?: number };
+  };
+  const vectores = [...(dato.data ?? [])].sort((a, b) => a.index - b.index).map((d) => d.embedding);
+  if (vectores.length !== textos.length) throw new ErrorIA("La IA devolvió una respuesta inesperada.");
+  return {
+    vectores,
+    uso: { costoUsd: dato.usage?.cost ?? 0, tokensEntrada: dato.usage?.prompt_tokens ?? dato.usage?.total_tokens ?? 0, tokensSalida: 0 },
+  };
+}
+
+export function coseno(a: number[], b: number[]) {
+  let punto = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    punto += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  return na && nb ? punto / Math.sqrt(na * nb) : 0;
+}

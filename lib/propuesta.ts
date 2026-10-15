@@ -22,6 +22,7 @@ export interface Propuesta {
   mes: string; // AAAA-MM
   ideas: Idea[];
   usarFotos: boolean; // repartir las fotos propias de la marca en las portadas (plan Imparable)
+  usarFondos?: boolean; // crear con IA el fondo de las portadas que no llevan una foto propia
   // Cambios que la marca hizo a las historias (tipo elegido o quitada), por id de historia.
   historias?: AjustesHistorias;
 }

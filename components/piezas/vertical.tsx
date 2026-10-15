@@ -17,18 +17,21 @@ export function EscenaVertical({
   pieza,
   escena,
   animada = false,
+  sobreVideo = false,
 }: {
   estudio: Estudio;
   pieza: Pick<Pieza, "area" | "formato" | "contenido">;
   escena: Escena;
   animada?: boolean;
+  // Escena sin fondo, con texto claro, para superponerla a un clip de video al exportar el reel.
+  sobreVideo?: boolean;
 }) {
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
   const variante: Variante =
     escena.tipo === "lista" ? "fondo" : escena.tipo === "punto" ? (escena.indice % 2 === 0 ? "fondo" : "secundario") : "primario";
   // La foto propia va solo en la portada de la historia o del reel.
   const foto = escena.tipo === "portada" ? pieza.contenido.imagen : undefined;
-  const p = foto ? { ...paleta(estudio, variante), ...SOBRE_FOTO } : paleta(estudio, variante);
+  const p = foto || sobreVideo ? { ...paleta(estudio, variante), ...SOBRE_FOTO } : paleta(estudio, variante);
   const f = fuentes(estudio);
   let orden = 0;
   const entra = (extra: React.CSSProperties = {}): React.CSSProperties =>
@@ -39,7 +42,7 @@ export function EscenaVertical({
       style={{
         width: VERTICAL.ancho,
         height: VERTICAL.alto,
-        background: p.fondo,
+        background: sobreVideo ? "transparent" : p.fondo,
         color: p.texto,
         fontFamily: f.texto,
         padding: "270px 96px 330px",
@@ -51,7 +54,7 @@ export function EscenaVertical({
         isolation: "isolate",
       }}
     >
-      {foto ? (
+      {sobreVideo ? null : foto ? (
         <FondoFoto src={foto} />
       ) : (
         <div

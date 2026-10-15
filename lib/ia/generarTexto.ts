@@ -4,6 +4,7 @@ import { FORMATOS, type Contenido, type Formato } from "@/lib/tipos";
 import { describirContexto } from "@/lib/contexto-mes";
 import { contenidoDeEjemplo } from "./ejemplos";
 import { iaDisponible, pedirJSON, sumarUso, motivoDeError, type Uso } from "./openrouter";
+import { masParecida, UMBRAL_REPETIDO } from "./similitud";
 
 export { iaDisponible };
 import { describirMemoria, describirPerfil, FORMATO_DE_PIEZA, reglasDe } from "./perfil";
@@ -57,7 +58,7 @@ Piezas anteriores de la marca
 ${describirMemoria(s.memoria)}`;
 }
 
-function pedido(s: Solicitud, alertas?: Alerta[]) {
+function pedido(s: Solicitud, alertas?: Alerta[], repite?: string) {
   const partes = [`Área o servicio: ${s.area}`, `Formato: ${FORMATOS[s.formato].toLowerCase()}`, `Tema: ${s.tema}`];
   if (s.contextoMes) {
     partes.push(
@@ -74,13 +75,18 @@ function pedido(s: Solicitud, alertas?: Alerta[]) {
         .join("\n")}`,
     );
   }
+  if (repite) {
+    partes.push(
+      `Tu borrador cuenta casi lo mismo que esta pieza ya publicada: «${repite}». Reescribilo con otro ángulo, otro título y otros puntos, sin salirte del tema pedido.`,
+    );
+  }
   return partes.join("\n\n");
 }
 
-async function redactar(s: Solicitud, alertas?: Alerta[]): Promise<{ contenido: Contenido | null; uso: Uso }> {
+async function redactar(s: Solicitud, alertas?: Alerta[], repite?: string): Promise<{ contenido: Contenido | null; uso: Uso }> {
   const { dato, uso } = await pedirJSON({
     sistema: sistema(s),
-    mensajes: [{ role: "user", content: pedido(s, alertas) }],
+    mensajes: [{ role: "user", content: pedido(s, alertas, repite) }],
     esquema: EsquemaPieza,
     nombre: "pieza",
   });
@@ -100,6 +106,21 @@ export async function generarTexto(s: Solicitud): Promise<Resultado> {
       const segunda = await redactar(s, alertas);
       uso = sumarUso(uso, segunda.uso);
       contenido = segunda.contenido ?? contenido;
+    }
+    // Si cuenta lo mismo que algo ya publicado (por significado, no por palabras), se pide otro ángulo una vez.
+    if (contenido && alertas.length === 0 && (s.memoria?.length ?? 0) > 0) {
+      try {
+        const m = await masParecida(`${contenido.titulo}. ${contenido.bajada}`, s.memoria ?? []);
+        uso = sumarUso(uso, m.uso);
+        if (m.recuerdo && m.parecido >= UMBRAL_REPETIDO) {
+          const otra = await redactar(s, undefined, `${m.recuerdo.tema} — ${m.recuerdo.titulo}`);
+          uso = sumarUso(uso, otra.uso);
+          if (otra.contenido && revisar(otra.contenido, s.estudio.rubro).length === 0) contenido = otra.contenido;
+        }
+      } catch (error) {
+        // Sin esta revisión la pieza igual sirve: el chequeo de repetidos no debe frenar nada.
+        console.error("[generarTexto] repetidos", error);
+      }
     }
     if (contenido) return { contenido, origen: "claude", costoUsd: uso.costoUsd };
     return { ...contenidoDeEjemplo(s), aviso: "La IA no pudo redactar esta pieza. Se usó un texto de ejemplo.", costoUsd: uso.costoUsd };

@@ -14,6 +14,7 @@ import { pedirContenido } from "@/lib/ia/cliente";
 import { memoriaDe } from "@/lib/memoria";
 import { FORMATOS, porRevisar, type Pieza } from "@/lib/tipos";
 import type { Armado } from "./armado";
+import { MediosDeLaPieza } from "./medios-de-la-pieza";
 import { VentanaDelMes } from "./ventana-del-mes";
 
 // Paso 3 de "Completar el mes": las piezas van apareciendo una por una a medida que se arman.
@@ -34,11 +35,13 @@ const CAMBIA_TEMA = /\b(otro tema|cambi\w*\s+(el\s+)?tema|sobre otra cosa|habl\w
 
 export function PiezasDelMes({
   armado,
+  medios,
   onReintentar,
   onCerrar,
   onTerminar,
 }: {
   armado: Armado;
+  medios: boolean;
   onReintentar(): void;
   onCerrar(): void;
   onTerminar(): void;
@@ -57,6 +60,7 @@ export function PiezasDelMes({
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [bajando, setBajando] = useState<string | null>(null);
 
+
   // Las tareas en orden, con la pieza que ya se armó (si se armó).
   const filas = useMemo(
     () =>
@@ -69,6 +73,9 @@ export function PiezasDelMes({
   const listas = filas.filter((f) => f.pieza).map((f) => f.pieza!);
   const total = filas.filter((f) => !(f.lista && !f.pieza)).length;
   const terminado = !armado.enCurso && filas.every((f) => f.lista);
+  const fondos = armado.fondos;
+  const textosListos = filas.every((f) => f.lista);
+  const creandoFondos = armado.enCurso && textosListos && fondos.total > 0;
   const porAprobar = listas.filter((p) => porRevisar(p));
   const aprobadas = listas.filter((p) => p.estado === "aprobada");
 
@@ -191,9 +198,11 @@ export function PiezasDelMes({
       titulo={
         listoTodo
           ? "¡Tu mes está listo!"
-          : terminado
-            ? "Revisá tus piezas"
-            : `Armando tus piezas: ${listas.length} de ${total}`
+          : creandoFondos
+            ? `Creando los fondos: ${fondos.hechos} de ${fondos.total}`
+            : terminado
+              ? "Revisá tus piezas"
+              : `Armando tus piezas: ${listas.length} de ${total}`
       }
       descripcion={
         listoTodo
@@ -314,8 +323,14 @@ export function PiezasDelMes({
             </div>
           ) : (
             <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-              <div className={`mx-auto w-full max-w-[320px] lg:max-w-none ${rehaciendo === actual.id ? "animate-pulse" : ""}`}>
+              <div className={`relative mx-auto w-full max-w-[320px] lg:max-w-none ${rehaciendo === actual.id ? "animate-pulse" : ""}`}>
                 <MarcoInstagram estudio={estudio} pieza={actual} />
+                {fondos.pendientes.includes(actual.id) && (
+                  <p className="mt-2 flex items-center gap-2 rounded-xl bg-realce px-3 py-2 text-xs text-suave" role="status">
+                    <span className="size-2 shrink-0 animate-pulse rounded-full bg-coral" />
+                    Estamos creando el fondo de esta portada…
+                  </p>
+                )}
               </div>
 
               <div className="min-w-0 space-y-4">
@@ -433,6 +448,8 @@ export function PiezasDelMes({
                   </div>
                 )}
 
+                {medios && actual.estado !== "descartada" && <MediosDeLaPieza key={actual.id} pieza={actual} />}
+
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex gap-1">
                     <Boton variante="sutil" disabled={indice <= 0} onClick={() => irA(listas[indice - 1])} aria-label="Pieza anterior">
@@ -456,3 +473,4 @@ export function PiezasDelMes({
     </VentanaDelMes>
   );
 }
+

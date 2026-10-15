@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
@@ -22,7 +22,8 @@ import {
 import { esPublicacion, ESTADOS, FORMATOS, PLANES, porRevisar, type Formato, type Pieza } from "@/lib/tipos";
 import { ContanosDelMes } from "./contanos-del-mes";
 import { PanelPieza } from "./panel-pieza";
-import { useArmadoDelMes } from "./armado";
+import { consultarCapacidades } from "@/lib/medios";
+import { useArmadoDelMes, type Opciones } from "./armado";
 import { PiezasDelMes } from "./piezas-del-mes";
 import { PropuestaDelMes } from "./propuesta-del-mes";
 import { PrimerosPasos } from "./primeros-pasos";
@@ -95,6 +96,11 @@ function Mes() {
   // Paso 3: las piezas de la propuesta aprobada se arman acá y se revisan en la ventana.
   const { armado, iniciar, reintentar, cerrar: cerrarArmado } = useArmadoDelMes();
   const [viendoPiezas, setViendoPiezas] = useState(false);
+  // Si el servidor tiene conectado el servicio de imágenes y video.
+  const [medios, setMedios] = useState(false);
+  useEffect(() => {
+    void consultarCapacidades().then((c) => setMedios(c.medios));
+  }, []);
   const [contexto, setContexto] = useState<ContextoMes>(() => leerContexto(estudio?.id ?? "", `${anio}-${String(mes + 1).padStart(2, "0")}`));
 
   const prefijo = `${anio}-${String(mes + 1).padStart(2, "0")}`;
@@ -150,7 +156,7 @@ function Mes() {
     setContando(true);
   }
 
-  function proponer(ctx: ContextoMes, usarFotos: boolean) {
+  function proponer(ctx: ContextoMes, opciones: Opciones) {
     const ideas = propuestaBase(estudio!, piezas, huecos, hayContexto(ctx) ? ctx : undefined);
     if (ideas.length === 0) {
       // Solo historias pendientes (o sin temas): no hay nada que proponer, se arma directo.
@@ -158,19 +164,19 @@ function Mes() {
         setAvisoPlan("Cargá temas en el perfil de la marca para poder planificar el mes.");
         return;
       }
-      armar([], planDeHistorias(huecos, basesExistentes), ctx, usarFotos);
+      armar([], planDeHistorias(huecos, basesExistentes), ctx, opciones);
       return;
     }
-    const nueva: Propuesta = { mes: prefijo, ideas, usarFotos };
+    const nueva: Propuesta = { mes: prefijo, ideas, ...opciones };
     guardarPropuesta(estudio!.id, nueva, prefijo);
     setAvisoPlan(null);
     setPropuesta({ ...nueva, nueva: true });
   }
 
-  function armar(ideas: Idea[], historias: HistoriaPlan[], ctx: ContextoMes, usarFotos: boolean) {
+  function armar(ideas: Idea[], historias: HistoriaPlan[], ctx: ContextoMes, opciones: Opciones) {
     setAvisoPlan(null);
     setViendoPiezas(true);
-    iniciar(ideas, historias, hayContexto(ctx) ? ctx : undefined, usarFotos);
+    iniciar(ideas, historias, hayContexto(ctx) ? ctx : undefined, opciones);
   }
 
   function soltar(id: string, fecha: string) {
@@ -401,7 +407,7 @@ function Mes() {
         )}
       </section>
 
-      {seleccionada && <PanelPieza key={seleccionada.id} pieza={seleccionada} onCerrar={() => setAbierta(null)} />}
+      {seleccionada && <PanelPieza key={seleccionada.id} pieza={seleccionada} medios={medios} onCerrar={() => setAbierta(null)} />}
 
       <ContanosDelMes
         abierta={contando}
@@ -412,11 +418,12 @@ function Mes() {
         fotos={PLANES[estudio.plan].fotosPropias ? (estudio.fotos ?? []).length : 0}
         inicial={contexto}
         onCerrar={() => setContando(false)}
-        onArmar={(ctx, usarFotos) => {
+        fondosIA={PLANES[estudio.plan].fotosPropias && medios}
+        onArmar={(ctx, opciones) => {
           guardarContexto(estudio.id, prefijo, ctx);
           setContexto(ctx);
           setContando(false);
-          proponer(ctx, usarFotos);
+          proponer(ctx, opciones);
         }}
       />
 
@@ -435,7 +442,11 @@ function Mes() {
           contexto={hayContexto(contexto) ? contexto : undefined}
           memoria={memoriaDe(piezas)}
           onCambio={(ideas, ajustes) =>
-            guardarPropuesta(estudio.id, { mes: propuesta.mes, ideas, usarFotos: propuesta.usarFotos, historias: ajustes }, propuesta.mes)
+            guardarPropuesta(
+              estudio.id,
+              { mes: propuesta.mes, ideas, usarFotos: propuesta.usarFotos, usarFondos: propuesta.usarFondos, historias: ajustes },
+              propuesta.mes,
+            )
           }
           onCerrar={() => setPropuesta(null)}
           onVolver={() => {
@@ -446,7 +457,10 @@ function Mes() {
           onAprobar={(ideas, historias) => {
             guardarPropuesta(estudio.id, null, propuesta.mes);
             setPropuesta(null);
-            armar(ideas, historias, leerContexto(estudio.id, prefijo), propuesta.usarFotos);
+            armar(ideas, historias, leerContexto(estudio.id, prefijo), {
+              usarFotos: propuesta.usarFotos,
+              usarFondos: Boolean(propuesta.usarFondos),
+            });
           }}
         />
       )}
@@ -454,6 +468,7 @@ function Mes() {
       {viendoPiezas && hayArmado && (
         <PiezasDelMes
           armado={armado}
+          medios={PLANES[estudio.plan].fotosPropias && medios}
           onReintentar={reintentar}
           onCerrar={() => setViendoPiezas(false)}
           onTerminar={() => {

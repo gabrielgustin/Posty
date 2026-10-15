@@ -7,13 +7,14 @@ import { useEstudio } from "@/components/proveedor-datos";
 import { CAMPO, EtiquetaEstado, EtiquetaFormato, Icono } from "@/components/ui";
 import { fechaCorta, fechaLarga } from "@/lib/fechas";
 import { PLANES, porRevisar, type Pieza } from "@/lib/tipos";
+import { MediosDeLaPieza } from "./medios-de-la-pieza";
 
 const ENLACE =
   "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition";
 
 // Panel lateral (hoja inferior en el celular) con la pieza tal como se va a ver,
 // para reprogramarla o pasar a cambiarla.
-export function PanelPieza({ pieza, onCerrar }: { pieza: Pieza; onCerrar(): void }) {
+export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; medios?: boolean; onCerrar(): void }) {
   const { estudio, guardarPieza } = useEstudio();
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -105,6 +106,12 @@ export function PanelPieza({ pieza, onCerrar }: { pieza: Pieza; onCerrar(): void
             </Link>
           )}
         </div>
+
+        {!cerrada && medios && PLANES[estudio.plan].fotosPropias && (
+          <div className="mt-7 empty:hidden">
+            <MediosDeLaPieza key={pieza.id} pieza={pieza} />
+          </div>
+        )}
 
         {!cerrada && PLANES[estudio.plan].fotosPropias && (
           <section className="mt-7">

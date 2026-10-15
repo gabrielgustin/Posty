@@ -29,7 +29,13 @@ const fuentes = new Map<string, Promise<string>>();
 
 // Dibuja las plantillas a tamaño real fuera de la pantalla y las convierte en PNG.
 // `indices` permite pedir solo algunas láminas o escenas.
-export async function imagenesDe(estudio: Estudio, pieza: Pieza, indices?: number[]): Promise<Imagen[]> {
+// `sobreVideo` dibuja las escenas del reel sin fondo y con texto claro, para ponerlas sobre un clip.
+export async function imagenesDe(
+  estudio: Estudio,
+  pieza: Pieza,
+  indices?: number[],
+  opciones: { sobreVideo?: boolean } = {},
+): Promise<Imagen[]> {
   const vertical = esVertical(pieza);
   const medida = vertical ? VERTICAL : POST;
   const escenas = vertical ? escenasDe(pieza) : [];
@@ -47,7 +53,7 @@ export async function imagenesDe(estudio: Estudio, pieza: Pieza, indices?: numbe
         {pedidos.map((i) => (
           <div key={i} data-lamina={i} style={{ width: medida.ancho, height: medida.alto }}>
             {vertical ? (
-              <EscenaVertical estudio={estudio} pieza={pieza} escena={escenas[i]} />
+              <EscenaVertical estudio={estudio} pieza={pieza} escena={escenas[i]} sobreVideo={opciones.sobreVideo} />
             ) : pieza.formato === "carrusel" ? (
               <LaminaCarrusel estudio={estudio} pieza={pieza} indice={i} />
             ) : (
@@ -126,6 +132,25 @@ export async function descargarTodo(estudio: Estudio, piezas: Pieza[], alAvanzar
   descargar(await zip.generateAsync({ type: "blob" }), `${estudio.slug}-entrega.zip`);
 }
 
+// Carga el clip animado del fondo y lo deja reproduciéndose en bucle, sin sonido, para dibujarlo cuadro a cuadro.
+// crossOrigin: hace falta para poder grabar el lienzo con un video de otra dirección.
+async function abrirClip(url: string): Promise<HTMLVideoElement> {
+  const clip = document.createElement("video");
+  clip.crossOrigin = "anonymous";
+  clip.muted = true;
+  clip.loop = true;
+  clip.playsInline = true;
+  clip.preload = "auto";
+  clip.src = url;
+  await new Promise<void>((listo, fallo) => {
+    clip.onloadeddata = () => listo();
+    clip.onerror = () => fallo(new Error("No se pudo cargar el fondo animado."));
+    setTimeout(() => fallo(new Error("El fondo animado tardó demasiado en cargar.")), 20_000);
+  });
+  await clip.play();
+  return clip;
+}
+
 const FORMATOS_VIDEO = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
 
 export function puedeGrabarVideo() {
@@ -148,7 +173,9 @@ export async function videoDe(
   const formato = FORMATOS_VIDEO.find((f) => MediaRecorder.isTypeSupported(f));
   if (!formato) throw new Error("Este navegador no puede grabar video. Descargá las imágenes y el guion.");
 
-  const imagenes = await imagenesDe(estudio, pieza);
+  // Con un clip animado de fondo (plan Imparable), las escenas se dibujan sin fondo y van encima.
+  const clip = pieza.formato === "reel" && pieza.contenido.video ? await abrirClip(pieza.contenido.video).catch(() => null) : null;
+  const imagenes = await imagenesDe(estudio, pieza, undefined, { sobreVideo: Boolean(clip) });
   const cuadros = await Promise.all(imagenes.map((i) => createImageBitmap(i.blob)));
   const ancho = 720;
   const alto = 1280;
@@ -161,8 +188,24 @@ export async function videoDe(
   const total = porEscena * cuadros.length;
   const fundido = 450;
 
+  // El clip llena el cuadro (recortado al centro) con la misma sombra que las fotos, para que se lea el texto.
+  function fondoDelClip() {
+    if (!clip) return;
+    ctx.globalAlpha = 1;
+    const escala = Math.max(ancho / clip.videoWidth, alto / clip.videoHeight);
+    const w = clip.videoWidth * escala;
+    const h = clip.videoHeight * escala;
+    ctx.drawImage(clip, (ancho - w) / 2, (alto - h) / 2, w, h);
+    const sombra = ctx.createLinearGradient(0, 0, 0, alto);
+    sombra.addColorStop(0, "rgba(0,0,0,0.38)");
+    sombra.addColorStop(0.45, "rgba(0,0,0,0.5)");
+    sombra.addColorStop(1, "rgba(0,0,0,0.82)");
+    ctx.fillStyle = sombra;
+    ctx.fillRect(0, 0, ancho, alto);
+  }
+
   function dibujar(cuadro: ImageBitmap, avance: number, opacidad: number) {
-    const zoom = 1 + 0.045 * avance;
+    const zoom = clip ? 1 : 1 + 0.045 * avance;
     ctx.globalAlpha = opacidad;
     ctx.drawImage(cuadro, (ancho - ancho * zoom) / 2, (alto - alto * zoom) / 2, ancho * zoom, alto * zoom);
   }
@@ -172,6 +215,7 @@ export async function videoDe(
   grabadora.ondataavailable = (e) => e.data.size > 0 && partes.push(e.data);
   const terminado = new Promise<void>((listo) => (grabadora.onstop = () => listo()));
 
+  fondoDelClip();
   dibujar(cuadros[0], 0, 1);
   grabadora.start();
   const inicio = performance.now();
@@ -181,6 +225,7 @@ export async function videoDe(
       if (t >= total) return listo();
       const i = Math.min(cuadros.length - 1, Math.floor(t / porEscena));
       const enEscena = t - i * porEscena;
+      fondoDelClip();
       if (i > 0 && enEscena < fundido) dibujar(cuadros[i - 1], 1, 1);
       dibujar(cuadros[i], enEscena / porEscena, i > 0 ? Math.min(1, enEscena / fundido) : 1);
       alAvanzar?.(Math.round((t / total) * 100));
@@ -191,6 +236,11 @@ export async function videoDe(
   grabadora.stop();
   await terminado;
   cuadros.forEach((c) => c.close());
+  if (clip) {
+    clip.pause();
+    clip.removeAttribute("src");
+    clip.load();
+  }
 
   const extension = formato.startsWith("video/mp4") ? "mp4" : "webm";
   return { blob: new Blob(partes, { type: formato.split(";")[0] }), nombre: `${nombreBase(estudio, pieza)}.${extension}` };

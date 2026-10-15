@@ -32,8 +32,9 @@ interface Propiedades {
   piezas: number; // cuántas piezas se van a armar
   areas: string[]; // servicios o áreas del perfil, para destacar con un toque
   fotos: number; // fotos propias cargadas (0 si el plan no las incluye o no cargó ninguna)
+  fondosIA: boolean; // el plan incluye fondos creados con IA y el servicio está conectado
   inicial: ContextoMes;
-  onArmar(contexto: ContextoMes, usarFotos: boolean): void;
+  onArmar(contexto: ContextoMes, opciones: { usarFotos: boolean; usarFondos: boolean }): void;
   onCerrar(): void;
 }
 
@@ -111,9 +112,11 @@ function alternarLinea(texto: string, linea: string) {
 const tieneLinea = (texto: string, linea: string) =>
   texto.split("\n").some((l) => l.trim().toLowerCase() === linea.toLowerCase());
 
-function Dialogo({ mes, numeroMes, piezas, areas, fotos, inicial, onArmar, onCerrar }: Propiedades) {
+function Dialogo({ mes, numeroMes, piezas, areas, fotos, fondosIA, inicial, onArmar, onCerrar }: Propiedades) {
   const [datos, setDatos] = useState<ContextoMes>(inicial);
   const [usarFotos, setUsarFotos] = useState(true);
+  const [usarFondos, setUsarFondos] = useState(true);
+  const opciones = { usarFotos: fotos > 0 && usarFotos, usarFondos: fondosIA && usarFondos };
   const cambiar = (parcial: Partial<ContextoMes>) => setDatos((d) => ({ ...d, ...parcial }));
   // Suma o saca una opción partiendo del último estado (dos toques seguidos no se pisan).
   const alternar = (campo: "focos" | "tonos" | "tipos" | "llamados") => (opcion: string) =>
@@ -129,10 +132,10 @@ function Dialogo({ mes, numeroMes, piezas, areas, fotos, inicial, onArmar, onCer
       onCerrar={onCerrar}
       pie={
         <>
-          <Boton variante="sutil" onClick={() => onArmar(CONTEXTO_VACIO, fotos > 0 && usarFotos)}>
+          <Boton variante="sutil" onClick={() => onArmar(CONTEXTO_VACIO, opciones)}>
             Saltear este paso
           </Boton>
-          <Boton variante="primario" className="min-h-12 sm:min-w-56" onClick={() => onArmar(datos, fotos > 0 && usarFotos)}>
+          <Boton variante="primario" className="min-h-12 sm:min-w-56" onClick={() => onArmar(datos, opciones)}>
             Ver la propuesta
             <Icono nombre="derecha" className="size-4" />
           </Boton>
@@ -215,6 +218,25 @@ function Dialogo({ mes, numeroMes, piezas, areas, fotos, inicial, onArmar, onCer
             className={`${CAMPO} mt-2.5`}
           />
         </Seccion>
+
+        {fondosIA && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-realce p-4 text-sm">
+            <input
+              type="checkbox"
+              checked={usarFondos}
+              onChange={(e) => setUsarFondos(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-[var(--coral)]"
+            />
+            <span>
+              <span className="block font-semibold">Crear fondos con IA para tus portadas</span>
+              <span className="block text-[13px] text-suave">
+                Cada publicación y el reel salen con un fondo hecho a medida de su tema, en los colores de tu marca y
+                sin texto ni personas.{fotos > 0 ? " Donde uses una foto tuya, se respeta la foto." : ""} Tarda un
+                poco más en armarse.
+              </span>
+            </span>
+          </label>
+        )}
 
         {fotos > 0 && (
           <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-realce p-4 text-sm">

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Boton, Icono } from "@/components/ui";
 import { borrarFoto, subirFoto } from "@/lib/fotos";
+import { describirFotoIA } from "@/lib/medios";
 import { MAX_FOTOS, PLANES, type Estudio, type Foto } from "@/lib/tipos";
 
 // Galería de fotos propias de la marca (plan Imparable). Las piezas las usan como fondo de la portada
@@ -43,7 +44,10 @@ export function GaleriaFotos({ estudio, onCambio }: { estudio: Estudio; onCambio
     const nuevas: Foto[] = [];
     for (const archivo of elegidas) {
       try {
-        nuevas.push(await subirFoto(estudio.id, archivo));
+        const foto = await subirFoto(estudio.id, archivo);
+        // Una descripción corta (hecha por la IA, una sola vez) permite elegir la foto que va con cada tema.
+        const descripcion = await describirFotoIA(estudio.id, foto.src);
+        nuevas.push(descripcion ? { ...foto, descripcion } : foto);
       } catch (e) {
         setError(e instanceof Error ? e.message : "No pudimos subir una de las fotos.");
       }

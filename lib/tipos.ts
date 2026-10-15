@@ -88,13 +88,18 @@ export interface Contenido {
   texto: string;
   hashtags: string[];
   // Foto propia de la marca para la portada de la pieza (plan Imparable): dirección de la imagen.
+  // También guarda el fondo creado con IA para esa portada.
   imagen?: string;
+  // Reel (plan Imparable): clip animado del fondo, creado con IA. El texto se le superpone al exportar.
+  video?: string;
 }
 
 // Una foto que la marca cargó en su galería (plan Imparable) para humanizar sus piezas.
 export interface Foto {
   id: string;
   src: string;
+  // Qué se ve en la foto, escrito por la IA al subirla. Sirve para elegir la que va con cada tema.
+  descripcion?: string;
 }
 
 export const MAX_FOTOS = 12;
