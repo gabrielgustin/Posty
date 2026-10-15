@@ -14,6 +14,15 @@ import { descargar } from "@/lib/descarga";
 import { TIPOGRAFIAS } from "@/lib/marca";
 import { pendientes } from "@/lib/perfil";
 import { MAX_EJEMPLO, MAX_NOTA, MAX_REFERENCIAS, usuarioDeInstagram } from "@/lib/referencias";
+import {
+  areasSugeridas,
+  diferencialesSugeridos,
+  llamadosSugeridos,
+  palabrasNoSugeridas,
+  palabrasSiSugeridas,
+  prolijo,
+  revisarEntrada,
+} from "@/lib/sugerencias";
 import { PLANES, RUBROS, type Emojis, type Estudio, type Plan, type Referencia, type Trato, type Voz } from "@/lib/tipos";
 
 function pedidoDeCambio(estudio: Estudio, plan: string) {
@@ -56,8 +65,20 @@ const ESCALAS: { clave: "formalidad" | "calidez" | "tecnicismo" | "extension"; n
   { clave: "extension", nombre: "Extensión de los textos", bajo: "Breves", alto: "Detallados" },
 ];
 
-const OBJETIVOS = ["Educar", "Generar consultas", "Vender", "Ganar seguidores", "Posicionar la marca", "Mostrar al equipo", "Fidelizar clientes"];
-const LLAMADOS = ["Escribinos por WhatsApp", "Agendá tu consulta", "Más info en el link del perfil", "Guardá esta publicación"];
+const OBJETIVOS = [
+  "Educar",
+  "Generar consultas",
+  "Vender",
+  "Ganar seguidores",
+  "Posicionar la marca",
+  "Mostrar al equipo",
+  "Fidelizar clientes",
+  "Generar confianza",
+  "Anunciar novedades",
+  "Promocionar ofertas",
+  "Construir comunidad",
+  "Atraer talento",
+];
 const PILARES = ["Consejos prácticos", "Preguntas frecuentes", "Detrás de escena", "Novedades", "Productos o servicios", "El equipo"];
 
 // Frase de muestra para que la persona escuche cómo queda la voz que está armando.
@@ -326,6 +347,7 @@ function Lista({
   placeholder,
   sugerencias = [],
   tono = "neutro",
+  claro = false,
 }: {
   etiqueta?: string;
   ayuda?: string;
@@ -334,13 +356,22 @@ function Lista({
   placeholder: string;
   sugerencias?: string[];
   tono?: "neutro" | "prohibido";
+  // Con `claro`, lo escrito se revisa y se deja prolijo para que el generador lo entienda.
+  claro?: boolean;
 }) {
   const [texto, setTexto] = useState("");
+  const [aviso, setAviso] = useState<string | null>(null);
   const yaEsta = (valor: string) => valores.some((v) => v.toLowerCase() === valor.toLowerCase());
 
   function agregar(valor = texto) {
-    const limpio = valor.trim();
-    if (limpio && !yaEsta(limpio)) onCambio([...valores, limpio]);
+    const limpio = claro ? prolijo(valor) : valor.trim();
+    if (!limpio) return;
+    if (claro) {
+      const motivo = revisarEntrada(limpio);
+      if (motivo) return setAviso(motivo);
+    }
+    setAviso(null);
+    if (!yaEsta(limpio)) onCambio([...valores, limpio]);
     setTexto("");
   }
 
@@ -375,7 +406,10 @@ function Lista({
       <div className="flex gap-2">
         <input
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setAviso(null);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -390,6 +424,7 @@ function Lista({
           <span className="hidden sm:inline">Agregar</span>
         </Boton>
       </div>
+      {aviso && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{aviso}</p>}
       {libres.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-2">
           {libres.map((s) => (
@@ -506,6 +541,17 @@ function VistaPrevia({ estudio }: { estudio: Estudio }) {
 export function Perfil() {
   const { listo, estudio, guardarEstudio, real } = useEstudio();
   const archivo = useRef<HTMLInputElement>(null);
+  const [verMasLlamados, setVerMasLlamados] = useState(false);
+  const [otroObjetivo, setOtroObjetivo] = useState("");
+
+  // Un objetivo propio se suma a los de siempre y queda elegido.
+  function sumarObjetivo() {
+    if (!estudio) return;
+    const nuevo = prolijo(otroObjetivo).slice(0, 60);
+    setOtroObjetivo("");
+    if (!nuevo || estudio.objetivos.some((o) => o.toLowerCase() === nuevo.toLowerCase())) return;
+    cambiar({ objetivos: [...estudio.objetivos, nuevo] });
+  }
   if (!listo || !estudio) return null;
 
   const cambiar = (cambios: Partial<Estudio>) => guardarEstudio({ ...estudio, ...cambios });
@@ -573,22 +619,44 @@ export function Perfil() {
               <Campo etiqueta="Bajada" ayuda="La frase corta que acompaña al nombre.">
                 <input className={CAMPO} value={estudio.bajada} onChange={(e) => cambiar({ bajada: e.target.value })} />
               </Campo>
-              <Campo etiqueta="Rubro" ayuda="Define las reglas de cumplimiento que se revisan en cada pieza.">
+              <Campo etiqueta="Rubro">
                 <select className={CAMPO} value={estudio.rubro} onChange={(e) => cambiar({ rubro: e.target.value })}>
                   {rubros.map((r) => (
                     <option key={r}>{r}</option>
                   ))}
                 </select>
               </Campo>
-              <Campo etiqueta="Usuario de Instagram">
+              <Campo
+                etiqueta="Usuario de Instagram"
+                ayuda="Escribí tu usuario o pegá el link de tu perfil. Tocá “Ver mi perfil” para comprobar que es el correcto."
+              >
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave">@</span>
                   <input
                     className={`${CAMPO} pl-8`}
                     value={estudio.usuario}
-                    onChange={(e) => cambiar({ usuario: e.target.value.replace(/[^\w.]/g, "") })}
+                    placeholder="tumarca"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    onChange={(e) => {
+                      // Si pegó el link del perfil o un @usuario, se queda con el usuario.
+                      const entrada = e.target.value;
+                      const desdeLink = /instagram\.com\//i.test(entrada) ? usuarioDeInstagram(entrada) : null;
+                      cambiar({ usuario: (desdeLink ?? entrada).replace(/^@+/, "").replace(/[^\w.]/g, "") });
+                    }}
                   />
                 </div>
+                {estudio.usuario && (
+                  <a
+                    href={`https://www.instagram.com/${estudio.usuario}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-coral-profundo underline-offset-4 hover:underline"
+                  >
+                    Ver mi perfil en Instagram
+                    <Icono nombre="flecha" className="size-3.5" />
+                  </a>
+                )}
               </Campo>
             </div>
             <Campo etiqueta="¿Qué hace tu negocio?" ayuda="Contalo como se lo contarías a alguien que no te conoce.">
@@ -602,16 +670,21 @@ export function Perfil() {
             </Campo>
             <Lista
               etiqueta="Áreas, productos o servicios"
+              ayuda="Escribilos como los diría tu cliente (por ejemplo: “Derecho de familia”). Con eso armamos los temas."
               valores={estudio.areas}
               onCambio={(areas) => cambiar({ areas })}
               placeholder="Sumar uno"
+              sugerencias={areasSugeridas(estudio.rubro)}
+              claro
             />
             <Lista
               etiqueta="¿Qué te diferencia?"
-              ayuda="Lo que querés que la gente recuerde de tu marca."
+              ayuda="Lo que querés que la gente recuerde de tu marca, en una frase corta."
               valores={estudio.diferenciales}
               onCambio={(diferenciales) => cambiar({ diferenciales })}
               placeholder="Por ejemplo: atención personalizada"
+              sugerencias={diferencialesSugeridos(estudio.rubro)}
+              claro
             />
             <div>
               <span className="mb-1.5 block text-sm font-medium">Logo</span>
@@ -640,7 +713,7 @@ export function Perfil() {
                   </Boton>
                   {estudio.logo.tipo === "imagen" && (
                     <Boton variante="sutil" onClick={() => cambiar({ logo: { tipo: "simbolo", simbolo: simboloOriginal } })}>
-                      Volver al logo de ejemplo
+                      Eliminar
                     </Boton>
                   )}
                 </div>
@@ -738,17 +811,20 @@ export function Perfil() {
 
             <Lista
               etiqueta="Palabras y expresiones que sí usás"
-              ayuda="Las que te identifican y querés ver en tus textos."
+              ayuda="Las que te identifican y querés ver en tus textos. Tocá una sugerencia para sumarla."
               valores={estudio.voz.palabrasSi}
               onCambio={(palabrasSi) => voz({ palabrasSi })}
               placeholder="Sumar una palabra o expresión"
+              sugerencias={palabrasSiSugeridas(estudio)}
             />
             <Lista
               etiqueta="Palabras que no querés ver nunca"
+              ayuda="Te sugerimos las que suelen caer mal en tu rubro y en el tono que elegiste."
               valores={estudio.voz.palabrasNo}
               onCambio={(palabrasNo) => voz({ palabrasNo })}
               placeholder="Sumar una palabra a evitar"
               tono="prohibido"
+              sugerencias={palabrasNoSugeridas(estudio)}
             />
             <Lista
               etiqueta="Frases de la marca"
@@ -767,7 +843,10 @@ export function Perfil() {
                 />
               </Campo>
               <div className="mt-2.5 flex flex-wrap gap-2">
-                {LLAMADOS.filter((l) => l !== estudio.voz.llamado).map((l) => (
+                {llamadosSugeridos(estudio.voz.trato)
+                  .filter((l) => l !== estudio.voz.llamado)
+                  .slice(0, verMasLlamados ? undefined : 6)
+                  .map((l) => (
                   <button
                     key={l}
                     type="button"
@@ -777,20 +856,15 @@ export function Perfil() {
                     {l}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setVerMasLlamados((v) => !v)}
+                  className="rounded-full px-3 py-1 text-sm font-semibold text-coral-profundo hover:underline"
+                >
+                  {verMasLlamados ? "Ver menos" : "Ver más ideas"}
+                </button>
               </div>
             </div>
-            <Campo
-              etiqueta="Textos que te gustan"
-              ayuda="Pegá una o dos publicaciones, tuyas o de otros, que suenen como querés sonar. Se usan como referencia de estilo."
-            >
-              <textarea
-                rows={4}
-                className={CAMPO}
-                value={estudio.voz.ejemplos}
-                onChange={(e) => voz({ ejemplos: e.target.value })}
-                placeholder="Pegá acá el texto de una publicación."
-              />
-            </Campo>
             <Campo etiqueta="Otras indicaciones" ayuda="Cualquier cosa que le dirías a quien escribe por vos.">
               <textarea
                 rows={3}
@@ -820,14 +894,6 @@ export function Perfil() {
                 placeholder="Edad, situación, qué necesita, qué le preocupa."
               />
             </Campo>
-            <Campo etiqueta="Zona donde trabajás">
-              <input
-                className={CAMPO}
-                value={estudio.publico.zona}
-                onChange={(e) => cambiar({ publico: { ...estudio.publico, zona: e.target.value } })}
-                placeholder="Ciudad, provincia o “todo el país”"
-              />
-            </Campo>
             <div>
               <span className="mb-2 block text-sm font-medium">¿Qué buscás con tus redes?</span>
               <div className="flex flex-wrap gap-2">
@@ -850,6 +916,25 @@ export function Perfil() {
                     </button>
                   );
                 })}
+              </div>
+              <div className="mt-3 flex gap-2">
+                <input
+                  value={otroObjetivo}
+                  onChange={(e) => setOtroObjetivo(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    sumarObjetivo();
+                  }}
+                  placeholder="Sumar otro objetivo"
+                  aria-label="Sumar otro objetivo"
+                  maxLength={60}
+                  className={CAMPO}
+                />
+                <Boton onClick={sumarObjetivo} disabled={!otroObjetivo.trim()}>
+                  <Icono nombre="mas" className="size-4" />
+                  <span className="hidden sm:inline">Agregar</span>
+                </Boton>
               </div>
             </div>
           </Seccion>

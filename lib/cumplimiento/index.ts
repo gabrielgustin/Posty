@@ -72,7 +72,13 @@ const REGLAS: Record<Categoria, RegExp[]> = {
 
 // Los rubros con reglas de publicidad profesional llevan el chequeo completo.
 // En el resto, los testimonios y las comparaciones son práctica habitual.
-const REGULADOS = ["Estudio jurídico", "Salud y bienestar", "Estudio contable"];
+const REGULADOS = [
+  "Estudio jurídico",
+  "Salud y bienestar",
+  "Odontología",
+  "Psicología y terapias",
+  "Estudio contable",
+];
 
 export function categoriasDe(rubro?: string): Categoria[] {
   return !rubro || REGULADOS.includes(rubro) ? ["promesa", "testimonio", "comparacion", "sensacionalismo"] : ["sensacionalismo"];

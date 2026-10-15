@@ -31,7 +31,7 @@ export function describirPerfil(p: Perfil) {
     `Qué hace: ${p.descripcion || "sin definir"}`,
     `Áreas o servicios: ${lista(p.areas)}`,
     `Diferenciales: ${lista(p.diferenciales)}`,
-    `Público: ${p.publico.descripcion || "sin definir"}. Zona: ${p.publico.zona || "sin definir"}.`,
+    `Público: ${p.publico.descripcion || "sin definir"}.${p.publico.zona ? ` Zona: ${p.publico.zona}.` : ""}`,
     `Objetivos del contenido: ${lista(p.objetivos)}`,
     `Pilares de contenido: ${lista(p.pilares)}`,
     `Voz: trata ${trato}; tono ${ESCALA(v.formalidad, "relajado", "formal")}; ${ESCALA(v.calidez, "sobrio", "cálido")}; lenguaje ${ESCALA(v.tecnicismo, "simple", "técnico")}; textos ${ESCALA(v.extension, "breves", "detallados")}; ${emojis}.`,
