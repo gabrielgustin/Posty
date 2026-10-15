@@ -12,9 +12,8 @@ import {
 import { BotonInicio } from "./base";
 
 const INCLUYE = [
-  "Una cuenta por cada marca que llevás",
+  "Una cuenta por marca, todas desde el mismo panel",
   "Cada marca con su logo, sus colores y su voz",
-  "Todas desde el mismo panel",
   "Calendario del mes armado",
   "Revisión y aprobación antes de publicar",
 ];
@@ -72,7 +71,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
       </div>
       {children}
 
-      <div className="mb-9 mt-6 rounded-2xl bg-[var(--sol)]/30 p-4">
+      <div className="mb-7 mt-4 rounded-2xl bg-[var(--sol)]/30 p-4">
         <ul className="flex flex-col gap-3 border-b border-tinta/15 pb-4 text-[15px] font-semibold">
           <li className="flex items-start gap-3">
             <span className="mt-0.5 grid size-5 shrink-0 place-items-center">
@@ -105,9 +104,9 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
             <Icono nombre="reel" className="size-4" />
           </span>
           <span className="min-w-0 flex-1 text-[15px]">
-            <span className="block font-semibold">Sumar 1 reel por mes</span>
+            <span className="block font-semibold">Sumar 1 reel al mes</span>
             <span className="block text-sm text-suave">
-              + {formatoPesos(PRECIO_REEL_POR_MARCA)} por mes por cada marca
+              + {formatoPesos(PRECIO_REEL_POR_MARCA)} por marca
             </span>
           </span>
           <span

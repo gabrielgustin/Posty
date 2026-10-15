@@ -153,30 +153,25 @@ function TarjetaCm() {
 
       <ContadorCm>
 
-        <div className="mt-7 rounded-2xl bg-realce/70 p-4">
-          <p className="text-xs font-medium text-suave">Una cuenta por marca</p>
-          <div className="mt-3 flex items-center">
-            <div className="flex -space-x-2" aria-hidden>
+        <div className="mt-3 flex items-center gap-3 px-1 text-xs">
+          <div className="flex shrink-0 items-center" aria-hidden>
+            <div className="flex -space-x-2">
               {[LUMBRE, ALBA, NOGAL, TILO].map(({ marca }) => (
                 <span
                   key={marca.id}
-                  className="grid size-10 place-items-center overflow-hidden rounded-full ring-2 ring-panel"
+                  className="grid size-7 place-items-center overflow-hidden rounded-full ring-2 ring-panel"
                   style={{ background: marca.colores.primario }}
                 >
-                  <LogoEstudio estudio={marca} alto={22} color="#fff" soloSimbolo />
+                  <LogoEstudio estudio={marca} alto={18} color="#fff" soloSimbolo />
                 </span>
               ))}
             </div>
-            <span
-              aria-hidden
-              className="-ml-1 grid size-10 place-items-center rounded-full border-2 border-dashed border-tinta/40 bg-panel text-lg font-bold text-suave"
-            >
+            <span className="-ml-1 grid size-7 place-items-center rounded-full border-2 border-dashed border-tinta/40 bg-panel text-base font-bold text-suave">
               +
             </span>
           </div>
-          <p className="mt-3 text-sm text-suave">Hasta {MARCAS_MAXIMAS} marcas, cada una con su propio panel.</p>
+          <p className="text-suave">Hasta {MARCAS_MAXIMAS} marcas, cada una con su panel.</p>
         </div>
-  
       </ContadorCm>
     </Revelar>
   );
