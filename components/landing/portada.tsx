@@ -50,20 +50,20 @@ export function Portada() {
 
         {/* Abanico de tres piezas de tres marcas de ejemplo, del mismo ancho y alto (marco 9:16):
             una publicación del feed, un reel y una historia. Las de los costados van inclinadas hacia
-            afuera y más abajo; el reel queda al frente. En el celular el bloque usa todo el ancho. */}
+            afuera, igual de abajo y en espejo; el reel queda al frente. En el celular el bloque usa todo el ancho. */}
         <div
           id="piezas-portada"
           className="entrada -mx-5 flex w-[calc(100%+2.5rem)] items-start justify-center py-[4cqw] [container-type:inline-size] sm:mx-auto sm:w-full sm:max-w-[540px]"
           style={{ "--retraso": "180ms" } as React.CSSProperties}
           aria-hidden
         >
-          <div className="mt-[7cqw] -rotate-6" style={{ width: "31.5cqw" }}>
+          <div className="mt-[8cqw] -rotate-6" style={{ width: "31.5cqw" }}>
             <PublicacionFeed marca={ALBA.marca} pieza={ALBA.post} />
           </div>
           <div className="relative z-10 -ml-[2.5cqw]" style={{ width: "31.5cqw" }}>
             <Reel marca={LUMBRE.marca} pieza={LUMBRE.reel} />
           </div>
-          <div className="mt-[9cqw] -ml-[2.5cqw] rotate-6" style={{ width: "31.5cqw" }}>
+          <div className="mt-[8cqw] -ml-[2.5cqw] rotate-6" style={{ width: "31.5cqw" }}>
             <Historia marca={NOGAL.marca} pieza={NOGAL.historia} />
           </div>
         </div>
