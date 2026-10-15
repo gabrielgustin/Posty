@@ -9,7 +9,9 @@ import { iaDisponible, MODELO } from "./generarTexto";
 // - sin clave de IA (modo demostración) el banco de textos de ejemplo es libre: no cuesta nada.
 const TOPE_MENSUAL: Record<Plan, number> = { inicial: 150, avanzado: 300 };
 
-type Resultado = { ok: true; plan: Plan | null; registrar: (formato?: Formato) => Promise<void> } | { ok: false; respuesta: Response };
+// registrar anota la llamada en el uso del mes; con costoUsd guarda el costo real informado por el
+// proveedor, y sin él, la estimación por formato.
+type Resultado = { ok: true; plan: Plan | null; registrar: (formato?: Formato, costoUsd?: number) => Promise<void> } | { ok: false; respuesta: Response };
 
 const rechazo = (estado: number, error: string): Resultado => ({
   ok: false,
@@ -48,13 +50,12 @@ export async function autorizarIA(request: Request, cuentaId: unknown, operacion
   return {
     ok: true,
     plan: (cuenta.data.plan as Plan) ?? "inicial",
-    registrar: async (formato) => {
-      // Costo estimado por formato; se reemplaza por los tokens reales cuando se midan.
+    registrar: async (formato, costoUsd) => {
       await base.rpc("registrar_uso", {
         p_cuenta: cuentaId,
         p_operacion: operacion,
         p_modelo: iaDisponible() ? MODELO : "demo",
-        p_costo: iaDisponible() ? COSTO_USD[formato ?? "post"] : 0,
+        p_costo: iaDisponible() ? (costoUsd ?? COSTO_USD[formato ?? "post"]) : 0,
       });
     },
   };

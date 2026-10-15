@@ -38,6 +38,8 @@ export interface Resultado {
   contenido: Contenido;
   origen: Origen;
   aviso?: string;
+  // Costo real de la llamada (USD). Solo lo usa el servidor para registrar el uso; no sale al navegador.
+  costoUsd?: number;
 }
 
 // Borrador que se va armando en la conversación con el asistente.
@@ -71,6 +73,7 @@ export interface Respuesta {
   borrador: Borrador | null;
   sugerencias: string[];
   origen: Origen;
+  costoUsd?: number;
 }
 
 export const MAX_PUNTOS: Record<Formato, number> = { post: 4, carrusel: 5, historia: 3, reel: 3 };

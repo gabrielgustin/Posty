@@ -53,19 +53,19 @@ export async function POST(request: Request) {
   });
   // Sin sesión (la demostración del panel) no se usa la IA: se devuelve la propuesta base.
   const conSesion = Boolean(request.headers.get("authorization"));
-  if (conSesion) {
-    const acceso = await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "planificar");
-    if (!acceso.ok) return acceso.respuesta;
-    await acceso.registrar("post");
-  }
-  return Response.json(
-    await planificar({
+  const acceso = conSesion ? await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "planificar") : null;
+  if (acceso && !acceso.ok) return acceso.respuesta;
+  const { costoUsd, ...respuesta } = await planificar(
+    {
       ...cuerpo,
       ideas,
       instruccion: cuerpo.instruccion?.trim(),
       charla: cuerpo.charla?.map((m) => ({ rol: m.rol === "usuario" ? "usuario" : "asistente", texto: m.texto })),
       contextoMes: limpiarContexto(cuerpo.contextoMes),
       memoria: cuerpo.memoria.slice(0, 80),
-    }, conSesion),
+    },
+    conSesion,
   );
+  if (acceso?.ok) await acceso.registrar("post", costoUsd);
+  return Response.json(respuesta);
 }

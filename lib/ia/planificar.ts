@@ -1,12 +1,11 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { describirContexto, type ContextoMes } from "@/lib/contexto-mes";
 import { fechaCorta } from "@/lib/fechas";
 import type { Recuerdo } from "@/lib/memoria";
 import { encuadrar, type Idea } from "@/lib/propuesta";
 import { FORMATOS } from "@/lib/tipos";
-import { iaDisponible, MODELO, motivoDeError, OFICIO } from "./generarTexto";
+import { OFICIO } from "./generarTexto";
+import { iaDisponible, motivoDeError, pedirJSON } from "./openrouter";
 import { describirMemoria, describirPerfil, reglasDe } from "./perfil";
 import type { Mensaje, Perfil } from "./tipos";
 
@@ -32,6 +31,7 @@ export interface RespuestaPropuesta {
   sugerencias: string[];
   origen: "claude" | "ejemplo";
   aviso?: string;
+  costoUsd?: number;
 }
 
 const EsquemaPropuesta = z.object({
@@ -131,16 +131,19 @@ function deEjemplo(p: PedidoPropuesta): RespuestaPropuesta {
 export async function planificar(p: PedidoPropuesta, conIA = true): Promise<RespuestaPropuesta> {
   if (!conIA || !iaDisponible()) return deEjemplo(p);
   try {
-    const respuesta = await new Anthropic().messages.parse({
-      model: MODELO,
-      max_tokens: 8000,
-      system: sistema(p),
-      messages: [{ role: "user", content: pedido(p) }],
-      output_config: { effort: "low", format: zodOutputFormat(EsquemaPropuesta) },
+    const { dato: salida, uso } = await pedirJSON({
+      sistema: sistema(p),
+      mensajes: [{ role: "user", content: pedido(p) }],
+      esquema: EsquemaPropuesta,
+      nombre: "propuesta",
     });
-    const salida = respuesta.parsed_output;
-    if (respuesta.stop_reason === "refusal" || !salida) {
-      return { ...deEjemplo(p), mensaje: "No pude hacer ese cambio. ¿Probamos pidiéndolo de otra forma?", origen: "claude" };
+    if (!salida) {
+      return {
+        ...deEjemplo(p),
+        mensaje: "No pude hacer ese cambio. ¿Probamos pidiéndolo de otra forma?",
+        origen: "claude",
+        costoUsd: uso.costoUsd,
+      };
     }
     const ideas = encuadrar(p.ideas, salida.ideas, {
       mes: p.mes,
@@ -154,9 +157,10 @@ export async function planificar(p: PedidoPropuesta, conIA = true): Promise<Resp
       mensaje: salida.mensaje,
       sugerencias: salida.sugerencias.slice(0, 4),
       origen: "claude",
+      costoUsd: uso.costoUsd,
     };
   } catch (error) {
     console.error("[planificar]", error);
-    return { ...deEjemplo(p), aviso: `${motivoDeError(error)} Probá de nuevo en un momento.` };
+    return { ...deEjemplo(p), aviso: `${motivoDeError(error)} Probá de nuevo en un momento.`, costoUsd: 0 };
   }
 }

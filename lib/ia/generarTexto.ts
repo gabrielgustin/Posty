@@ -1,14 +1,15 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { CATEGORIAS, revisar, type Alerta } from "@/lib/cumplimiento";
 import { FORMATOS, type Contenido, type Formato } from "@/lib/tipos";
 import { describirContexto } from "@/lib/contexto-mes";
 import { contenidoDeEjemplo } from "./ejemplos";
+import { iaDisponible, pedirJSON, sumarUso, motivoDeError, type Uso } from "./openrouter";
+
+export { iaDisponible };
 import { describirMemoria, describirPerfil, FORMATO_DE_PIEZA, reglasDe } from "./perfil";
 import { MAX_PUNTOS, type Resultado, type Solicitud } from "./tipos";
 
-export const MODELO = "claude-opus-5-5";
+export { MODELO, motivoDeError } from "./openrouter";
 
 export const EsquemaPieza = z.object({
   titulo: z.string(),
@@ -76,46 +77,34 @@ function pedido(s: Solicitud, alertas?: Alerta[]) {
   return partes.join("\n\n");
 }
 
-async function redactar(cliente: Anthropic, s: Solicitud, alertas?: Alerta[]): Promise<Contenido | null> {
-  const respuesta = await cliente.messages.parse({
-    model: MODELO,
-    max_tokens: 8000,
-    system: sistema(s),
-    messages: [{ role: "user", content: pedido(s, alertas) }],
-    output_config: { effort: "low", format: zodOutputFormat(EsquemaPieza) },
+async function redactar(s: Solicitud, alertas?: Alerta[]): Promise<{ contenido: Contenido | null; uso: Uso }> {
+  const { dato, uso } = await pedirJSON({
+    sistema: sistema(s),
+    mensajes: [{ role: "user", content: pedido(s, alertas) }],
+    esquema: EsquemaPieza,
+    nombre: "pieza",
   });
-  const salida = respuesta.parsed_output;
-  if (respuesta.stop_reason === "refusal" || !salida) return null;
-  return limpiar(salida, s.formato);
+  return { contenido: dato ? limpiar(dato, s.formato) : null, uso };
 }
 
-export function motivoDeError(error: unknown) {
-  if (error instanceof Anthropic.AuthenticationError) return "La clave de la API de Claude no es válida.";
-  if (error instanceof Anthropic.RateLimitError) return "La IA está recibiendo demasiados pedidos.";
-  if (error instanceof Anthropic.APIError) return `La IA respondió con un error (${error.status ?? "sin código"}).`;
-  return "No se pudo conectar con la IA.";
-}
-
-// Devuelve el contenido de una pieza. Usa Claude si hay ANTHROPIC_API_KEY en el
-// entorno; si no hay clave o la llamada falla, devuelve un texto de ejemplo
-// para que la demo nunca se quede sin respuesta.
+// Devuelve el contenido de una pieza. Usa la IA si hay OPENROUTER_API_KEY en el entorno; si no hay
+// clave o la llamada falla, devuelve un texto de ejemplo para que la demo nunca se quede sin respuesta.
 export async function generarTexto(s: Solicitud): Promise<Resultado> {
   if (!iaDisponible()) return contenidoDeEjemplo(s);
 
   try {
-    const cliente = new Anthropic();
-    let contenido = await redactar(cliente, s);
+    let { contenido, uso } = await redactar(s);
     // Si el borrador no pasa el chequeo, se pide una sola corrección.
     const alertas = contenido ? revisar(contenido, s.estudio.rubro) : [];
-    if (contenido && alertas.length > 0) contenido = (await redactar(cliente, s, alertas)) ?? contenido;
-    if (contenido) return { contenido, origen: "claude" };
-    return { ...contenidoDeEjemplo(s), aviso: "La IA no pudo redactar esta pieza. Se usó un texto de ejemplo." };
+    if (contenido && alertas.length > 0) {
+      const segunda = await redactar(s, alertas);
+      uso = sumarUso(uso, segunda.uso);
+      contenido = segunda.contenido ?? contenido;
+    }
+    if (contenido) return { contenido, origen: "claude", costoUsd: uso.costoUsd };
+    return { ...contenidoDeEjemplo(s), aviso: "La IA no pudo redactar esta pieza. Se usó un texto de ejemplo.", costoUsd: uso.costoUsd };
   } catch (error) {
     console.error("[generarTexto]", error);
-    return { ...contenidoDeEjemplo(s), aviso: `${motivoDeError(error)} Se usó un texto de ejemplo.` };
+    return { ...contenidoDeEjemplo(s), aviso: `${motivoDeError(error)} Se usó un texto de ejemplo.`, costoUsd: 0 };
   }
-}
-
-export function iaDisponible() {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
 }

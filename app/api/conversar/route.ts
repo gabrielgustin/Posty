@@ -41,6 +41,7 @@ export async function POST(request: Request) {
   if (conImagenes && acceso.plan !== null && acceso.plan !== "avanzado") {
     return Response.json({ error: "Guiar con imágenes es del plan Imparable." }, { status: 403 });
   }
-  await acceso.registrar("post");
-  return Response.json(await conversar(cuerpo));
+  const { costoUsd, ...respuesta } = await conversar(cuerpo);
+  await acceso.registrar("post", costoUsd);
+  return Response.json(respuesta);
 }

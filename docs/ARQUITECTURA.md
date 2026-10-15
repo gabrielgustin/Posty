@@ -88,7 +88,7 @@ La cuenta va en el primer segmento de la URL; el alta valida el `slug` contra un
 
 ## IA
 
-- `generarTexto()` y `conversar()` usan Claude (`claude-opus-5-5`) si hay `ANTHROPIC_API_KEY`; si no, el banco de ejemplos.
+- `generarTexto()`, `conversar()` y `planificar()` hablan con OpenRouter a través de `lib/ia/openrouter.ts` (Claude Haiku 5.5 por defecto, `OPENROUTER_MODELO_TEXTO` lo cambia) si hay `OPENROUTER_API_KEY`; si no, el banco de ejemplos. Cada llamada registra su costo real en `uso_ia`.
 - `lib/ia/acceso.ts` autoriza cada llamada: sesión válida, cuenta propia y no suspendida, tope mensual (Constante 150, Imparable 300). Sin clave de IA, el banco de ejemplos es libre.
 - Cada llamada registra en `uso_ia` un costo **estimado por formato**; los tokens reales todavía no se miden.
 - El perfil de la marca y la memoria viajan en cada llamada (`lib/ia/perfil.ts`). El chequeo de cumplimiento corre sobre cada pieza.

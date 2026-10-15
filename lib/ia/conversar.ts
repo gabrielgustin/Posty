@@ -1,5 +1,3 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { revisarTexto } from "@/lib/cumplimiento";
 import { fechaCorta } from "@/lib/fechas";
@@ -8,7 +6,8 @@ import { areaSugerida } from "@/lib/piezas";
 import { normalizar, temaProhibido } from "@/lib/texto";
 import { FORMATOS, type Formato } from "@/lib/tipos";
 import { aplicarCambios, contenidoDeEjemplo, otroTitulo } from "./ejemplos";
-import { EsquemaPieza, iaDisponible, limpiar, MODELO, motivoDeError, OFICIO } from "./generarTexto";
+import { EsquemaPieza, limpiar, OFICIO } from "./generarTexto";
+import { iaDisponible, motivoDeError, pedirJSON, type MensajeIA } from "./openrouter";
 import { describirMemoria, describirPerfil, FORMATO_DE_PIEZA, reglasDe } from "./perfil";
 import { MAX_PUNTOS, PREFIJO_IMAGEN_GUIA, type Borrador, type Charla, type Respuesta } from "./tipos";
 
@@ -50,29 +49,32 @@ ${describirMemoria(c.memoria)}`;
 async function conClaude(c: Charla): Promise<Respuesta> {
   // La API necesita que la conversación empiece con un mensaje de la persona.
   const desde = c.mensajes.findIndex((m) => m.rol === "usuario");
-  const turnos = c.mensajes.slice(desde).map((m, i, lista) => {
+  const turnos = c.mensajes.slice(desde).map((m, i, lista): MensajeIA => {
     const ultimo = i === lista.length - 1;
     const borrador = ultimo && c.borrador ? `\n\nPieza en la que estamos trabajando:\n${JSON.stringify(c.borrador, null, 2)}` : "";
     if (m.rol === "usuario" && m.imagenes?.length) {
-      const imagenes = m.imagenes.map((src) => ({
-        type: "image" as const,
-        source: { type: "base64" as const, media_type: "image/jpeg" as const, data: src.slice(PREFIJO_IMAGEN_GUIA.length) },
-      }));
-      return { role: "user" as const, content: [...imagenes, { type: "text" as const, text: m.texto + borrador }] };
+      const imagenes = m.imagenes
+        .filter((src) => src.startsWith(PREFIJO_IMAGEN_GUIA))
+        .map((src) => ({ type: "image_url" as const, image_url: { url: src } }));
+      return { role: "user", content: [...imagenes, { type: "text", text: m.texto + borrador }] };
     }
-    return { role: m.rol === "usuario" ? ("user" as const) : ("assistant" as const), content: m.texto + borrador };
+    return { role: m.rol === "usuario" ? "user" : "assistant", content: m.texto + borrador };
   });
 
-  const respuesta = await new Anthropic().messages.parse({
-    model: MODELO,
-    max_tokens: 8000,
-    system: sistema(c),
-    messages: turnos,
-    output_config: { effort: "low", format: zodOutputFormat(EsquemaTurno) },
+  const { dato: salida, uso } = await pedirJSON({
+    sistema: sistema(c),
+    mensajes: turnos,
+    esquema: EsquemaTurno,
+    nombre: "turno",
   });
-  const salida = respuesta.parsed_output;
-  if (respuesta.stop_reason === "refusal" || !salida) {
-    return { texto: "No pude armar eso. ¿Probamos con otro enfoque?", borrador: c.borrador, sugerencias: [], origen: "claude" };
+  if (!salida) {
+    return {
+      texto: "No pude armar eso. ¿Probamos con otro enfoque?",
+      borrador: c.borrador,
+      sugerencias: [],
+      origen: "claude",
+      costoUsd: uso.costoUsd,
+    };
   }
   return {
     texto: salida.mensaje,
@@ -81,6 +83,7 @@ async function conClaude(c: Charla): Promise<Respuesta> {
       : c.borrador,
     sugerencias: salida.sugerencias.slice(0, 4),
     origen: "claude",
+    costoUsd: uso.costoUsd,
   };
 }
 
@@ -241,6 +244,6 @@ export async function conversar(c: Charla): Promise<Respuesta> {
   } catch (error) {
     console.error("[conversar]", error);
     const respaldo = deEjemplo(c);
-    return { ...respaldo, texto: `${motivoDeError(error)} Sigo en modo demo. ${respaldo.texto}` };
+    return { ...respaldo, texto: `${motivoDeError(error)} Sigo en modo demo. ${respaldo.texto}`, costoUsd: 0 };
   }
 }

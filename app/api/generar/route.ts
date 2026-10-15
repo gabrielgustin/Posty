@@ -29,7 +29,9 @@ export async function POST(request: Request) {
   if (!esSolicitud(cuerpo)) return Response.json({ error: "Faltan datos para generar la pieza." }, { status: 400 });
   const acceso = await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "generar");
   if (!acceso.ok) return acceso.respuesta;
-  await acceso.registrar(cuerpo.formato);
   // Solo viajan los campos conocidos y con su tope de largo.
-  return Response.json(await generarTexto({ ...cuerpo, contextoMes: limpiarContexto(cuerpo.contextoMes) }));
+  const { costoUsd, ...resultado } = await generarTexto({ ...cuerpo, contextoMes: limpiarContexto(cuerpo.contextoMes) });
+  // Se anota con el costo real que informó el proveedor (o la estimación si no hubo llamada).
+  await acceso.registrar(cuerpo.formato, costoUsd);
+  return Response.json(resultado);
 }
