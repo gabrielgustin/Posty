@@ -12,8 +12,8 @@ import {
 import { BotonInicio } from "./base";
 
 const INCLUYE = [
-  "Una cuenta por marca, todas desde el mismo panel",
-  "Cada marca con su logo, sus colores y su voz",
+  "Un panel para todas tus marcas",
+  "Cada marca con su logo, colores y voz",
   "Calendario del mes armado",
   "Revisión y aprobación antes de publicar",
 ];
@@ -72,7 +72,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
       {children}
 
       <div className="mb-7 mt-4 rounded-2xl bg-[var(--sol)]/30 p-4">
-        <ul className="flex flex-col gap-3 border-b border-tinta/15 pb-4 text-[15px] font-semibold">
+        <ul className="flex flex-col gap-2.5 border-b border-tinta/15 pb-3 text-[15px] font-semibold">
           <li className="flex items-start gap-3">
             <span className="mt-0.5 grid size-5 shrink-0 place-items-center">
               <span className="size-4 rounded-[5px] bg-tinta" />
@@ -104,8 +104,8 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
             <Icono nombre="reel" className="size-4" />
           </span>
           <span className="min-w-0 flex-1 text-[15px]">
-            <span className="block font-semibold">Sumar 1 reel al mes</span>
-            <span className="block text-sm text-suave">
+            <span className="block font-semibold leading-snug">Sumar 1 reel al mes</span>
+            <span className="block text-xs text-suave">
               + {formatoPesos(PRECIO_REEL_POR_MARCA)} por marca
             </span>
           </span>
@@ -119,9 +119,9 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
           </span>
         </button>
 
-        <ul className="mt-4 flex flex-col gap-2.5">
+        <ul className="mt-3 flex flex-col gap-2">
           {INCLUYE.map((texto) => (
-            <li key={texto} className="flex items-start gap-3 text-[15px]">
+            <li key={texto} className="flex items-start gap-3 text-sm">
               <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
                 <Icono nombre="check" className="size-3.5" />
               </span>
