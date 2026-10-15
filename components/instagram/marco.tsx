@@ -10,17 +10,36 @@ import { fechaCorta } from "@/lib/fechas";
 import { DURACION, escenasDe, laminasDe } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
 
-function Avatar({ estudio, tamanio = 32 }: { estudio: Estudio; tamanio?: number }) {
+function Avatar({
+  estudio,
+  tamanio = 32,
+}: {
+  estudio: Estudio;
+  tamanio?: number;
+}) {
   return (
     <span
       className="grid shrink-0 place-items-center overflow-hidden rounded-full ring-1 ring-black/10"
-      style={{ width: tamanio, height: tamanio, background: estudio.colores.primario }}
+      style={{
+        width: tamanio,
+        height: tamanio,
+        background: estudio.colores.primario,
+      }}
     >
       {estudio.logo.tipo === "imagen" ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={estudio.logo.src} alt="" className="size-full object-contain p-1" />
+        <img
+          src={estudio.logo.src}
+          alt=""
+          className="size-full object-contain p-1"
+        />
       ) : (
-        <LogoEstudio estudio={estudio} alto={tamanio * 0.55} color="#fff" soloSimbolo />
+        <LogoEstudio
+          estudio={estudio}
+          alto={tamanio * 0.55}
+          color="#fff"
+          soloSimbolo
+        />
       )}
     </span>
   );
@@ -79,7 +98,10 @@ function Carrusel({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
       </span>
       <div className="absolute inset-x-0 -bottom-5 flex justify-center gap-1">
         {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={`size-1.5 rounded-full ${i === actual ? "bg-sky-500" : "bg-suave/40"}`} />
+          <span
+            key={i}
+            className={`size-1.5 rounded-full ${i === actual ? "bg-sky-500" : "bg-suave/40"}`}
+          />
         ))}
       </div>
     </div>
@@ -112,42 +134,61 @@ function Vertical({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
 
   return (
     <div className="relative overflow-hidden rounded-2xl bg-black">
-      <Escalado key={`${indice}-${vuelta}`} ancho={VERTICAL.ancho} alto={VERTICAL.alto}>
-        <EscenaVertical estudio={estudio} pieza={pieza} escena={escenas[indice]} animada />
+      <Escalado
+        key={`${indice}-${vuelta}`}
+        ancho={VERTICAL.ancho}
+        alto={VERTICAL.alto}
+      >
+        <EscenaVertical
+          estudio={estudio}
+          pieza={pieza}
+          escena={escenas[indice]}
+          animada
+        />
       </Escalado>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/45 to-transparent p-3 pb-10">
-        <div className="flex gap-1">
-          {escenas.map((_, i) => (
-            <span key={i} className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/35">
+        {pieza.formato === "historia" && (
+          <div className="mb-3 flex gap-1">
+            {escenas.map((_, i) => (
               <span
-                key={`${i}-${vuelta}`}
-                className="block h-full origin-left bg-white"
-                style={
-                  i < indice
-                    ? undefined
-                    : i === indice
-                      ? {
-                          animation: `llenar ${duracion}ms linear both`,
-                          animationPlayState: pausada ? "paused" : "running",
-                        }
-                      : { transform: "scaleX(0)" }
-                }
-              />
-            </span>
-          ))}
-        </div>
-        <div className="mt-3 flex items-center gap-2 text-white">
+                key={i}
+                className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/35"
+              >
+                <span
+                  key={`${i}-${vuelta}`}
+                  className="block h-full origin-left bg-white"
+                  style={
+                    i < indice
+                      ? undefined
+                      : i === indice
+                        ? {
+                            animation: `llenar ${duracion}ms linear both`,
+                            animationPlayState: pausada ? "paused" : "running",
+                          }
+                        : { transform: "scaleX(0)" }
+                  }
+                />
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center gap-2 text-white">
           <Avatar estudio={estudio} tamanio={30} />
-          <span className="text-[13px] font-semibold drop-shadow">{estudio.usuario}</span>
-          <span className="text-xs opacity-80">{pieza.formato === "reel" ? "Reel" : "Historia"}</span>
+          <span className="text-[13px] font-semibold drop-shadow">
+            {estudio.usuario}
+          </span>
+          <span className="text-xs opacity-80">
+            {pieza.formato === "reel" ? "Reel" : "Historia"}
+          </span>
         </div>
       </div>
 
       {pieza.formato === "reel" && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-3 bg-gradient-to-t from-black/60 to-transparent p-3 pt-16 text-white">
           <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug drop-shadow">
-            <span className="font-semibold">{estudio.usuario}</span> {pieza.contenido.texto.split("\n")[0]}
+            <span className="font-semibold">{estudio.usuario}</span>{" "}
+            {pieza.contenido.texto.split("\n")[0]}
           </p>
           <div className="flex flex-col items-center gap-3.5 pb-1">
             <Icono nombre="corazon" className="size-6" />
@@ -157,8 +198,18 @@ function Vertical({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
         </div>
       )}
 
-      <button type="button" aria-label="Escena anterior" onClick={() => saltar(-1)} className="absolute inset-y-0 left-0 w-[28%]" />
-      <button type="button" aria-label="Escena siguiente" onClick={() => saltar(1)} className="absolute inset-y-0 right-0 w-[28%]" />
+      <button
+        type="button"
+        aria-label="Escena anterior"
+        onClick={() => saltar(-1)}
+        className="absolute inset-y-0 left-0 w-[28%]"
+      />
+      <button
+        type="button"
+        aria-label="Escena siguiente"
+        onClick={() => saltar(1)}
+        className="absolute inset-y-0 right-0 w-[28%]"
+      />
       <button
         type="button"
         aria-label={pausada ? "Reproducir" : "Pausar"}
@@ -186,9 +237,17 @@ function Pie({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
     <div className="px-3.5 pb-4 pt-2 text-[13px] leading-relaxed">
       <p className={`whitespace-pre-line ${abierto ? "" : "line-clamp-3"}`}>
         <span className="font-semibold">{estudio.usuario}</span> {texto}
-        {abierto && <span className="mt-1 block text-sky-600 dark:text-sky-400">{hashtags.join(" ")}</span>}
+        {abierto && (
+          <span className="mt-1 block text-sky-600 dark:text-sky-400">
+            {hashtags.join(" ")}
+          </span>
+        )}
       </p>
-      <button type="button" onClick={() => setAbierto(!abierto)} className="text-suave">
+      <button
+        type="button"
+        onClick={() => setAbierto(!abierto)}
+        className="text-suave"
+      >
         {abierto ? "ver menos" : "… más"}
       </button>
       <p className="mt-1.5 text-[11px] uppercase tracking-wide text-suave">
@@ -199,7 +258,13 @@ function Pie({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
 }
 
 // Muestra la pieza como se vería publicada en Instagram.
-export function MarcoInstagram({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
+export function MarcoInstagram({
+  estudio,
+  pieza,
+}: {
+  estudio: Estudio;
+  pieza: Pieza;
+}) {
   const vertical = pieza.formato === "historia" || pieza.formato === "reel";
   const clave = `${pieza.id}-${pieza.version}-${pieza.contenido.titulo}`;
 
@@ -218,7 +283,9 @@ export function MarcoInstagram({ estudio, pieza }: { estudio: Estudio; pieza: Pi
     <article className="mx-auto w-full max-w-[400px] overflow-hidden rounded-2xl border border-linea bg-panel">
       <header className="flex items-center gap-2.5 px-3.5 py-2.5">
         <Avatar estudio={estudio} />
-        <span className="flex-1 truncate text-[13px] font-semibold">{estudio.usuario}</span>
+        <span className="flex-1 truncate text-[13px] font-semibold">
+          {estudio.usuario}
+        </span>
         <span className="text-lg leading-none text-suave">···</span>
       </header>
       {pieza.formato === "carrusel" ? (
