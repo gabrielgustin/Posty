@@ -26,6 +26,8 @@ export interface Solicitud {
   memoria?: Recuerdo[];
   // Lo que la marca contó antes de armar el mes (novedades, qué destacar, fechas).
   contextoMes?: ContextoMes;
+  // Enfoque acordado en la propuesta del mes: qué va a contar la pieza y desde qué ángulo.
+  enfoque?: string;
 }
 
 // "claude": escrito por la IA. "ejemplo": texto prearmado para ese tema.

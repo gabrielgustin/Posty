@@ -2,6 +2,7 @@ import { autorizarIA } from "@/lib/ia/acceso";
 import { limpiarContexto } from "@/lib/contexto-mes";
 import { generarTexto, iaDisponible } from "@/lib/ia/generarTexto";
 import type { Solicitud } from "@/lib/ia/tipos";
+import { MAX_ENFOQUE } from "@/lib/propuesta";
 import { FORMATOS } from "@/lib/tipos";
 
 function esSolicitud(dato: unknown): dato is Solicitud {
@@ -16,7 +17,8 @@ function esSolicitud(dato: unknown): dato is Solicitud {
     typeof s.estudio.voz?.trato === "string" &&
     typeof s.estudio.rubro === "string" &&
     Array.isArray(s.estudio.temasProhibidos) &&
-    (s.comentario === undefined || (typeof s.comentario === "string" && s.comentario.length <= 600))
+    (s.comentario === undefined || (typeof s.comentario === "string" && s.comentario.length <= 600)) &&
+    (s.enfoque === undefined || (typeof s.enfoque === "string" && s.enfoque.length <= MAX_ENFOQUE))
   );
 }
 

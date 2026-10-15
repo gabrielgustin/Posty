@@ -1,6 +1,7 @@
 import { hayBaseDeDatos, supabase } from "@/lib/supabase/cliente";
 import type { Recuerdo } from "@/lib/memoria";
 import type { Estudio } from "@/lib/tipos";
+import type { PedidoPropuesta, RespuestaPropuesta } from "./planificar";
 import { perfilDe, type Borrador, type Mensaje, type Respuesta, type Resultado, type Solicitud } from "./tipos";
 
 // Llamadas desde el navegador al generador, que corre en el servidor.
@@ -34,6 +35,14 @@ export function conversarCon(
     "/api/conversar",
     { estudio: perfilDe(estudio), mensajes, borrador, memoria },
     "Uy, algo falló. Probá de nuevo en un momento.",
+  );
+}
+
+export function pedirPropuesta(estudio: Estudio, datos: Omit<PedidoPropuesta, "estudio">): Promise<RespuestaPropuesta> {
+  return enviar(
+    "/api/planificar",
+    { ...datos, estudio: perfilDe(estudio) },
+    "No pudimos armar la propuesta. Probá de nuevo en un momento.",
   );
 }
 

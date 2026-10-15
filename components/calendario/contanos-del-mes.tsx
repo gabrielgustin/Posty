@@ -85,12 +85,13 @@ function Dialogo({
       >
         <header className="flex items-start justify-between gap-4 border-b border-linea px-5 py-4 sm:px-7 sm:py-5">
           <div className="min-w-0">
-            <h2 id="titulo-contanos" className="text-xl font-bold tracking-tight">
+            <p className="text-xs font-semibold uppercase tracking-wider text-suave">Paso 1 de 2 · Tu mes</p>
+            <h2 id="titulo-contanos" className="mt-1 text-xl font-bold tracking-tight">
               Contanos de tu mes de {mes.split(" de ")[0].toLowerCase()}
             </h2>
             <p className="mt-1 text-sm text-suave">
-              Con lo que ya cargaste en tu perfil armamos {piezas} {piezas === 1 ? "pieza" : "piezas"}. Si nos contás un
-              poco más, salen más tuyas. Todo es opcional.
+              Con lo que ya cargaste en tu perfil te proponemos {piezas} {piezas === 1 ? "pieza" : "piezas"}. Si nos contás
+              un poco más, salen más tuyas. Todo es opcional y antes de armar nada vas a poder revisar la propuesta.
             </p>
           </div>
           <button
@@ -209,11 +210,11 @@ function Dialogo({
 
         <footer className="flex flex-col-reverse gap-2 border-t border-linea bg-panel px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-7">
           <Boton variante="sutil" onClick={() => onArmar(CONTEXTO_VACIO, fotos > 0 && usarFotos)}>
-            Saltear y armar igual
+            Saltear
           </Boton>
           <Boton variante="primario" className="min-h-12 sm:min-w-52" onClick={() => onArmar(datos, fotos > 0 && usarFotos)}>
-            <Icono nombre="generar" className="size-4" />
-            Armar mi mes
+            Ver la propuesta
+            <Icono nombre="derecha" className="size-4" />
           </Boton>
         </footer>
       </div>

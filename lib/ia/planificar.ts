@@ -1,0 +1,162 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import { describirContexto, type ContextoMes } from "@/lib/contexto-mes";
+import { fechaCorta } from "@/lib/fechas";
+import type { Recuerdo } from "@/lib/memoria";
+import { encuadrar, type Idea } from "@/lib/propuesta";
+import { FORMATOS } from "@/lib/tipos";
+import { iaDisponible, MODELO, motivoDeError, OFICIO } from "./generarTexto";
+import { describirMemoria, describirPerfil, reglasDe } from "./perfil";
+import type { Mensaje, Perfil } from "./tipos";
+
+// Arma o ajusta la propuesta del mes: qué publicaciones salen, en qué fecha, en qué formato y con
+// qué enfoque. No redacta las piezas: eso pasa después, cuando la marca aprueba la propuesta.
+
+export interface PedidoPropuesta {
+  estudio: Perfil;
+  mes: string; // AAAA-MM
+  desde: string; // primera fecha que se puede usar
+  ideas: Idea[];
+  // Lo que pide la persona. Sin instrucción, se arma la primera propuesta a partir de las ideas base.
+  instruccion?: string;
+  // Mensajes anteriores de esta misma propuesta, para entender pedidos como "ese no, el otro".
+  charla?: Mensaje[];
+  contextoMes?: ContextoMes;
+  memoria: Recuerdo[];
+}
+
+export interface RespuestaPropuesta {
+  ideas: Idea[];
+  mensaje: string;
+  sugerencias: string[];
+  origen: "claude" | "ejemplo";
+  aviso?: string;
+}
+
+const EsquemaPropuesta = z.object({
+  mensaje: z.string(),
+  ideas: z.array(
+    z.object({
+      id: z.string(),
+      fecha: z.string(),
+      formato: z.enum(["post", "carrusel", "reel"]),
+      tema: z.string(),
+      enfoque: z.string(),
+      area: z.string(),
+    }),
+  ),
+  sugerencias: z.array(z.string()),
+});
+
+function sistema(p: PedidoPropuesta) {
+  return `${OFICIO}
+
+Tu tarea ahora
+Estás armando con la marca la propuesta de contenido del mes, antes de redactar las piezas. Cada idea es una publicación (post o carrusel) o el reel del mes, con su fecha, su tema, su área y un enfoque.
+- El enfoque es una sola oración concreta que dice qué va a contar la pieza y desde qué ángulo (por ejemplo: "Los tres errores más comunes al pedir un presupuesto, con cómo evitarlos"). Nada genérico como "hablar sobre el tema".
+- Un post es una sola imagen con una idea clara; un carrusel desarrolla varios pasos o puntos; el reel es un video corto que tiene que enganchar en los primeros segundos.
+- El mes tiene que estar equilibrado: temas variados, sin repetir el ángulo de piezas anteriores, mezclando contenido que educa, que muestra a la marca y que invita a consultar o comprar, según lo que quiere lograr este mes.
+- Lo que la marca contó del mes (novedades, fechas, promociones) va primero y en fechas que tengan sentido: una promoción antes de que termine, un aviso de cierre antes del cierre.
+- Respetá los temas prohibidos y las reglas de cumplimiento del rubro.
+- No inventes datos, precios, promociones ni fechas que la marca no haya contado.
+
+Reglas de la propuesta (si no las cumplís, el cambio se descarta)
+- Devolvé siempre la propuesta completa, con los mismos "id". No inventes ideas nuevas: la cantidad la fija el plan de la marca.
+- Solo podés sacar una idea si la persona lo pide explícitamente; si pide "cambiar" una, cambiala en lugar de sacarla.
+- Fechas en formato AAAA-MM-DD, dentro del mes ${p.mes} y desde el ${p.desde}.
+- Una publicación puede pasar de post a carrusel o al revés; el reel sigue siendo reel.
+- "area" tiene que ser una de las áreas o servicios del perfil, escrita igual.
+- Si la persona pide algo que no se puede (sumar más piezas que las del plan, un tema prohibido), explicale por qué en el mensaje y proponé una alternativa.
+
+En "mensaje" contale en una o dos oraciones, con el trato de la marca, qué armaste o qué cambiaste. En "sugerencias" proponé hasta 4 pedidos cortos que la persona podría hacerte a continuación sobre esta propuesta, escritos como los escribiría ella (por ejemplo: "Más contenido de promoción", "Pasá los carruseles a los martes").
+
+Reglas de cumplimiento del rubro
+${reglasDe(p.estudio.rubro)}
+
+Perfil de la marca
+${describirPerfil(p.estudio)}
+
+Piezas anteriores de la marca
+${describirMemoria(p.memoria)}`;
+}
+
+function describirIdeas(ideas: Idea[]) {
+  return ideas
+    .map((i) => `- id ${i.id} · ${i.fecha} (${fechaCorta(i.fecha)}) · ${FORMATOS[i.formato].toLowerCase()} · área: ${i.area} · tema: ${i.tema}${i.enfoque ? ` · enfoque: ${i.enfoque}` : ""}`)
+    .join("\n");
+}
+
+function pedido(p: PedidoPropuesta) {
+  const partes: string[] = [];
+  if (p.contextoMes) {
+    partes.push(`Lo que la marca te cuenta de este mes:\n${describirContexto(p.contextoMes)}`);
+  }
+  if (p.instruccion) {
+    const antes = (p.charla ?? [])
+      .slice(-8)
+      .map((m) => `${m.rol === "usuario" ? "Marca" : "Vos"}: ${m.texto}`)
+      .join("\n");
+    if (antes) partes.push(`Lo que hablaron antes sobre esta propuesta:\n${antes}`);
+    partes.push(`Propuesta actual:\n${describirIdeas(p.ideas)}`);
+    partes.push(`La marca te pide: ${p.instruccion}`);
+  } else {
+    partes.push(
+      `Este es el esqueleto del mes según el plan (fechas y formatos ya ubicados, con temas tentativos tomados del perfil):\n${describirIdeas(p.ideas)}`,
+    );
+    partes.push(
+      "Armá la primera propuesta: elegí para cada idea el mejor tema y un enfoque concreto. Podés cambiar los temas tentativos, el formato de las publicaciones y mover fechas si eso mejora el mes.",
+    );
+  }
+  return partes.join("\n\n");
+}
+
+function deEjemplo(p: PedidoPropuesta): RespuestaPropuesta {
+  return p.instruccion
+    ? {
+        ideas: p.ideas,
+        mensaje: "En la demostración no puedo cambiar la propuesta con mensajes. Podés editar cada idea a mano.",
+        sugerencias: [],
+        origen: "ejemplo",
+      }
+    : {
+        ideas: p.ideas,
+        mensaje: "Esta es la propuesta del mes con los temas de tu perfil. Revisala y cambiá lo que quieras antes de armar las piezas.",
+        sugerencias: [],
+        origen: "ejemplo",
+      };
+}
+
+// "conIA" en falso: demostración sin sesión; se responde con la propuesta base, sin costo.
+export async function planificar(p: PedidoPropuesta, conIA = true): Promise<RespuestaPropuesta> {
+  if (!conIA || !iaDisponible()) return deEjemplo(p);
+  try {
+    const respuesta = await new Anthropic().messages.parse({
+      model: MODELO,
+      max_tokens: 8000,
+      system: sistema(p),
+      messages: [{ role: "user", content: pedido(p) }],
+      output_config: { effort: "low", format: zodOutputFormat(EsquemaPropuesta) },
+    });
+    const salida = respuesta.parsed_output;
+    if (respuesta.stop_reason === "refusal" || !salida) {
+      return { ...deEjemplo(p), mensaje: "No pude hacer ese cambio. ¿Probamos pidiéndolo de otra forma?", origen: "claude" };
+    }
+    const ideas = encuadrar(p.ideas, salida.ideas, {
+      mes: p.mes,
+      desde: p.desde,
+      areas: p.estudio.areas,
+      quitar: Boolean(p.instruccion),
+    });
+    return {
+      // Nunca se queda vacía por un error de la IA: si sacó todo, se conserva la anterior.
+      ideas: ideas.length > 0 ? ideas : p.ideas,
+      mensaje: salida.mensaje,
+      sugerencias: salida.sugerencias.slice(0, 4),
+      origen: "claude",
+    };
+  } catch (error) {
+    console.error("[planificar]", error);
+    return { ...deEjemplo(p), aviso: `${motivoDeError(error)} Probá de nuevo en un momento.` };
+  }
+}

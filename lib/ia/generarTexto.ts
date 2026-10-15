@@ -63,6 +63,7 @@ function pedido(s: Solicitud, alertas?: Alerta[]) {
       `Lo que la marca te cuenta de este mes (usalo para que la pieza sea más personal y actual; no inventes datos, fechas ni precios que no estén acá ni en el perfil):\n${describirContexto(s.contextoMes)}`,
     );
   }
+  if (s.enfoque) partes.push(`Enfoque que la marca aprobó para esta pieza (respetalo): ${s.enfoque}`);
   if (s.anterior) partes.push(`Versión anterior de la pieza:\n${JSON.stringify(s.anterior, null, 2)}`);
   if (s.comentario) partes.push(`La marca pidió estos cambios sobre la versión anterior: ${s.comentario}`);
   if (alertas?.length) {
