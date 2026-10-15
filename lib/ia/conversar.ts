@@ -10,7 +10,7 @@ import { FORMATOS, type Formato } from "@/lib/tipos";
 import { aplicarCambios, contenidoDeEjemplo, otroTitulo } from "./ejemplos";
 import { EsquemaPieza, iaDisponible, limpiar, MODELO, motivoDeError, OFICIO } from "./generarTexto";
 import { describirMemoria, describirPerfil, FORMATO_DE_PIEZA, reglasDe } from "./perfil";
-import { MAX_PUNTOS, type Borrador, type Charla, type Respuesta } from "./tipos";
+import { MAX_PUNTOS, PREFIJO_IMAGEN_GUIA, type Borrador, type Charla, type Respuesta } from "./tipos";
 
 const EsquemaTurno = z.object({
   mensaje: z.string(),
@@ -31,6 +31,7 @@ Estás en un chat con una persona de la marca. Juntos arman una pieza: ella te c
 - Preguntá solo cuando de verdad no se entiende qué quiere, y de a una pregunta.
 - Cuando pida un cambio, devolvé la pieza completa con ese cambio aplicado y contá en una oración qué cambiaste.
 - Si pide algo que rompe las reglas de cumplimiento o un tema prohibido, explicá por qué no y proponé una alternativa.
+- Si la persona adjunta imágenes, son una guía: mirá qué muestran (producto, lugar, equipo, estilo, ambiente) y usalas para el tema, el tono y los detalles de la pieza. No inventes datos que no se vean ni se hayan dicho, y no describas personas por su aspecto. Las imágenes no se publican tal cual; si la pieza podría usar una foto de la galería, la elige la persona.
 - Si el tema ya se trató antes, decilo y contá qué ángulo distinto elegiste.
 En "mensaje" va lo que le decís. En "hayPieza" indicá si este turno incluye una pieza (nueva o modificada); si es falso, dejá los campos de la pieza vacíos. En "sugerencias" proponé hasta 4 pedidos cortos que podría hacerte a continuación, escritos como los escribiría ella.
 
@@ -52,6 +53,13 @@ async function conClaude(c: Charla): Promise<Respuesta> {
   const turnos = c.mensajes.slice(desde).map((m, i, lista) => {
     const ultimo = i === lista.length - 1;
     const borrador = ultimo && c.borrador ? `\n\nPieza en la que estamos trabajando:\n${JSON.stringify(c.borrador, null, 2)}` : "";
+    if (m.rol === "usuario" && m.imagenes?.length) {
+      const imagenes = m.imagenes.map((src) => ({
+        type: "image" as const,
+        source: { type: "base64" as const, media_type: "image/jpeg" as const, data: src.slice(PREFIJO_IMAGEN_GUIA.length) },
+      }));
+      return { role: "user" as const, content: [...imagenes, { type: "text" as const, text: m.texto + borrador }] };
+    }
     return { role: m.rol === "usuario" ? ("user" as const) : ("assistant" as const), content: m.texto + borrador };
   });
 

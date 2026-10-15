@@ -9,7 +9,7 @@ import { iaDisponible, MODELO } from "./generarTexto";
 // - sin clave de IA (modo demostración) el banco de textos de ejemplo es libre: no cuesta nada.
 const TOPE_MENSUAL: Record<Plan, number> = { inicial: 150, avanzado: 300 };
 
-type Resultado = { ok: true; registrar: (formato?: Formato) => Promise<void> } | { ok: false; respuesta: Response };
+type Resultado = { ok: true; plan: Plan | null; registrar: (formato?: Formato) => Promise<void> } | { ok: false; respuesta: Response };
 
 const rechazo = (estado: number, error: string): Resultado => ({
   ok: false,
@@ -23,7 +23,7 @@ export async function autorizarIA(request: Request, cuentaId: unknown, operacion
 
   if (!token || !url || !clave) {
     if (iaDisponible()) return rechazo(401, "Ingresá a tu cuenta para usar la inteligencia artificial.");
-    return { ok: true, registrar: async () => {} };
+    return { ok: true, plan: null, registrar: async () => {} };
   }
   if (typeof cuentaId !== "string" || !cuentaId) return rechazo(400, "Falta indicar la cuenta.");
 
@@ -47,6 +47,7 @@ export async function autorizarIA(request: Request, cuentaId: unknown, operacion
 
   return {
     ok: true,
+    plan: (cuenta.data.plan as Plan) ?? "inicial",
     registrar: async (formato) => {
       // Costo estimado por formato; se reemplaza por los tokens reales cuando se midan.
       await base.rpc("registrar_uso", {

@@ -50,6 +50,13 @@ async function haySesion() {
   return Boolean(data.session);
 }
 
+// Imagen chica (1024 px, JPEG) para que la IA la mire como guía de una pieza. No se guarda en ningún lado.
+export async function imagenParaGuia(archivo: File): Promise<string> {
+  if (!archivo.type.startsWith("image/")) throw new Error("Elegí una imagen (JPG, PNG o WebP).");
+  if (archivo.size > MAX_ARCHIVO_MB * 1024 * 1024) throw new Error(`La imagen pesa más de ${MAX_ARCHIVO_MB} MB.`);
+  return aDataUrl(await achicar(archivo, 1024, 0.72));
+}
+
 export async function subirFoto(cuentaId: string, archivo: File): Promise<Foto> {
   if (!archivo.type.startsWith("image/")) throw new Error("Elegí una imagen (JPG, PNG o WebP).");
   if (archivo.size > MAX_ARCHIVO_MB * 1024 * 1024) throw new Error(`La foto pesa más de ${MAX_ARCHIVO_MB} MB.`);

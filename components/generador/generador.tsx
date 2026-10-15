@@ -10,12 +10,13 @@ import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
 import { aISO, fechaCorta, hoyISO } from "@/lib/fechas";
+import { imagenParaGuia } from "@/lib/fotos";
 import { consultarIA, conversarCon } from "@/lib/ia/cliente";
-import type { Borrador, Mensaje, Origen } from "@/lib/ia/tipos";
+import { MAX_IMAGENES_GUIA, type Borrador, type Mensaje, type Origen } from "@/lib/ia/tipos";
 import { memoriaDe, sobreElMismoTema } from "@/lib/memoria";
 import { guionDe, horarioSugerido } from "@/lib/piezas";
 import { nuevoId } from "@/lib/texto";
-import { FORMATOS, type Pieza } from "@/lib/tipos";
+import { FORMATOS, PLANES, type Pieza } from "@/lib/tipos";
 
 interface Burbuja extends Mensaje {
   sugerencias?: string[];
@@ -78,6 +79,10 @@ function Taller({ editando }: { editando: Pieza | null }) {
   );
   const [origen, setOrigen] = useState<Origen | null>(null);
   const [texto, setTexto] = useState("");
+  const [adjuntas, setAdjuntas] = useState<string[]>([]);
+  const [errorImagen, setErrorImagen] = useState("");
+  const entradaImagen = useRef<HTMLInputElement>(null);
+  const puedeGuiar = PLANES[marca.plan].fotosPropias;
   const [pensando, setPensando] = useState(false);
   const [fecha, setFecha] = useState(() => editando?.fecha ?? proximoDiaLibre(piezas));
   const [horaElegida, setHoraElegida] = useState<string | null>(editando?.hora ?? null);
@@ -96,17 +101,21 @@ function Taller({ editando }: { editando: Pieza | null }) {
   }, [mensajes, pensando]);
 
   async function enviar(contenido: string) {
-    const limpio = contenido.trim();
+    const imagenes = puedeGuiar ? adjuntas : [];
+    const limpio = contenido.trim() || (imagenes.length ? "Te paso estas imágenes para guiar la pieza." : "");
     if (!limpio || pensando) return;
-    const charla: Burbuja[] = [...mensajes, { rol: "usuario", texto: limpio }];
+    const charla: Burbuja[] = [...mensajes, { rol: "usuario", texto: limpio, imagenes: imagenes.length ? imagenes : undefined }];
     setMensajes(charla);
     setTexto("");
+    setAdjuntas([]);
+    setErrorImagen("");
     setPensando(true);
     setGuardada(null);
     try {
       const r = await conversarCon(
         marca,
-        charla.map(({ rol, texto }) => ({ rol, texto })),
+        // Solo viajan las imágenes del último mensaje: las anteriores ya se tuvieron en cuenta.
+        charla.map(({ rol, texto, imagenes }, i) => ({ rol, texto, ...(i === charla.length - 1 && imagenes ? { imagenes } : {}) })),
         borrador,
         memoria,
       );
@@ -121,6 +130,19 @@ function Taller({ editando }: { editando: Pieza | null }) {
       ]);
     } finally {
       setPensando(false);
+    }
+  }
+
+  async function sumarImagenes(archivos: FileList | null) {
+    if (!archivos?.length) return;
+    setErrorImagen("");
+    try {
+      const lugar = MAX_IMAGENES_GUIA - adjuntas.length;
+      const nuevas = await Promise.all(Array.from(archivos).slice(0, lugar).map(imagenParaGuia));
+      setAdjuntas((a) => [...a, ...nuevas].slice(0, MAX_IMAGENES_GUIA));
+      if (archivos.length > lugar) setErrorImagen(`Podés adjuntar hasta ${MAX_IMAGENES_GUIA} imágenes por mensaje.`);
+    } catch (e) {
+      setErrorImagen(e instanceof Error ? e.message : "No pudimos leer la imagen.");
     }
   }
 
@@ -202,6 +224,14 @@ function Taller({ editando }: { editando: Pieza | null }) {
             <div className="flex flex-col gap-3">
               {mensajes.map((m, i) => (
                 <div key={i} className={`flex flex-col gap-2 ${m.rol === "usuario" ? "items-end" : "items-start"}`}>
+                  {m.imagenes && (
+                    <div className="flex max-w-[88%] flex-wrap justify-end gap-1.5">
+                      {m.imagenes.map((src, n) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={n} src={src} alt="Imagen que adjuntaste" className="size-20 rounded-xl object-cover" />
+                      ))}
+                    </div>
+                  )}
                   <p
                     className={`max-w-[88%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed ${
                       m.rol === "usuario" ? "rounded-br-md bg-tinta text-fondo" : "rounded-bl-md bg-realce"
@@ -256,6 +286,25 @@ function Taller({ editando }: { editando: Pieza | null }) {
                 ))}
               </div>
             )}
+            {adjuntas.length > 0 && (
+              <div className="mb-2.5 flex flex-wrap gap-2">
+                {adjuntas.map((src, n) => (
+                  <span key={n} className="relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt="Imagen para guiar la pieza" className="size-16 rounded-xl object-cover" />
+                    <button
+                      type="button"
+                      aria-label="Quitar imagen"
+                      onClick={() => setAdjuntas((a) => a.filter((_, i) => i !== n))}
+                      className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-tinta text-xs text-fondo"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            {errorImagen && <p className="mb-2 text-xs text-red-600">{errorImagen}</p>}
             <form
               className="flex items-end gap-2"
               onSubmit={(e) => {
@@ -263,6 +312,31 @@ function Taller({ editando }: { editando: Pieza | null }) {
                 enviar(texto);
               }}
             >
+              {puedeGuiar && (
+                <>
+                  <input
+                    ref={entradaImagen}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    hidden
+                    onChange={(e) => {
+                      void sumarImagenes(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Boton
+                    type="button"
+                    aria-label="Adjuntar imágenes para guiar la pieza"
+                    title="Adjuntar imágenes para guiar la pieza"
+                    disabled={pensando || adjuntas.length >= MAX_IMAGENES_GUIA}
+                    onClick={() => entradaImagen.current?.click()}
+                    className="px-3.5"
+                  >
+                    <Icono nombre="foto" className="size-4" />
+                  </Boton>
+                </>
+              )}
               <textarea
                 rows={1}
                 value={texto}
@@ -277,7 +351,7 @@ function Taller({ editando }: { editando: Pieza | null }) {
                 aria-label="Mensaje para el asistente"
                 className={`${CAMPO} max-h-32 min-h-11 resize-none`}
               />
-              <Boton type="submit" variante="primario" disabled={!texto.trim() || pensando} aria-label="Enviar" className="px-3.5">
+              <Boton type="submit" variante="primario" disabled={(!texto.trim() && adjuntas.length === 0) || pensando} aria-label="Enviar" className="px-3.5">
                 <Icono nombre="enviar" className="size-4" />
               </Boton>
             </form>

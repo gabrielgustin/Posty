@@ -49,7 +49,13 @@ export interface Borrador {
 export interface Mensaje {
   rol: "usuario" | "asistente";
   texto: string;
+  // Imágenes que la persona adjuntó para guiar la pieza (plan Imparable): data URL JPEG.
+  imagenes?: string[];
 }
+
+export const MAX_IMAGENES_GUIA = 3;
+export const MAX_BYTES_IMAGEN_GUIA = 600_000;
+export const PREFIJO_IMAGEN_GUIA = "data:image/jpeg;base64,";
 
 export interface Charla {
   estudio: Perfil;
