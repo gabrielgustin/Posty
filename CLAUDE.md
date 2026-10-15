@@ -16,6 +16,14 @@ SaaS por suscripción: planifica y arma el contenido mensual de redes de una mar
 - **Flujo**: cambios directo a `main` (Vercel publica solo); ramas y PR solo si Gabriel los pide. No tocar producción ni gastar plata sin confirmar.
 - **Hecho** = `pnpm lint` y `pnpm build` pasan.
 
+## Cómo trabajar (para gastar menos)
+
+1. **Un chat por tema**: si la conversación pasa de ~2 horas o de varias compactaciones, proponer un chat nuevo.
+2. **Sin subagentes ni navegador** salvo que se pida; las capturas, solo del área que cambió.
+3. **Verificar al final de la tanda**, no por cada ajuste: `lint` y `build` una vez, con la salida filtrada.
+4. **Leer lo mínimo**: nada de archivos de más de 300 líneas enteros; usar `grep`, `offset` y `limit`.
+5. **Cambios de texto o estilo**: editar, commitear y publicar sin recompilar ni previsualizar.
+
 ## Áreas
 
 - Landing y alta: `app/page.tsx`, `components/landing/`, `app/alta/`, `app/ingresar/`, `app/terminos/`, `app/privacidad/`.
