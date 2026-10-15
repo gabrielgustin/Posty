@@ -6,15 +6,24 @@ import { Boton, COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono
 import { revisar } from "@/lib/cumplimiento";
 import { DIAS_SEMANA, fechaCorta, fechaLarga, hoyISO, nombreMes, semanasDelMes } from "@/lib/fechas";
 import { guardarContexto, hayContexto, leerContexto, type ContextoMes } from "@/lib/contexto-mes";
-import { pedirContenido } from "@/lib/ia/cliente";
 import { memoriaDe } from "@/lib/memoria";
-import { horarioSugerido } from "@/lib/piezas";
-import { cupoDe, historiaNueva, huecosDelMes, usoDelPlan } from "@/lib/planificador";
-import { guardarPropuesta, ideasVigentes, leerPropuesta, propuestaBase, type Idea, type Propuesta } from "@/lib/propuesta";
-import { nuevoId } from "@/lib/texto";
+import { cupoDe, huecosDelMes, usoDelPlan } from "@/lib/planificador";
+import {
+  guardarPropuesta,
+  ideasVigentes,
+  leerPropuesta,
+  planDeHistorias,
+  propuestaBase,
+  type BaseHistoria,
+  type HistoriaPlan,
+  type Idea,
+  type Propuesta,
+} from "@/lib/propuesta";
 import { esPublicacion, ESTADOS, FORMATOS, PLANES, porRevisar, type Formato, type Pieza } from "@/lib/tipos";
 import { ContanosDelMes } from "./contanos-del-mes";
 import { PanelPieza } from "./panel-pieza";
+import { useArmadoDelMes } from "./armado";
+import { PiezasDelMes } from "./piezas-del-mes";
 import { PropuestaDelMes } from "./propuesta-del-mes";
 import { PrimerosPasos } from "./primeros-pasos";
 
@@ -79,11 +88,13 @@ function Mes() {
   const [abierta, setAbierta] = useState<string | null>(null);
   const [dia, setDia] = useState<string | null>(null);
   const [destino, setDestino] = useState<string | null>(null);
-  const [progreso, setProgreso] = useState<string | null>(null);
   const [avisoPlan, setAvisoPlan] = useState<string | null>(null);
   const [contando, setContando] = useState(false);
   // Propuesta del mes abierta. "nueva": recién salida de "Contanos del mes", falta pedírsela a la IA.
   const [propuesta, setPropuesta] = useState<(Propuesta & { nueva: boolean }) | null>(null);
+  // Paso 3: las piezas de la propuesta aprobada se arman acá y se revisan en la ventana.
+  const { armado, iniciar, reintentar, cerrar: cerrarArmado } = useArmadoDelMes();
+  const [viendoPiezas, setViendoPiezas] = useState(false);
   const [contexto, setContexto] = useState<ContextoMes>(() => leerContexto(estudio?.id ?? "", `${anio}-${String(mes + 1).padStart(2, "0")}`));
 
   const prefijo = `${anio}-${String(mes + 1).padStart(2, "0")}`;
@@ -110,13 +121,24 @@ function Mes() {
   const plan = cupoDe(estudio);
   const uso = usoDelPlan(estudio, piezas);
   const huecos = huecosDelMes(estudio, piezas, anio, mes);
+  // Publicaciones que ya estaban en el mes: las historias nuevas también pueden acompañarlas.
+  const basesExistentes: BaseHistoria[] = delMes
+    .filter((p) => esPublicacion(p.formato) && p.estado !== "descartada" && revisar(p.contenido, estudio.rubro).length === 0)
+    .map((p) => ({ id: p.id, tema: p.tema, fecha: p.fecha }));
+  const hayArmado = armado.tareas.length > 0;
+  const listas = Object.values(armado.hechas).filter(Boolean).length;
+  const totalArmado = armado.tareas.length;
   // Una propuesta que quedó a medio revisar se retoma con el mismo botón.
-  const enRevision = !propuesta && !progreso && huecos.length > 0 && ideasVigentes(leerPropuesta(estudio.id, prefijo)?.ideas ?? [], hoy).length > 0;
+  const enRevision = !propuesta && !hayArmado && huecos.length > 0 && ideasVigentes(leerPropuesta(estudio.id, prefijo)?.ideas ?? [], hoy).length > 0;
 
   // "Completar el mes" tiene dos pasos: unas preguntas cortas para que el contenido sea más personal
   // y la propuesta del mes, que se revisa y ajusta antes de que se arme ninguna pieza.
   // Si ya había una propuesta a medio revisar para este mes, se retoma desde ahí.
   function abrirContanos() {
+    if (hayArmado) {
+      setViendoPiezas(true);
+      return;
+    }
     const guardada = leerPropuesta(estudio!.id, prefijo);
     const vigentes = guardada ? ideasVigentes(guardada.ideas, hoy) : [];
     if (guardada && vigentes.length > 0) {
@@ -136,7 +158,7 @@ function Mes() {
         setAvisoPlan("Cargá temas en el perfil de la marca para poder planificar el mes.");
         return;
       }
-      void completarMes([], ctx, usarFotos);
+      armar([], planDeHistorias(huecos, basesExistentes), ctx, usarFotos);
       return;
     }
     const nueva: Propuesta = { mes: prefijo, ideas, usarFotos };
@@ -145,65 +167,10 @@ function Mes() {
     setPropuesta({ ...nueva, nueva: true });
   }
 
-  // Arma las piezas de la propuesta aprobada: primero las publicaciones y el reel, con el enfoque
-  // acordado; después las historias, que acompañan a la publicación más cercana.
-  async function completarMes(ideas: Idea[], ctx: ContextoMes, usarFotos: boolean) {
-    const actual = estudio!;
-    const locales = [...piezas];
-    const contextoMes = hayContexto(ctx) ? ctx : undefined;
-    // Las fotos propias (plan Imparable) se reparten entre las piezas, seguidas desde la última usada.
-    const fotos = usarFotos && PLANES[actual.plan].fotosPropias ? (actual.fotos ?? []) : [];
-    let siguienteFoto = locales.filter((p) => p.contenido.imagen).length;
-    const conFoto = (c: Pieza["contenido"]): Pieza["contenido"] =>
-      fotos.length > 0 ? { ...c, imagen: fotos[siguienteFoto++ % fotos.length].src } : c;
+  function armar(ideas: Idea[], historias: HistoriaPlan[], ctx: ContextoMes, usarFotos: boolean) {
     setAvisoPlan(null);
-    const historias = huecos.filter((h) => h.formato === "historia");
-    const total = ideas.length + historias.length;
-    let hechas = 0;
-    const base = (fecha: string, formato: Formato) => ({
-      id: nuevoId("p"),
-      estudioId: actual.id,
-      formato,
-      fecha,
-      hora: horarioSugerido(formato, fecha).hora,
-      estado: "pendiente" as const,
-      version: 1,
-      actualizada: new Date().toISOString(),
-    });
-    try {
-      for (const idea of ideas) {
-        setProgreso(`Armando ${++hechas} de ${total}…`);
-        const r = await pedirContenido(actual, {
-          tema: idea.tema,
-          formato: idea.formato,
-          area: idea.area,
-          enfoque: idea.enfoque || undefined,
-          memoria: memoriaDe(locales),
-          contextoMes,
-        });
-        const nueva: Pieza = { ...base(idea.fecha, idea.formato), area: idea.area, tema: idea.tema, contenido: conFoto(r.contenido) };
-        guardarPieza(nueva, "planificada");
-        locales.push(nueva);
-      }
-      for (const hueco of historias) {
-        setProgreso(`Armando ${++hechas} de ${total}…`);
-        const distancia = (p: Pieza) => Math.abs(Date.parse(p.fecha) - Date.parse(hueco.fecha));
-        // Las historias acompañan a publicaciones que pasan el chequeo de cumplimiento.
-        const cercanas = locales
-          .filter((p) => p.estado !== "descartada" && esPublicacion(p.formato) && revisar(p.contenido, actual.rubro).length === 0)
-          .sort((a, b) => distancia(a) - distancia(b));
-        const historia = historiaNueva(actual, cercanas, locales, hueco.fecha);
-        if (!historia) continue;
-        const nueva: Pieza = { ...base(hueco.fecha, "historia"), area: historia.area, tema: historia.tema, contenido: conFoto(historia.contenido) };
-        guardarPieza(nueva, "planificada");
-        locales.push(nueva);
-      }
-      setAvisoPlan(`Listo: se sumaron ${hechas} piezas al mes. Quedan pendientes de tu aprobación.`);
-    } catch {
-      setAvisoPlan("Uy, no se pudo terminar. Probá de nuevo: lo que ya estaba armado quedó guardado.");
-    } finally {
-      setProgreso(null);
-    }
+    setViendoPiezas(true);
+    iniciar(ideas, historias, hayContexto(ctx) ? ctx : undefined, usarFotos);
   }
 
   function soltar(id: string, fecha: string) {
@@ -243,7 +210,7 @@ function Mes() {
         estudio={estudio}
         piezas={piezas}
         historial={historial}
-        armando={!!progreso}
+        armando={armado.enCurso}
         onArmarMes={abrirContanos}
       />
 
@@ -257,9 +224,13 @@ function Mes() {
                 : plan.resumen}
             </p>
           </div>
-          <Boton variante={huecos.length > 0 ? "primario" : "secundario"} disabled={huecos.length === 0 || !!progreso} onClick={abrirContanos}>
+          <Boton variante={huecos.length > 0 || hayArmado ? "primario" : "secundario"} disabled={huecos.length === 0 && !hayArmado} onClick={abrirContanos}>
             <Icono nombre="generar" className="size-4" />
-            {progreso ?? (enRevision ? "Seguir con la propuesta del mes" : huecos.length > 0 ? `Completar el mes (${huecos.length} ${huecos.length === 1 ? "pieza" : "piezas"})` : "Mes completo")}
+            {armado.enCurso
+              ? `Armando ${listas} de ${totalArmado}… · Ver`
+              : hayArmado
+                ? "Ver las piezas del mes"
+                : (enRevision ? "Seguir con la propuesta del mes" : huecos.length > 0 ? `Completar el mes (${huecos.length} ${huecos.length === 1 ? "pieza" : "piezas"})` : "Mes completo")}
           </Boton>
         </div>
         <div className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
@@ -435,6 +406,7 @@ function Mes() {
       <ContanosDelMes
         abierta={contando}
         mes={nombreMes(anio, mes)}
+        numeroMes={mes}
         piezas={huecos.length}
         areas={estudio.areas}
         fotos={PLANES[estudio.plan].fotosPropias ? (estudio.fotos ?? []).length : 0}
@@ -458,19 +430,35 @@ function Mes() {
           ideas={propuesta.ideas}
           nueva={propuesta.nueva}
           historias={huecos.filter((h) => h.formato === "historia")}
+          basesExtra={basesExistentes}
+          ajustesIniciales={propuesta.historias ?? {}}
           contexto={hayContexto(contexto) ? contexto : undefined}
           memoria={memoriaDe(piezas)}
-          onCambio={(ideas) => guardarPropuesta(estudio.id, { mes: propuesta.mes, ideas, usarFotos: propuesta.usarFotos }, propuesta.mes)}
+          onCambio={(ideas, ajustes) =>
+            guardarPropuesta(estudio.id, { mes: propuesta.mes, ideas, usarFotos: propuesta.usarFotos, historias: ajustes }, propuesta.mes)
+          }
           onCerrar={() => setPropuesta(null)}
           onVolver={() => {
             setPropuesta(null);
             setContexto(leerContexto(estudio.id, prefijo));
             setContando(true);
           }}
-          onAprobar={(ideas) => {
+          onAprobar={(ideas, historias) => {
             guardarPropuesta(estudio.id, null, propuesta.mes);
             setPropuesta(null);
-            void completarMes(ideas, leerContexto(estudio.id, prefijo), propuesta.usarFotos);
+            armar(ideas, historias, leerContexto(estudio.id, prefijo), propuesta.usarFotos);
+          }}
+        />
+      )}
+
+      {viendoPiezas && hayArmado && (
+        <PiezasDelMes
+          armado={armado}
+          onReintentar={reintentar}
+          onCerrar={() => setViendoPiezas(false)}
+          onTerminar={() => {
+            setViendoPiezas(false);
+            cerrarArmado();
           }}
         />
       )}

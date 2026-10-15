@@ -1,7 +1,7 @@
 import { temasDelContexto, type ContextoMes } from "@/lib/contexto-mes";
 import { memoriaDe } from "@/lib/memoria";
 import { areaSugerida } from "@/lib/piezas";
-import { temasEnOrden, type Hueco } from "@/lib/planificador";
+import { historiaDerivada, temasEnOrden, type Hueco } from "@/lib/planificador";
 import { esPublicacion, type Estudio, type Formato, type Pieza } from "@/lib/tipos";
 
 // Propuesta del mes: la lista de publicaciones (y el reel) que se van a armar, con su tema y su
@@ -22,6 +22,65 @@ export interface Propuesta {
   mes: string; // AAAA-MM
   ideas: Idea[];
   usarFotos: boolean; // repartir las fotos propias de la marca en las portadas (plan Imparable)
+  // Cambios que la marca hizo a las historias (tipo elegido o quitada), por id de historia.
+  historias?: AjustesHistorias;
+}
+
+// Las historias acompañan a una publicación: un dato suelto, el aviso de que salió o la invitación a consultar.
+export type TipoHistoria = "dato" | "aviso" | "consulta";
+export type AjustesHistorias = Record<string, TipoHistoria | "quitada">;
+
+export const TIPOS_HISTORIA: Record<TipoHistoria, string> = {
+  dato: "Dato rápido",
+  aviso: "Aviso de publicación nueva",
+  consulta: "Invitación a consultar",
+};
+
+export interface HistoriaPlan {
+  id: string;
+  fecha: string;
+  base: { id: string; tema: string; fecha: string }; // publicación a la que acompaña
+  tipo: TipoHistoria;
+  // "Aviso" solo tiene sentido si la publicación ya salió para esa fecha.
+  puedeAvisar: boolean;
+}
+
+// Base posible de una historia: una idea de la propuesta o una publicación que ya estaba en el mes.
+export type BaseHistoria = { id: string; tema: string; fecha: string };
+
+// Ubica cada historia del plan junto a la publicación más cercana y le asigna un tipo, rotando para
+// que el mes no repita siempre lo mismo. Respeta lo que la marca cambió a mano.
+export function planDeHistorias(huecos: Hueco[], bases: BaseHistoria[], ajustes: AjustesHistorias = {}): HistoriaPlan[] {
+  if (bases.length === 0) return [];
+  const usos = new Map<string, number>();
+  const plan: HistoriaPlan[] = [];
+  huecos
+    .filter((h) => h.formato === "historia")
+    .forEach((h, n) => {
+      const id = `h-${h.fecha}-${n}`;
+      const ajuste = ajustes[id];
+      if (ajuste === "quitada") return;
+      const distancia = (b: BaseHistoria) => Math.abs(Date.parse(b.fecha) - Date.parse(h.fecha)) + (b.fecha > h.fecha ? 1 : 0);
+      // A igual distancia, la menos usada: así las historias se reparten entre las publicaciones.
+      const base = [...bases].sort((a, b) => distancia(a) - distancia(b) || (usos.get(a.id) ?? 0) - (usos.get(b.id) ?? 0))[0];
+      const vez = usos.get(base.id) ?? 0;
+      usos.set(base.id, vez + 1);
+      const puedeAvisar = base.fecha <= h.fecha;
+      const rotacion: TipoHistoria[] = puedeAvisar ? ["aviso", "dato", "consulta"] : ["dato", "consulta"];
+      // Dos historias seguidas sobre la misma publicación no repiten el tipo.
+      const anterior = plan.findLast((p) => p.base.id === base.id)?.tipo;
+      const turno = rotacion[vez % rotacion.length];
+      const sugerido = turno === anterior ? rotacion[(vez + 1) % rotacion.length] : turno;
+      const elegido = ajuste && (ajuste !== "aviso" || puedeAvisar) ? ajuste : sugerido;
+      plan.push({ id, fecha: h.fecha, base, tipo: elegido, puedeAvisar });
+    });
+  return plan;
+}
+
+export function describirHistoria(h: HistoriaPlan) {
+  if (h.tipo === "aviso") return `Avisa que salió «${h.base.tema}»`;
+  if (h.tipo === "consulta") return `Invita a consultar sobre «${h.base.tema}»`;
+  return `Un dato rápido de «${h.base.tema}»`;
 }
 
 export const MAX_TEMA = 120;
@@ -113,4 +172,20 @@ export function guardarPropuesta(estudioId: string, propuesta: Propuesta | null,
   } catch {
     // No es crítico: solo evita perder los cambios si se cierra la ventana.
   }
+}
+
+// Arma la historia del tipo elegido a partir de su publicación, sin repetir una que ya exista.
+export function historiaDelPlan(estudio: Estudio, base: Pick<Pieza, "tema" | "contenido" | "area">, plan: HistoriaPlan, existentes: Pieza[]) {
+  const usadas = new Set(existentes.filter((p) => p.formato === "historia").map((p) => `${p.tema}|${p.contenido.titulo}`));
+  const variante = { dato: 0, aviso: 1, consulta: 2 }[plan.tipo];
+  let primera: ReturnType<typeof historiaDerivada> | null = null;
+  for (let n = 0; n < 12; n++) {
+    // Misma cuenta que historiaDerivada: con la publicación ya salida rota de a 3; si no, dato o consulta.
+    const v = plan.puedeAvisar ? n % 3 : n % 2 === 0 ? 0 : 2;
+    if (v !== variante) continue;
+    const historia = historiaDerivada(estudio, base, n, plan.puedeAvisar);
+    primera ??= historia;
+    if (!usadas.has(`${historia.tema}|${historia.contenido.titulo}`)) return { ...historia, area: base.area };
+  }
+  return primera ? { ...primera, area: base.area } : null;
 }

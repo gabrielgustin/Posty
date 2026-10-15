@@ -8,7 +8,21 @@ import { consultarIA, pedirPropuesta } from "@/lib/ia/cliente";
 import type { Mensaje } from "@/lib/ia/tipos";
 import type { Recuerdo } from "@/lib/memoria";
 import type { Hueco } from "@/lib/planificador";
-import { MAX_ENFOQUE, MAX_INSTRUCCION, MAX_TEMA, ordenar, type Idea } from "@/lib/propuesta";
+import {
+  describirHistoria,
+  MAX_ENFOQUE,
+  MAX_INSTRUCCION,
+  MAX_TEMA,
+  ordenar,
+  planDeHistorias,
+  TIPOS_HISTORIA,
+  type AjustesHistorias,
+  type BaseHistoria,
+  type HistoriaPlan,
+  type Idea,
+  type TipoHistoria,
+} from "@/lib/propuesta";
+import { VentanaDelMes } from "./ventana-del-mes";
 import { FORMATOS, type Estudio } from "@/lib/tipos";
 
 // Paso previo a armar las piezas del mes: la propuesta completa (qué sale, cuándo, en qué formato y
@@ -25,11 +39,14 @@ interface Propiedades {
   ideas: Idea[];
   // true: las ideas son el esqueleto sin IA y hay que pedir la primera propuesta al abrir.
   nueva: boolean;
-  historias: Hueco[]; // se arman solas a partir de las publicaciones
+  historias: Hueco[]; // huecos de historias del plan; cada una acompaña a una publicación
+  // Publicaciones que ya estaban en el mes: también pueden tener historias que las acompañen.
+  basesExtra: BaseHistoria[];
+  ajustesIniciales: AjustesHistorias;
   contexto: ContextoMes | undefined;
   memoria: Recuerdo[];
-  onCambio(ideas: Idea[]): void;
-  onAprobar(ideas: Idea[]): void;
+  onCambio(ideas: Idea[], ajustes: AjustesHistorias): void;
+  onAprobar(ideas: Idea[], historias: HistoriaPlan[]): void;
   onVolver(): void;
   onCerrar(): void;
 }
@@ -41,12 +58,13 @@ interface Burbuja extends Mensaje {
 const SUGERENCIAS_INICIALES = ["Más contenido para conseguir consultas", "Más carruseles", "Mové las publicaciones a la mañana del lunes"];
 
 export function PropuestaDelMes(props: Propiedades) {
-  const { estudio, anio, mes, desde, nueva, historias, contexto, memoria, onCambio, onAprobar, onVolver, onCerrar } = props;
+  const { estudio, anio, mes, desde, nueva, historias, basesExtra, contexto, memoria, onCambio, onAprobar, onVolver, onCerrar } = props;
   const prefijo = `${anio}-${String(mes + 1).padStart(2, "0")}`;
   const usted = estudio.voz.trato === "usted";
 
   const [ideas, setIdeasCrudas] = useState<Idea[]>(() => ordenar(props.ideas));
-  const [anteriores, setAnteriores] = useState<Idea[][]>([]);
+  const [ajustes, setAjustes] = useState<AjustesHistorias>(props.ajustesIniciales);
+  const [anteriores, setAnteriores] = useState<{ ideas: Idea[]; ajustes: AjustesHistorias }[]>([]);
   const [cambiadas, setCambiadas] = useState<Set<string>>(new Set());
   const [charla, setCharla] = useState<Burbuja[]>(() =>
     nueva
@@ -58,7 +76,6 @@ export function PropuestaDelMes(props: Propiedades) {
   const [pensando, setPensando] = useState<"todo" | string | null>(nueva ? "todo" : null);
   const [editando, setEditando] = useState<string | null>(null);
   const [ia, setIa] = useState<boolean | null>(null);
-  const cerrarRef = useRef<HTMLButtonElement>(null);
   const finCharla = useRef<HTMLDivElement>(null);
   const pedido = useRef(0);
 
@@ -69,19 +86,27 @@ export function PropuestaDelMes(props: Propiedades) {
       const antes = new Map(ideas.map((i) => [i.id, JSON.stringify(i)]));
       setCambiadas(new Set(ordenadas.filter((i) => antes.get(i.id) !== JSON.stringify(i)).map((i) => i.id)));
     }
-    if (deshacible) setAnteriores((h) => [...h.slice(-19), ideas]);
+    if (deshacible) setAnteriores((h) => [...h.slice(-19), { ideas, ajustes }]);
     setIdeasCrudas(ordenadas);
-    onCambio(ordenadas);
+    onCambio(ordenadas, ajustes);
+  }
+
+  function ajustarHistoria(id: string, valor: TipoHistoria | "quitada") {
+    const siguientes = { ...ajustes, [id]: valor };
+    setAnteriores((h) => [...h.slice(-19), { ideas, ajustes }]);
+    setAjustes(siguientes);
+    onCambio(ideas, siguientes);
   }
 
   function deshacer() {
     const previa = anteriores.at(-1);
     if (!previa) return;
     setAnteriores((h) => h.slice(0, -1));
-    setIdeasCrudas(previa);
+    setIdeasCrudas(previa.ideas);
+    setAjustes(previa.ajustes);
     setCambiadas(new Set());
     setEditando(null);
-    onCambio(previa);
+    onCambio(previa.ideas, previa.ajustes);
   }
 
   async function pedir(instruccion: string | undefined, foco: "todo" | string = "todo") {
@@ -148,27 +173,6 @@ export function PropuestaDelMes(props: Propiedades) {
   }, []);
 
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (editando) setEditando(null);
-        else onCerrar();
-      }
-    };
-    document.addEventListener("keydown", tecla);
-    return () => document.removeEventListener("keydown", tecla);
-  }, [editando, onCerrar]);
-
-  // Mientras está abierta, la página de atrás no se desplaza; y el foco entra a la ventana.
-  useEffect(() => {
-    const anterior = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    cerrarRef.current?.focus();
-    return () => {
-      document.body.style.overflow = anterior;
-    };
-  }, []);
-
-  useEffect(() => {
     finCharla.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [charla, pensando]);
 
@@ -179,17 +183,23 @@ export function PropuestaDelMes(props: Propiedades) {
     return () => clearTimeout(reloj);
   }, [cambiadas]);
 
+  // Cada historia acompaña a la publicación más cercana: se recalcula si cambian fechas o se quitan ideas.
+  const plan = useMemo(() => planDeHistorias(historias, [...ideas, ...basesExtra], ajustes), [historias, ideas, basesExtra, ajustes]);
+  const quitadas = Object.values(ajustes).filter((a) => a === "quitada").length;
+
   const semanas = useMemo(
     () =>
       semanasDelMes(anio, mes)
         .map((dias) => dias.filter((d): d is string => !!d))
-        .map((dias) => ({
-          dias,
-          ideas: ideas.filter((i) => dias.includes(i.fecha)),
-          historias: historias.filter((h) => dias.includes(h.fecha)).length,
-        }))
-        .filter((s) => s.dias.at(-1)! >= desde && (s.ideas.length > 0 || s.historias > 0)),
-    [anio, mes, ideas, historias, desde],
+        .map((dias) => {
+          const filas = [
+            ...ideas.filter((i) => dias.includes(i.fecha)).map((idea) => ({ fecha: idea.fecha, idea, historia: null })),
+            ...plan.filter((h) => dias.includes(h.fecha)).map((historia) => ({ fecha: historia.fecha, idea: null, historia })),
+          ].sort((a, b) => a.fecha.localeCompare(b.fecha) || Number(!!a.historia) - Number(!!b.historia));
+          return { dias, filas, historias: filas.filter((f) => f.historia).length };
+        })
+        .filter((s) => s.dias.at(-1)! >= desde && s.filas.length > 0),
+    [anio, mes, ideas, plan, desde],
   );
   const diasDisponibles = useMemo(
     () => semanasDelMes(anio, mes).flat().filter((d): d is string => !!d && d >= desde),
@@ -198,7 +208,7 @@ export function PropuestaDelMes(props: Propiedades) {
 
   const publicaciones = ideas.filter((i) => i.formato !== "reel").length;
   const reels = ideas.filter((i) => i.formato === "reel").length;
-  const total = ideas.length + historias.length;
+  const total = ideas.length + plan.length;
   const ocupada = pensando !== null;
   const ultimo = charla.at(-1);
   const nombreDelMes = new Intl.DateTimeFormat("es-AR", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(anio, mes, 1)));
@@ -206,49 +216,51 @@ export function PropuestaDelMes(props: Propiedades) {
   const resumen = [
     publicaciones > 0 && `${publicaciones} ${publicaciones === 1 ? "publicación" : "publicaciones"}`,
     reels > 0 && `${reels} reel`,
-    historias.length > 0 && `${historias.length} ${historias.length === 1 ? "historia" : "historias"}`,
+    plan.length > 0 && `${plan.length} ${plan.length === 1 ? "historia" : "historias"}`,
   ]
     .filter(Boolean)
     .join(" · ");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="presentation">
-      <button
-        type="button"
-        aria-label="Cerrar"
-        tabIndex={-1}
-        onClick={onCerrar}
-        className="absolute inset-0 bg-tinta/55 backdrop-blur-[2px]"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-propuesta"
-        className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-panel shadow-2xl sm:h-[min(94dvh,900px)] sm:max-w-3xl sm:rounded-3xl"
-      >
-        <header className="flex items-start justify-between gap-4 border-b border-linea px-5 py-4 sm:px-7 sm:py-5">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-suave">Paso 2 de 2 · Propuesta</p>
-            <h2 id="titulo-propuesta" className="mt-1 text-xl font-bold tracking-tight">
-              Tu mes de {nombreDelMes}
-            </h2>
-            <p className="mt-1 text-sm text-suave">
-              {ocupada && pensando === "todo" && charla.length === 0
-                ? "Estamos armando la propuesta…"
-                : `${resumen}. ${usted ? "Ajústela a mano o pídale cambios al asistente" : "Ajustala a mano o pedile cambios al asistente"}; las piezas se arman cuando la apruebes.`}
-            </p>
+    <VentanaDelMes
+      paso={2}
+      titulo={`Tu propuesta para ${nombreDelMes}`}
+      descripcion={
+        ocupada && pensando === "todo" && charla.length === 0
+          ? "Estamos armando la propuesta con todo lo que nos contaste…"
+          : `${resumen}. ${usted ? "Ajústela a mano o pídale cambios al asistente" : "Ajustala a mano o pedile cambios al asistente"}; las piezas se arman cuando la apruebes.`
+      }
+      etiquetaCerrar="Cerrar (la propuesta queda guardada)"
+      onCerrar={onCerrar}
+      onEscape={() => {
+        if (!editando) return false;
+        setEditando(null);
+        return true;
+      }}
+      pie={
+        <>
+          <div className="flex gap-1">
+            <Boton variante="sutil" onClick={onVolver} disabled={ocupada}>
+              <Icono nombre="izquierda" className="size-4" />
+              Volver
+            </Boton>
+            <Boton variante="sutil" onClick={deshacer} disabled={ocupada || anteriores.length === 0}>
+              <Icono nombre="rehacer" className="size-4 -scale-x-100" />
+              Deshacer
+            </Boton>
           </div>
-          <button
-            ref={cerrarRef}
-            type="button"
-            onClick={onCerrar}
-            aria-label="Cerrar (la propuesta queda guardada)"
-            title="Cerrar: la propuesta queda guardada"
-            className="grid size-10 shrink-0 place-items-center rounded-xl text-suave hover:bg-realce hover:text-tinta"
+          <Boton
+            variante="primario"
+            className="min-h-12 sm:min-w-60"
+            disabled={ocupada || ideas.length === 0}
+            onClick={() => onAprobar(ideas, plan)}
           >
-            <Icono nombre="cerrar" className="size-5" />
-          </button>
-        </header>
+            <Icono nombre="check" className="size-4" />
+            Aprobar y armar {total} {total === 1 ? "pieza" : "piezas"}
+          </Boton>
+        </>
+      }
+    >
 
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-5" aria-busy={ocupada}>
           {pensando === "todo" && charla.length === 0 ? (
@@ -274,17 +286,24 @@ export function PropuestaDelMes(props: Propiedades) {
                     <h3 className="text-sm font-semibold">
                       Semana del {Number(s.dias[0].slice(8))} al {Number(s.dias.at(-1)!.slice(8))}
                     </h3>
-                    {s.historias > 0 && (
-                      <span className="flex items-center gap-1 text-xs text-suave" title="Las historias acompañan a las publicaciones y se arman solas.">
-                        <Icono nombre="historia" className="size-3.5" />+ {s.historias} {s.historias === 1 ? "historia" : "historias"}
-                      </span>
-                    )}
+                    <span className="text-xs text-suave">
+                      {s.filas.length - s.historias > 0 && `${s.filas.length - s.historias} ${s.filas.length - s.historias === 1 ? "publicación" : "publicaciones"}`}
+                      {s.filas.length - s.historias > 0 && s.historias > 0 && " · "}
+                      {s.historias > 0 && `${s.historias} ${s.historias === 1 ? "historia" : "historias"}`}
+                    </span>
                   </div>
-                  {s.ideas.length === 0 ? (
-                    <p className="rounded-2xl bg-realce/60 px-4 py-3 text-sm text-suave">Esta semana solo lleva historias.</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {s.ideas.map((idea) => (
+                  <ul className="space-y-2">
+                    {s.filas.map(({ idea, historia }) =>
+                      historia ? (
+                        <FilaHistoria
+                          key={historia.id}
+                          historia={historia}
+                          bloqueada={ocupada}
+                          onTipo={(tipo) => ajustarHistoria(historia.id, tipo)}
+                          onQuitar={() => ajustarHistoria(historia.id, "quitada")}
+                        />
+                      ) : (
+                        idea && (
                         <FilaIdea
                           key={idea.id}
                           idea={idea}
@@ -311,12 +330,30 @@ export function PropuestaDelMes(props: Propiedades) {
                           }
                           onQuitar={() => aplicar(ideas.filter((i) => i.id !== idea.id), { resaltar: false })}
                         />
-                      ))}
-                    </ul>
-                  )}
+                        )
+                      ),
+                    )}
+                  </ul>
                 </li>
               ))}
             </ol>
+          )}
+          {quitadas > 0 && !ocupada && (
+            <p className="mt-4 text-center text-xs text-suave">
+              Quitaste {quitadas} {quitadas === 1 ? "historia" : "historias"}.{" "}
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-tinta"
+                onClick={() => {
+                  const sin = Object.fromEntries(Object.entries(ajustes).filter(([, v]) => v !== "quitada"));
+                  setAnteriores((h) => [...h.slice(-19), { ideas, ajustes }]);
+                  setAjustes(sin);
+                  onCambio(ideas, sin);
+                }}
+              >
+                Volver a sumarlas
+              </button>
+            </p>
           )}
         </div>
 
@@ -404,29 +441,58 @@ export function PropuestaDelMes(props: Propiedades) {
           </section>
         )}
 
-        <footer className="flex flex-col-reverse gap-2 border-t border-linea bg-panel px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-4">
-          <div className="flex gap-1">
-            <Boton variante="sutil" onClick={onVolver} disabled={ocupada}>
-              <Icono nombre="izquierda" className="size-4" />
-              Volver
-            </Boton>
-            <Boton variante="sutil" onClick={deshacer} disabled={ocupada || anteriores.length === 0}>
-              <Icono nombre="rehacer" className="size-4 -scale-x-100" />
-              Deshacer
-            </Boton>
-          </div>
-          <Boton
-            variante="primario"
-            className="min-h-12 sm:min-w-60"
-            disabled={ocupada || ideas.length === 0}
-            onClick={() => onAprobar(ideas)}
-          >
-            <Icono nombre="check" className="size-4" />
-            Aprobar y armar {total} {total === 1 ? "pieza" : "piezas"}
-          </Boton>
-        </footer>
-      </div>
-    </div>
+    </VentanaDelMes>
+  );
+}
+
+function FilaHistoria({
+  historia,
+  bloqueada,
+  onTipo,
+  onQuitar,
+}: {
+  historia: HistoriaPlan;
+  bloqueada: boolean;
+  onTipo(tipo: TipoHistoria): void;
+  onQuitar(): void;
+}) {
+  const tipos = (Object.keys(TIPOS_HISTORIA) as TipoHistoria[]).filter((t) => t !== "aviso" || historia.puedeAvisar);
+  return (
+    <li className="ml-4 flex items-center gap-3 rounded-2xl border border-dashed border-linea bg-fondo/50 py-2 pl-3 pr-1.5 sm:ml-8">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-realce text-center leading-none">
+        <span className="text-[13px] font-bold tabular-nums">{Number(historia.fecha.slice(8))}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1 text-xs font-medium text-suave">
+          <Icono nombre="historia" className="size-3.5" />
+          Historia
+        </span>
+        <span className="block truncate text-sm leading-snug">{describirHistoria(historia)}</span>
+      </span>
+      <select
+        value={historia.tipo}
+        disabled={bloqueada}
+        onChange={(e) => onTipo(e.target.value as TipoHistoria)}
+        aria-label={`Tipo de historia del ${fechaCorta(historia.fecha)}`}
+        className="max-w-36 shrink-0 rounded-lg border border-linea bg-panel px-2 py-1.5 text-xs disabled:opacity-40"
+      >
+        {tipos.map((t) => (
+          <option key={t} value={t}>
+            {TIPOS_HISTORIA[t]}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        onClick={onQuitar}
+        disabled={bloqueada}
+        aria-label={`Quitar la historia del ${fechaCorta(historia.fecha)}`}
+        title="Quitar"
+        className="grid size-9 shrink-0 place-items-center rounded-lg text-suave hover:bg-realce hover:text-red-600 disabled:opacity-40"
+      >
+        <Icono nombre="cerrar" className="size-4" />
+      </button>
+    </li>
   );
 }
 
