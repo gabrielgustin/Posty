@@ -51,6 +51,20 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
     return () => document.removeEventListener("mousedown", cerrar);
   }, [abierto]);
 
+  // Solo el plan Community Manager lleva varias marcas: en los demás planes la cuenta es una sola
+  // y no hay nada que elegir, así que se muestra la marca sin desplegable.
+  if (!estudio.marcasContratadas) {
+    return (
+      <div className="flex w-full items-center gap-3 rounded-xl p-2 pr-3">
+        <Marca estudio={estudio} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{estudio.nombre}</span>
+          <span className="block truncate text-xs text-suave">{estudio.bajada}</span>
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div ref={ref} className="relative">
       <button
