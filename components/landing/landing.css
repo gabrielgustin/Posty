@@ -119,3 +119,33 @@ html:has(.landing) {
   transform: scale(0.3);
   opacity: 0;
 }
+
+/* ── Pantallas grandes ───────────────────────────────────────────────────────────────
+   El diseño se fija hasta ~1500px (MacBook Air 13"). Más allá, el contenido topaba en
+   max-w-6xl y quedaba chico y flotando. Se escala toda la página en pasos, así textos,
+   tarjetas y abanico crecen juntos y mantienen la proporción que ya se ve bien. */
+@media (min-width: 1600px) {
+  .landing {
+    zoom: 1.1;
+  }
+}
+@media (min-width: 1720px) {
+  .landing {
+    zoom: 1.2;
+  }
+}
+@media (min-width: 1900px) {
+  .landing {
+    zoom: 1.35;
+  }
+}
+@media (min-width: 2300px) {
+  .landing {
+    zoom: 1.6;
+  }
+}
+@media (min-width: 2800px) {
+  .landing {
+    zoom: 1.9;
+  }
+}
