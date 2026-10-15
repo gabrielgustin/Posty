@@ -43,6 +43,8 @@ export interface Estudio {
   estado?: EstadoCuenta;
   // Solo en cuentas del plan Community Manager: cuántas marcas contrató la persona al suscribirse.
   marcasContratadas?: number;
+  // Solo en Community Manager: contrató el reel mensual opcional (cada marca suma 1 reel por mes).
+  reelMensual?: boolean;
   // Día (AAAA-MM-DD) en que la persona pidió la baja de la suscripción desde su perfil; no existe si no la pidió.
   bajaSolicitada?: string;
   // Galería de fotos propias de la marca (solo plan Imparable). Hasta MAX_FOTOS.

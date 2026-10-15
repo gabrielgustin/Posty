@@ -47,6 +47,12 @@ const TRAZOS: Record<string, React.ReactNode> = {
     </>
   ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  candado: (
+    <>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5" />
+    </>
+  ),
   foto: (
     <>
       <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />

@@ -14,7 +14,7 @@ const PROMESAS = [
   },
   {
     titulo: "Débito automático con Mercado Pago",
-    texto: "Una cuota mensual, sin extras. Los datos de tu tarjeta los maneja Mercado Pago, no Posty.",
+    texto: "Una cuota mensual, sin extras. La suscripción se realiza mediante Mercado Pago, por lo que es 100% segura.",
   },
 ];
 
@@ -25,13 +25,13 @@ export function Garantias() {
       <Revelar className="rounded-3xl bg-[var(--sol)] px-6 py-10 text-tinta md:px-12 md:py-14">
         <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="inline-flex rounded-full bg-tinta px-3.5 py-1.5 text-[13px] font-semibold text-fondo">
+            <p className="inline-flex rounded-full bg-[var(--coral)] px-3.5 py-1.5 text-[13px] font-bold text-tinta">
               Para que pruebes sin riesgo
             </p>
             <h2 className="mt-5 text-balance text-3xl tracking-tight md:text-5xl md:leading-[1.08]">
               Tu primer mes es gratis.
             </h2>
-            <p className="mt-4 max-w-xl text-[17px] leading-relaxed">{CONDICIONES.mesGratis.replace(/^Tu primer mes es gratis, con/, "Con")}</p>
+            <p className="mt-4 max-w-xl text-[17px] leading-relaxed">{CONDICIONES.mesGratis}</p>
             <BotonInicio variante="oscuro" className="mt-7">
               Probar 1 mes gratis
               <Icono nombre="flecha" className="size-4" />

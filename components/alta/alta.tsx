@@ -11,6 +11,7 @@ import {
   MARCAS_MINIMAS,
   POR_MARCA_EXTRA,
   PRECIO_POR_MARCA,
+  PRECIO_REEL_POR_MARCA,
   precioCm,
 } from "@/lib/precios";
 import { Icono } from "@/components/ui";
@@ -51,8 +52,8 @@ const OPCIONES: { id: PlanElegido; nombre: string; resumen: string }[] = [
 ];
 
 const nombreDelPlan = (plan: PlanElegido) => OPCIONES.find((o) => o.id === plan)?.nombre ?? "";
-const precioDe = (plan: PlanElegido, marcas = MARCAS_MINIMAS) =>
-  plan === "community-manager" ? formatoPesos(precioCm(marcas)) : PRECIOS[plan];
+const precioDe = (plan: PlanElegido, marcas = MARCAS_MINIMAS, reel = false) =>
+  plan === "community-manager" ? formatoPesos(precioCm(marcas, undefined, undefined, reel)) : PRECIOS[plan];
 
 const CAMPO =
   "mt-2 w-full rounded-xl border border-linea bg-panel px-4 py-3 text-[16px] text-tinta outline-none transition placeholder:text-suave/70 focus:border-tinta/50 focus:ring-4 focus:ring-tinta/10";
@@ -107,11 +108,20 @@ function Indicador({ paso }: { paso: Paso }) {
   );
 }
 
-export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegido; marcasIniciales?: number }) {
+export function Alta({
+  planInicial,
+  marcasIniciales,
+  reelInicial = false,
+}: {
+  planInicial: PlanElegido;
+  marcasIniciales?: number;
+  reelInicial?: boolean;
+}) {
   const [paso, setPaso] = useState<Paso>("plan");
   const [datos, setDatos] = useState<DatosAlta>({
     ...DATOS_VACIOS,
     plan: planInicial,
+    reel: planInicial === "community-manager" && reelInicial,
     marcas: Number.isFinite(marcasIniciales)
       ? Math.min(Math.max(Math.round(marcasIniciales as number), MARCAS_MINIMAS), MARCAS_MAXIMAS)
       : MARCAS_MINIMAS,
@@ -220,7 +230,7 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
     }
   }
 
-  const precio = precioDe(datos.plan, datos.marcas);
+  const precio = precioDe(datos.plan, datos.marcas, datos.reel);
   const tituloClase = "text-balance text-2xl tracking-tight outline-none md:text-[32px] md:leading-[1.15]";
 
   return (
@@ -255,7 +265,7 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
             <div role="radiogroup" aria-label="Plan" className="mt-8 flex flex-col gap-3">
               {OPCIONES.map((o) => {
                 const elegido = datos.plan === o.id;
-                const p = precioDe(o.id, datos.marcas);
+                const p = precioDe(o.id, datos.marcas, datos.reel);
                 return (
                   <button
                     key={o.id}
@@ -332,6 +342,24 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
                   </button>
                 </div>
               </div>
+            )}
+
+            {datos.plan === "community-manager" && (
+              <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl border border-linea bg-panel p-4">
+                <input
+                  type="checkbox"
+                  checked={datos.reel}
+                  onChange={(e) => cambiar("reel", e.target.checked)}
+                  className="mt-1 size-4 shrink-0 accent-[var(--coral)]"
+                />
+                <span className="text-[15px]">
+                  <span className="block font-semibold">Sumar 1 reel por mes en cada marca</span>
+                  <span className="text-sm text-suave">
+                    + {formatoPesos(PRECIO_REEL_POR_MARCA)} por mes por cada marca. Cada marca incluye 3 publicaciones y 4
+                    historias por semana.
+                  </span>
+                </span>
+              </label>
             )}
 
             <button type="button" onClick={() => setPaso("marca")} className={`${clasesBoton("primario")} mt-8 w-full md:w-auto`}>
@@ -434,29 +462,6 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
                   </Campo>
                 </div>
 
-                {datos.plan === "community-manager" && (
-                  <fieldset>
-                    <legend className="text-sm font-medium">¿Qué plan tendrá esta primera marca?</legend>
-                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      {(["inicial", "avanzado"] as Plan[]).map((p) => (
-                        <button
-                          key={p}
-                          type="button"
-                          aria-pressed={datos.planMarca === p}
-                          onClick={() => cambiar("planMarca", p)}
-                          className={`rounded-xl border px-4 py-3 text-left text-sm transition ${
-                            datos.planMarca === p ? "border-tinta bg-panel ring-2 ring-tinta/10" : "border-linea bg-panel hover:border-tinta/40"
-                          }`}
-                        >
-                          <span className="block font-semibold">{PLANES[p].nombre}</span>
-                          <span className="text-[13px] text-suave">{PLANES[p].resumen}</span>
-                        </button>
-                      ))}
-                    </div>
-                    <p className="mt-2 text-[13px] text-suave">Las otras marcas las sumás desde el panel, cada una con su plan.</p>
-                  </fieldset>
-                )}
-
                 <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
                   <button type="button" onClick={() => setPaso("plan")} className={clasesBoton("secundario")}>
                     Volver
@@ -501,7 +506,7 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
                     {datos.plan === "community-manager" && (
                       <span className="font-normal text-suave">
                         {" "}
-                        · {datos.marcas} marcas, la primera en {PLANES[planMarca].nombre}
+                        · {datos.marcas} marcas{datos.reel ? ", con 1 reel por mes en cada una" : ""}
                       </span>
                     )}
                   </dd>
@@ -523,8 +528,9 @@ export function Alta({ planInicial, marcasIniciales }: { planInicial: PlanElegid
             </div>
 
             <p className="mt-4 rounded-xl bg-[var(--sol)]/35 px-4 py-3 text-[14px] leading-relaxed">
-              <strong>Tu primer mes es gratis.</strong> Antes de que termine te escribimos: si querés seguir, pagás con
-              Mercado Pago; si no, no se te cobra nada y tu cuenta se pausa. Sin permanencia: pedís la baja cuando quieras.
+              <strong>Tu primer mes es gratis.</strong> Pasado el mes, la suscripción sigue con débito automático por
+              Mercado Pago. Si no querés continuar, pedís la baja desde tu perfil antes de que termine y no se te cobra
+              nada. Sin permanencia.
             </p>
 
             <label className="mt-5 flex items-start gap-3 text-[14px] leading-relaxed">

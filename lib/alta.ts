@@ -21,6 +21,8 @@ export interface DatosAlta {
   marcas: number;
   // Plan de la primera marca cuando se elige "Community Manager".
   planMarca: Plan;
+  // Solo para "Community Manager": suma 1 reel por mes en cada marca.
+  reel: boolean;
   nombre: string;
   rubro: string;
   instagram: string;
@@ -35,6 +37,7 @@ export interface DatosAlta {
 export const DATOS_VACIOS: Omit<DatosAlta, "plan"> = {
   marcas: MARCAS_MINIMAS,
   planMarca: "avanzado",
+  reel: false,
   nombre: "",
   rubro: "",
   instagram: "",
@@ -141,8 +144,9 @@ export function slugLibre(nombre: string, existentes: string[]) {
   return `${base}-${Date.now().toString(36)}`;
 }
 
+// Cada marca del plan Community Manager tiene el cupo de 3 publicaciones y 4 historias por semana.
 export const planDeLaMarca = (d: Pick<DatosAlta, "plan" | "planMarca">): Plan =>
-  d.plan === "community-manager" ? d.planMarca : d.plan;
+  d.plan === "community-manager" ? "avanzado" : d.plan;
 
 export function validar(d: DatosAlta) {
   const errores: Partial<Record<"nombre" | "rubro" | "email" | "clave" | "instagram" | "whatsapp", string>> = {};
@@ -216,7 +220,7 @@ export function armarEstudio(d: DatosAlta, slug: string): Estudio {
     hashtagsFijos: [],
     aclaracion: "",
     contacto: { whatsapp: d.whatsapp.trim(), web: "", email: d.email.trim(), direccion: "", horario: "" },
-    ...(d.plan === "community-manager" ? { marcasContratadas: d.marcas } : {}),
+    ...(d.plan === "community-manager" ? { marcasContratadas: d.marcas, reelMensual: d.reel } : {}),
     pruebaHasta: finDeLaPrueba(),
   };
 }

@@ -9,7 +9,7 @@ import { guardarContexto, hayContexto, leerContexto, temasDelContexto, type Cont
 import { pedirContenido } from "@/lib/ia/cliente";
 import { memoriaDe } from "@/lib/memoria";
 import { areaSugerida, horarioSugerido } from "@/lib/piezas";
-import { historiaNueva, huecosDelMes, temasEnOrden, usoDelPlan } from "@/lib/planificador";
+import { cupoDe, historiaNueva, huecosDelMes, temasEnOrden, usoDelPlan } from "@/lib/planificador";
 import { nuevoId } from "@/lib/texto";
 import { esPublicacion, ESTADOS, FORMATOS, PLANES, porRevisar, type Formato, type Pieza } from "@/lib/tipos";
 import { ContanosDelMes } from "./contanos-del-mes";
@@ -103,7 +103,7 @@ function Mes() {
     setDia(null);
   }
 
-  const plan = PLANES[estudio.plan];
+  const plan = cupoDe(estudio);
   const uso = usoDelPlan(estudio, piezas);
   const huecos = huecosDelMes(estudio, piezas, anio, mes);
 
@@ -225,8 +225,12 @@ function Mes() {
       <Tarjeta className="mb-4 p-4 md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
-            <p className="text-sm font-semibold">Plan {plan.nombre}</p>
-            <p className="text-xs text-suave">{plan.resumen}</p>
+            <p className="text-sm font-semibold">Plan {estudio.marcasContratadas ? "Community Manager" : plan.nombre}</p>
+            <p className="text-xs text-suave">
+              {estudio.marcasContratadas
+                ? `${plan.publicaciones} publicaciones y ${plan.historias} historias por semana${plan.reels ? ", más 1 reel al mes" : ""}`
+                : plan.resumen}
+            </p>
           </div>
           <Boton variante={huecos.length > 0 ? "primario" : "secundario"} disabled={huecos.length === 0 || !!progreso} onClick={abrirContanos}>
             <Icono nombre="generar" className="size-4" />

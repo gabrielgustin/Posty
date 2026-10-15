@@ -4,6 +4,7 @@ import { PLANES, type Plan } from "@/lib/tipos";
 import { BotonInicio, Falta, Seccion } from "./base";
 import { Revelar } from "./efectos";
 import { ALBA, LUMBRE, NOGAL, PRECIOS, TILO } from "./contenido";
+import { MARCAS_MAXIMAS } from "@/lib/precios";
 import { ContadorCm } from "./contador-cm";
 
 type Dia = "publicacion" | "historia" | null;
@@ -69,7 +70,7 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         {PRECIOS[plan] ? (
           <>
             <span className="titulo text-4xl tracking-tight">{PRECIOS[plan]}</span>
-            <span className="text-sm text-suave">por mes</span>
+            <span className="titulo text-xl text-coral-profundo">/ mes</span>
           </>
         ) : (
           <Falta>precio del plan {nombre}</Falta>
@@ -77,10 +78,6 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
       </div>
       <p className="mt-3 inline-flex self-start rounded-full bg-[var(--sol)] px-3 py-1 text-xs font-semibold text-tinta">
         Primer mes gratis
-      </p>
-      <p className="mt-3 text-[15px] text-suave">
-        Hasta {publicaciones * 4} publicaciones y {historias * 4} historias al mes
-        {reels ? `, más ${plural(reels, "reel", "reels")}` : ""}.
       </p>
 
       <div className="mt-7 rounded-2xl bg-realce/70 p-4">
@@ -109,8 +106,7 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
           ))}
         </ul>
 
-        <p className="mt-4 text-sm font-semibold">{plan === "avanzado" ? `Todo lo de ${PLANES.inicial.nombre}:` : "Qué incluye:"}</p>
-        <ul className="mt-3 flex flex-col gap-2.5">
+        <ul className="mt-4 flex flex-col gap-2.5">
           {COMUNES.map((texto) => (
             <li key={texto} className="flex items-start gap-3 text-[15px]">
               <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
@@ -144,13 +140,6 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
   );
 }
 
-const INCLUYE_CM = [
-  "Una cuenta por cada marca que llevás",
-  "Cada marca con su logo, sus colores, su voz y su plan",
-  "Todas desde el mismo panel",
-  "Revisión y aprobación antes de publicar",
-];
-
 // Plan para quien lleva las redes de varias marcas. No es un Plan del panel: cada marca que
 // administre tendrá el suyo (Constante o Imparable).
 function TarjetaCm() {
@@ -178,23 +167,16 @@ function TarjetaCm() {
                 </span>
               ))}
             </div>
-            <span className="ml-3 text-sm text-suave">y las que sumes</span>
+            <span
+              aria-hidden
+              className="-ml-1 grid size-10 place-items-center rounded-full border-2 border-dashed border-tinta/40 bg-panel text-lg font-bold text-suave"
+            >
+              +
+            </span>
           </div>
+          <p className="mt-3 text-sm text-suave">Hasta {MARCAS_MAXIMAS} marcas, cada una con su propio panel.</p>
         </div>
   
-        <div className="mb-9 mt-6 rounded-2xl bg-[var(--sol)]/30 p-4">
-          <p className="text-sm font-semibold">Qué incluye:</p>
-          <ul className="mt-3 flex flex-col gap-2.5">
-            {INCLUYE_CM.map((texto) => (
-              <li key={texto} className="flex items-start gap-3 text-[15px]">
-                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
-                  <Icono nombre="check" className="size-3.5" />
-                </span>
-                {texto}
-              </li>
-            ))}
-          </ul>
-        </div>
       </ContadorCm>
     </Revelar>
   );
@@ -205,16 +187,24 @@ export function Planes() {
     <Seccion
       id="planes"
       escalonado
-      titulo="Tres planes, según lo que necesites"
-      bajada="Suscripción mensual con el primer mes gratis. Los dos primeros son para una marca; el tercero, para quien lleva las redes de varias."
+      titulo={
+        <>
+          Tres <span className="text-[var(--coral)]">planes</span>, según lo que necesites
+        </>
+      }
+      bajada="Suscripción mensual con el primer mes gratis."
     >
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Tarjeta plan="inicial" />
         <Tarjeta plan="avanzado" destacado retraso={120} />
         <TarjetaCm />
       </div>
-      <p className="mt-8 text-center text-sm text-suave">
-        Sin permanencia · Baja inmediata desde tu perfil · Débito automático con Mercado Pago
+      <p className="mt-8 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-center text-sm text-suave">
+        <span>Sin permanencia · Baja inmediata desde tu perfil ·</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-tinta px-3.5 py-1.5 font-semibold text-fondo">
+          <Icono nombre="candado" className="size-4" />
+          Débito automático seguro con Mercado Pago
+        </span>
       </p>
     </Seccion>
   );

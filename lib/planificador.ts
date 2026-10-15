@@ -10,6 +10,13 @@ export interface Hueco {
   formato: Formato;
 }
 
+// Cupo de la cuenta. En Community Manager el reel mensual es opcional: sin él, la marca no tiene reel.
+export function cupoDe(estudio: Estudio) {
+  const plan = PLANES[estudio.plan];
+  const reels = estudio.marcasContratadas ? (estudio.reelMensual ? 1 : 0) : plan.reels;
+  return { ...plan, reels };
+}
+
 const vigentes = (piezas: Pieza[]) => piezas.filter((p) => p.estado !== "descartada");
 const diaDeSemana = (fecha: string) => (new Date(fecha + "T00:00:00Z").getUTCDay() + 6) % 7; // lunes = 0
 
@@ -20,7 +27,7 @@ function semanaDe(fecha: string) {
 
 // Cuánto del plan está cubierto en la semana de una fecha y en su mes.
 export function usoDelPlan(estudio: Estudio, piezas: Pieza[], fecha = hoyISO()) {
-  const plan = PLANES[estudio.plan];
+  const plan = cupoDe(estudio);
   const semana = new Set(semanaDe(fecha).filter(Boolean));
   const deLaSemana = vigentes(piezas).filter((p) => semana.has(p.fecha));
   const delMes = vigentes(piezas).filter((p) => p.fecha.startsWith(fecha.slice(0, 7)));
@@ -37,7 +44,7 @@ const DIAS_HISTORIA = [0, 2, 4, 5, 1, 3, 6];
 
 // Lo que falta planificar en un mes, desde una fecha en adelante.
 export function huecosDelMes(estudio: Estudio, piezas: Pieza[], anio: number, mes: number, desde = hoyISO()): Hueco[] {
-  const plan = PLANES[estudio.plan];
+  const plan = cupoDe(estudio);
   const existentes = vigentes(piezas);
   const huecos: Hueco[] = [];
   let alternar = existentes.filter((p) => esPublicacion(p.formato)).length;

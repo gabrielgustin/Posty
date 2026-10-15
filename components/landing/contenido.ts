@@ -21,15 +21,13 @@ export const CONDICIONES = {
   cancelacion:
     "Cuando quieras, desde tu perfil, con el botón «Pedir la baja». Queda registrada al instante, sin llamadas ni explicaciones, y no se te vuelve a cobrar. Tu cuenta sigue activa hasta el final del mes que ya pagaste y antes podés descargar todo tu contenido.",
   pago:
-    "La cuota mensual se cobra por débito automático con Mercado Pago. Los datos de tu tarjeta los maneja Mercado Pago: Posty no los ve ni los guarda. El precio es el de tu plan, sin extras ni sorpresas.",
+    "La cuota mensual se cobra por débito automático con Mercado Pago, sin extras ni sorpresas: pagás el precio de tu plan. La suscripción se realiza mediante Mercado Pago, por lo que es 100% segura.",
   mesGratis:
-    "Tu primer mes es gratis, con tu plan completo. Hoy no pagás nada. Antes de que termine te escribimos: si querés seguir, pagás con Mercado Pago; si no, no se te cobra nada y tu cuenta se pausa.",
+    "Probá Posty un mes entero, con tu plan completo y sin pagar nada hoy. Pasado el mes, la suscripción sigue con débito automático por Mercado Pago. Si no querés continuar, pedís la baja desde tu perfil antes de que termine y no se te cobra nada.",
   instagram:
     "No, nunca. Posty no se conecta a tu cuenta de Instagram ni te pide tu usuario o tu contraseña: te entrega cada pieza lista y la subís vos, desde tu celular o tu computadora.",
   fotos:
     "Sí, en el plan Imparable. Cargás fotos de tu equipo, tu local o tus productos y las usamos como fondo de la portada de tus publicaciones, historias y reels, para que el contenido se vea más humano. Elegís cuál va en cada pieza antes de aprobarla.",
-  tiempo:
-    "Cargar tu marca lleva unos minutos y el calendario del mes se arma en el momento: el mismo día ya podés estar revisando tus primeras piezas.",
 };
 
 // Plan "Community Manager" (varias marcas): el precio sube con la cantidad de marcas (lib/precios.ts).
@@ -42,9 +40,10 @@ export const DEMO = "/cambel/calendario";
 
 // Todos los botones de suscripción llevan a la inscripción de la app. El plan viaja en la dirección
 // para que /alta pueda dejarlo elegido.
-export function enlaceInicio(plan?: Plan | "community-manager", marcas?: number) {
+export function enlaceInicio(plan?: Plan | "community-manager", marcas?: number, reel?: boolean) {
   if (!plan) return "/alta";
-  return marcas ? `/alta?plan=${plan}&marcas=${marcas}` : `/alta?plan=${plan}`;
+  if (!marcas) return `/alta?plan=${plan}`;
+  return `/alta?plan=${plan}&marcas=${marcas}${reel ? "&reel=1" : ""}`;
 }
 
 // Contacto por WhatsApp para dudas puntuales (no para suscribirse).
@@ -56,17 +55,11 @@ export function enlaceWhatsApp() {
 export const PREGUNTAS: { pregunta: string; respuesta: string; falta?: string }[] = [
   { pregunta: "¿Cómo funciona el mes gratis?", respuesta: CONDICIONES.mesGratis },
   { pregunta: "¿Necesitan mi contraseña de Instagram?", respuesta: CONDICIONES.instagram },
-  { pregunta: "¿Cuánto tarda en empezar?", respuesta: CONDICIONES.tiempo },
   { pregunta: "¿Puedo usar mis propias fotos?", respuesta: CONDICIONES.fotos },
   { pregunta: "¿Cómo pago?", respuesta: CONDICIONES.pago },
   {
     pregunta: `¿${NOMBRE} publica por mí?`,
     respuesta: `No. ${NOMBRE} te entrega cada pieza lista, con la imagen o el video, el texto y los hashtags, y te muestra qué toca publicar cada día. Subirla a tu cuenta queda en tus manos.`,
-  },
-  {
-    pregunta: "¿Sirve para mi rubro?",
-    respuesta:
-      "Sí. Al empezar cargás a qué te dedicás, a quién le hablás, qué temas querés tratar y cuáles no. El contenido se arma a partir de eso.",
   },
   {
     pregunta: "¿Quién arma el contenido?",

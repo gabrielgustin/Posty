@@ -32,6 +32,7 @@ export function clasesBoton(variante: keyof typeof BOTON = "primario", tamanio: 
 export function BotonInicio({
   plan,
   marcas,
+  reel,
   variante,
   tamanio,
   className = "",
@@ -40,12 +41,14 @@ export function BotonInicio({
   plan?: Plan | "community-manager";
   // Solo para Community Manager: cuántas marcas eligió en el contador.
   marcas?: number;
+  // Solo para Community Manager: lleva el reel mensual opcional.
+  reel?: boolean;
   variante?: keyof typeof BOTON;
   tamanio?: keyof typeof TAMANIO;
   className?: string;
   children: React.ReactNode;
 }) {
-  const href = enlaceInicio(plan, marcas);
+  const href = enlaceInicio(plan, marcas, reel);
   const clases = `${clasesBoton(variante, tamanio)} ${className}`;
   if (href.startsWith("http")) {
     return (
@@ -70,7 +73,7 @@ export function Seccion({
   children,
 }: {
   id: string;
-  titulo: string;
+  titulo: React.ReactNode;
   bajada?: string;
   // Fondo blanco con borde, para alternar con el fondo de la página.
   banda?: boolean;

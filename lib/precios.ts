@@ -3,6 +3,9 @@
 // Días del primer mes gratis, antes del primer cobro.
 export const DIAS_DE_PRUEBA = 30;
 
+// Plan Community Manager: cada marca incluye 3 publicaciones y 4 historias por semana; el reel mensual es opcional.
+export const PRECIO_REEL_POR_MARCA = 7_500;
+
 export const MARCAS_MINIMAS = 3;
 export const MARCAS_MAXIMAS = 10;
 
@@ -13,9 +16,11 @@ export const MARCAS_BASE = 6;
 export const POR_MARCA_EXTRA = 20_000;
 
 // `porMarca` y `extra` salen de los ajustes del dueño (consola /admin); por defecto, la tabla pública.
-export function precioCm(marcas: number, porMarca = PRECIO_POR_MARCA, extra = POR_MARCA_EXTRA) {
+// Con `conReel` suma el reel mensual opcional de cada marca.
+export function precioCm(marcas: number, porMarca = PRECIO_POR_MARCA, extra = POR_MARCA_EXTRA, conReel = false) {
   const n = Math.min(Math.max(Math.round(marcas), MARCAS_MINIMAS), MARCAS_MAXIMAS);
-  return n <= MARCAS_BASE ? n * porMarca : MARCAS_BASE * porMarca + (n - MARCAS_BASE) * extra;
+  const base = n <= MARCAS_BASE ? n * porMarca : MARCAS_BASE * porMarca + (n - MARCAS_BASE) * extra;
+  return base + (conReel ? n * PRECIO_REEL_POR_MARCA : 0);
 }
 
 // Espacio sin corte entre el signo y el monto: que "$" no quede solo al final de una línea.

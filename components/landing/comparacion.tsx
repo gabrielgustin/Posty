@@ -13,7 +13,7 @@ const OPCIONES: { id: Quien; nombre: string; quien: Quien[]; costo: string; deta
     nombre: NOMBRE,
     quien: ["posty", "posty", "posty", "vos"],
     costo: "Suscripción mensual",
-    detalle: "Sabés lo que pagás cada mes, sin honorarios a convenir.",
+    detalle: "Sabés lo que pagás cada mes.",
     destacada: true,
   },
   {
