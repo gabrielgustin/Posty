@@ -32,25 +32,27 @@ export function Garantias() {
               Tu primer mes es gratis.
             </h2>
             <p className="mt-4 max-w-xl text-[17px] leading-relaxed">{CONDICIONES.mesGratis}</p>
-            <BotonInicio variante="oscuro" className="mt-7">
+          </div>
+
+          <div>
+            <ul className="flex flex-col gap-3">
+              {PROMESAS.map(({ titulo, texto }) => (
+                <li key={titulo} className="flex items-start gap-3 rounded-2xl bg-fondo/80 p-4">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
+                    <Icono nombre="check" className="size-4" />
+                  </span>
+                  <span>
+                    <span className="block font-semibold">{titulo}</span>
+                    <span className="mt-0.5 block text-[14px] leading-relaxed">{texto}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <BotonInicio variante="oscuro" className="mt-6">
               Probar 1 mes gratis
               <Icono nombre="flecha" className="size-4" />
             </BotonInicio>
           </div>
-
-          <ul className="flex flex-col gap-3">
-            {PROMESAS.map(({ titulo, texto }) => (
-              <li key={titulo} className="flex items-start gap-3 rounded-2xl bg-fondo/80 p-4">
-                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-tinta text-fondo">
-                  <Icono nombre="check" className="size-4" />
-                </span>
-                <span>
-                  <span className="block font-semibold">{titulo}</span>
-                  <span className="mt-0.5 block text-[14px] leading-relaxed">{texto}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
         </div>
       </Revelar>
     </section>
