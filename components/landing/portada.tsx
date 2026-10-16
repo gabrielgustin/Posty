@@ -12,7 +12,7 @@ const CLAVES = [
 export function Portada() {
   return (
     <section id="inicio" className="overflow-hidden">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-10 pt-14 md:px-8 md:pb-28 md:pt-20 lg:grid-cols-[1.05fr_1fr]">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-10 pt-6 md:px-8 md:pb-28 md:pt-10 lg:grid-cols-[1.05fr_1fr]">
         <div>
           <h1 className="entrada text-balance text-[38px] leading-[1.08] tracking-tight md:text-[56px]">
             Tu contenido de Instagram, <span className="text-[var(--coral)]">sin vueltas.</span>
