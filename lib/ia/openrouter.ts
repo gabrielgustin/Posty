@@ -97,7 +97,7 @@ async function llamarEnFlujo(cuerpo: Record<string, unknown>, alLeer: (caractere
       "HTTP-Referer": "https://www.posty.com.ar",
       "X-Title": "Posty",
     },
-    body: JSON.stringify({ ...cuerpo, stream: true }),
+    body: JSON.stringify({ ...cuerpo, stream: true, stream_options: { include_usage: true } }),
     signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
   });
   if (!respuesta.ok || !respuesta.body) {
@@ -114,36 +114,56 @@ async function llamarEnFlujo(cuerpo: Record<string, unknown>, alLeer: (caractere
   const decodificador = new TextDecoder();
   let resto = "";
 
+  // Una línea del flujo; las que empiezan con ":" son avisos de que el proveedor sigue trabajando.
+  const procesar = (linea: string) => {
+    if (!linea.startsWith("data:")) return;
+    const dato = linea.slice(5).trim();
+    if (!dato || dato === "[DONE]") return;
+    let trozo: (Respuesta & { choices?: { delta?: { content?: string; refusal?: string }; finish_reason?: string }[] }) | null = null;
+    try {
+      trozo = JSON.parse(dato);
+    } catch {
+      return;
+    }
+    if (trozo?.error) {
+      console.error("[openrouter] flujo", trozo.error.message);
+      throw new ErrorIA("La IA se cortó mientras escribía.");
+    }
+    const delta = trozo?.choices?.[0]?.delta;
+    if (delta?.content) contenido += delta.content;
+    if (delta?.refusal) rechazo += delta.refusal;
+    if (trozo?.choices?.[0]?.finish_reason) fin = trozo.choices[0].finish_reason;
+    if (trozo?.usage) usage = trozo.usage;
+    if (delta?.content) alLeer(contenido.length);
+  };
+
   for (;;) {
     const { done, value } = await lector.read();
     if (done) break;
     resto += decodificador.decode(value, { stream: true });
     const lineas = resto.split("\n");
     resto = lineas.pop() ?? "";
-    for (const linea of lineas) {
-      // Las líneas que empiezan con ":" son avisos de que el proveedor sigue trabajando.
-      if (!linea.startsWith("data:")) continue;
-      const dato = linea.slice(5).trim();
-      if (!dato || dato === "[DONE]") continue;
-      let trozo: (Respuesta & { choices?: { delta?: { content?: string; refusal?: string }; finish_reason?: string }[] }) | null = null;
-      try {
-        trozo = JSON.parse(dato);
-      } catch {
-        continue;
-      }
-      if (trozo?.error) {
-        console.error("[openrouter] flujo", trozo.error.message);
-        throw new ErrorIA("La IA se cortó mientras escribía.");
-      }
-      const delta = trozo?.choices?.[0]?.delta;
-      if (delta?.content) contenido += delta.content;
-      if (delta?.refusal) rechazo += delta.refusal;
-      if (trozo?.choices?.[0]?.finish_reason) fin = trozo.choices[0].finish_reason;
-      if (trozo?.usage) usage = trozo.usage;
-      if (delta?.content) alLeer(contenido.length);
-    }
+    for (const linea of lineas) procesar(linea);
   }
+  resto += decodificador.decode();
+  if (resto) procesar(resto);
   return { choices: [{ message: { content: contenido, refusal: rechazo || null }, finish_reason: fin }], usage };
+}
+
+// Precio de respaldo (USD por millón de tokens de Claude Haiku 5.5) para cuando OpenRouter no informa el costo.
+const PRECIO_ENTRADA = Number(process.env.OPENROUTER_PRECIO_ENTRADA) || 0.1;
+const PRECIO_SALIDA = Number(process.env.OPENROUTER_PRECIO_SALIDA) || 0.5;
+
+function usoDe(usage: Respuesta["usage"]): Uso {
+  const tokensEntrada = usage?.prompt_tokens ?? 0;
+  const tokensSalida = usage?.completion_tokens ?? 0;
+  let costoUsd = usage?.cost ?? 0;
+  if (!(costoUsd > 0)) {
+    // Sin costo informado se estima por tokens; el aviso deja ver qué mandó OpenRouter.
+    console.warn("[openrouter] sin costo informado, se estima por tokens", JSON.stringify(usage ?? null));
+    costoUsd = (tokensEntrada * PRECIO_ENTRADA + tokensSalida * PRECIO_SALIDA) / 1_000_000;
+  }
+  return { costoUsd, tokensEntrada, tokensSalida };
 }
 
 export type ResultadoJSON<T> = { dato: T | null; uso: Uso };
@@ -190,11 +210,7 @@ export async function pedirJSON<E extends z.ZodType>({
     const r = alAvanzar
       ? await llamarEnFlujo(pedido, (caracteres) => alAvanzar({ etapa: etapaActual, tokens: Math.round(caracteres / 3.2) }))
       : await llamar(pedido);
-    uso = sumarUso(uso, {
-      costoUsd: r.usage?.cost ?? 0,
-      tokensEntrada: r.usage?.prompt_tokens ?? 0,
-      tokensSalida: r.usage?.completion_tokens ?? 0,
-    });
+    uso = sumarUso(uso, usoDe(r.usage));
     const mensaje = r.choices?.[0]?.message;
     if (mensaje?.refusal || r.choices?.[0]?.finish_reason === "content_filter") return { dato: null, uso };
     try {
