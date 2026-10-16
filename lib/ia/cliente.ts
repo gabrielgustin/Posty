@@ -68,7 +68,8 @@ async function enviarConProgreso<T>(
     });
     if (!respuesta.ok) {
       const detalle = (await respuesta.json().catch(() => null)) as { error?: string } | null;
-      throw new Error(detalle?.error || error);
+      // Sin mensaje del servidor se agrega el código, para poder ubicar el problema.
+      throw new Error(detalle?.error || `${error} (código ${respuesta.status})`);
     }
     if (!(respuesta.headers.get("content-type") ?? "").includes("ndjson") || !respuesta.body) {
       return (await respuesta.json()) as T;
@@ -105,7 +106,7 @@ async function enviarConProgreso<T>(
         }
       }
     }
-    throw new Error(error);
+    throw new Error(`${error} (el servidor cortó la respuesta antes de terminar)`);
   } catch (e) {
     if (motivo) throw new Error(motivo);
     throw e instanceof Error ? e : new Error(error);
