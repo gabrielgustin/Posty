@@ -196,7 +196,7 @@ export function Planes() {
       </div>
       <p className="mt-8 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-center text-sm text-suave">
         <span>Sin permanencia · Baja inmediata desde tu perfil ·</span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-tinta px-3.5 py-1.5 font-semibold text-fondo">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#111] px-3.5 py-1.5 font-semibold text-fondo">
           <Icono nombre="candado" className="size-4" />
           Débito automático seguro con Mercado Pago
         </span>
