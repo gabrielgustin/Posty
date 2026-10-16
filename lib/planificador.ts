@@ -10,7 +10,7 @@ export interface Hueco {
   formato: Formato;
 }
 
-// Cupo de la cuenta. En Community Manager el reel mensual es opcional: sin él, la marca no tiene reel.
+// Cupo de la cuenta. En Multimarcas el reel mensual es opcional: sin él, la marca no tiene reel.
 export function cupoDe(estudio: Estudio) {
   const plan = PLANES[estudio.plan];
   const reels = estudio.marcasContratadas ? (estudio.reelMensual ? 1 : 0) : plan.reels;
@@ -40,7 +40,8 @@ export function usoDelPlan(estudio: Estudio, piezas: Pieza[], fecha = hoyISO()) 
 
 // Días preferidos para cada tipo de pieza (lunes = 0).
 const DIAS_PUBLICACION = [1, 3, 0, 4, 2, 5, 6];
-const DIAS_HISTORIA = [0, 2, 4, 5, 1, 3, 6];
+// Las historias no se ubican en domingo: por eso falta el 6 (lunes = 0).
+const DIAS_HISTORIA = [0, 2, 4, 5, 1, 3];
 
 // Lo que falta planificar en un mes, desde una fecha en adelante.
 export function huecosDelMes(estudio: Estudio, piezas: Pieza[], anio: number, mes: number, desde = hoyISO()): Hueco[] {

@@ -39,9 +39,9 @@ export function BotonInicio({
   children,
 }: {
   plan?: Plan | "community-manager";
-  // Solo para Community Manager: cuántas marcas eligió en el contador.
+  // Solo para Multimarcas: cuántas marcas eligió en el contador.
   marcas?: number;
-  // Solo para Community Manager: lleva el reel mensual opcional.
+  // Solo para Multimarcas: lleva el reel mensual opcional.
   reel?: boolean;
   variante?: keyof typeof BOTON;
   tamanio?: keyof typeof TAMANIO;

@@ -17,11 +17,11 @@ export function planDesdeURL(valor?: string): PlanElegido {
 
 export interface DatosAlta {
   plan: PlanElegido;
-  // Solo para "Community Manager": cuántas marcas lleva.
+  // Solo para "Multimarcas": cuántas marcas lleva.
   marcas: number;
-  // Plan de la primera marca cuando se elige "Community Manager".
+  // Plan de la primera marca cuando se elige "Multimarcas".
   planMarca: Plan;
-  // Solo para "Community Manager": suma 1 reel por mes en cada marca.
+  // Solo para "Multimarcas": suma 1 reel por mes en cada marca.
   reel: boolean;
   nombre: string;
   rubro: string;
@@ -144,7 +144,7 @@ export function slugLibre(nombre: string, existentes: string[]) {
   return `${base}-${Date.now().toString(36)}`;
 }
 
-// Cada marca del plan Community Manager tiene el cupo de 3 publicaciones y 4 historias por semana.
+// Cada marca del plan Multimarcas tiene el cupo de 3 publicaciones y 3 historias por semana.
 export const planDeLaMarca = (d: Pick<DatosAlta, "plan" | "planMarca">): Plan =>
   d.plan === "community-manager" ? "avanzado" : d.plan;
 

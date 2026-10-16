@@ -223,7 +223,7 @@ function Mes() {
       <Tarjeta className="mb-4 p-4 md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
-            <p className="text-sm font-semibold">Plan {estudio.marcasContratadas ? "Community Manager" : plan.nombre}</p>
+            <p className="text-sm font-semibold">Plan {estudio.marcasContratadas ? "Multimarcas" : plan.nombre}</p>
             <p className="text-xs text-suave">
               {estudio.marcasContratadas
                 ? `${plan.publicaciones} publicaciones y ${plan.historias} historias por semana${plan.reels ? ", más 1 reel al mes" : ""}`

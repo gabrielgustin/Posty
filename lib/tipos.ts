@@ -41,9 +41,9 @@ export interface Estudio {
   plan: Plan;
   // Sin valor equivale a "activa". La baja del dueño la deja en "suspendida".
   estado?: EstadoCuenta;
-  // Solo en cuentas del plan Community Manager: cuántas marcas contrató la persona al suscribirse.
+  // Solo en cuentas del plan Multimarcas: cuántas marcas contrató la persona al suscribirse.
   marcasContratadas?: number;
-  // Solo en Community Manager: contrató el reel mensual opcional (cada marca suma 1 reel por mes).
+  // Solo en Multimarcas: contrató el reel mensual opcional (cada marca suma 1 reel por mes).
   reelMensual?: boolean;
   // Día (AAAA-MM-DD) en que la persona pidió la baja de la suscripción desde su perfil; no existe si no la pidió.
   bajaSolicitada?: string;
@@ -174,9 +174,9 @@ export const PLANES: Record<
   avanzado: {
     nombre: "Imparable",
     publicaciones: 3,
-    historias: 4,
+    historias: 3,
     reels: 1,
-    resumen: "3 publicaciones y 4 historias por semana, más 1 reel al mes",
+    resumen: "3 publicaciones y 3 historias por semana, más 1 reel al mes",
     fotosPropias: true,
   },
 };

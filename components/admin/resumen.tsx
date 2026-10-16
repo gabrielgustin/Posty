@@ -41,7 +41,7 @@ function Ajustes({ ajustes, guardarAjustes }: Pick<UsoAdmin, "ajustes" | "guarda
           </label>
         ))}
         <label className="block text-sm font-medium">
-          Community Manager: por marca, hasta la 6ª (pesos)
+          Multimarcas: por marca, hasta la 6ª (pesos)
           <input
             inputMode="numeric"
             defaultValue={ajustes.cmPorMarca}
@@ -50,7 +50,7 @@ function Ajustes({ ajustes, guardarAjustes }: Pick<UsoAdmin, "ajustes" | "guarda
           />
         </label>
         <label className="block text-sm font-medium">
-          Community Manager: cada marca desde la 7ª (pesos)
+          Multimarcas: cada marca desde la 7ª (pesos)
           <input
             inputMode="numeric"
             defaultValue={ajustes.cmExtra}
@@ -88,7 +88,7 @@ function Ajustes({ ajustes, guardarAjustes }: Pick<UsoAdmin, "ajustes" | "guarda
         </label>
       </div>
       <div className="mt-5 border-t border-linea pt-4">
-        <p className="text-sm font-medium">Así queda el plan Community Manager según las marcas</p>
+        <p className="text-sm font-medium">Así queda el plan Multimarcas según las marcas</p>
         <div className="mt-2 flex flex-wrap gap-2 text-xs">
           {[3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
             <span key={n} className="rounded-full bg-realce px-3 py-1.5 tabular-nums">

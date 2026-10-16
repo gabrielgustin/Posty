@@ -57,7 +57,7 @@ export async function guardarAjustesEnBase(a: Ajustes) {
   comprobar(
     await supabase().from("ajustes").upsert({
       id: 1,
-      // Los valores del plan Community Manager van dentro del mismo jsonb: no hace falta una columna nueva.
+      // Los valores del plan Multimarcas van dentro del mismo jsonb: no hace falta una columna nueva.
       precios: { ...a.precios, cmPorMarca: a.cmPorMarca, cmExtra: a.cmExtra },
       cotizacion: a.cotizacion,
       comision: a.comision,

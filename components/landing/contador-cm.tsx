@@ -18,7 +18,7 @@ const INCLUYE = [
   "Revisión y aprobación antes de publicar",
 ];
 
-// Precio del plan Community Manager: contador de marcas y reel mensual opcional. El precio se actualiza al instante.
+// Precio del plan Multimarcas: contador de marcas y reel mensual opcional. El precio se actualiza al instante.
 export function ContadorCm({ children }: { children?: React.ReactNode }) {
   const [marcas, setMarcas] = useState(MARCAS_MINIMAS);
   const [reel, setReel] = useState(false);
@@ -86,7 +86,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
               <span className="size-4 rounded-full border-2 border-tinta" />
             </span>
             <span>
-              4 historias por semana <span className="font-normal text-suave">en cada marca</span>
+              3 historias por semana <span className="font-normal text-suave">en cada marca</span>
             </span>
           </li>
         </ul>
@@ -132,7 +132,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
       </div>
 
       <BotonInicio plan="community-manager" marcas={marcas} reel={reel} variante="secundario" className="mt-auto w-full">
-        Elegir Community Manager
+        Elegir Multimarcas
       </BotonInicio>
     </>
   );

@@ -15,7 +15,7 @@ export interface Ajustes {
   comision: number;
   // Margen mínimo (en %) para considerar rentable a un cliente.
   margenMinimo: number;
-  // Plan Community Manager: pesos por marca hasta la 6ª y por cada marca desde la 7ª.
+  // Plan Multimarcas: pesos por marca hasta la 6ª y por cada marca desde la 7ª.
   cmPorMarca: number;
   cmExtra: number;
 }

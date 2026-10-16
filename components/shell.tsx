@@ -51,7 +51,7 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
     return () => document.removeEventListener("mousedown", cerrar);
   }, [abierto]);
 
-  // Solo el plan Community Manager lleva varias marcas: en los demás planes la cuenta es una sola
+  // Solo el plan Multimarcas lleva varias marcas: en los demás planes la cuenta es una sola
   // y no hay nada que elegir, así que se muestra la marca sin desplegable.
   if (!estudio.marcasContratadas) {
     return (

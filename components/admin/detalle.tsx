@@ -138,7 +138,7 @@ export function DetalleCliente() {
             c.ingreso == null
               ? "Cargá el precio del plan en Tus clientes"
               : estudio.marcasContratadas
-                ? `Community Manager · ${estudio.marcasContratadas} marcas`
+                ? `Multimarcas · ${estudio.marcasContratadas} marcas`
                 : `Plan ${PLANES[estudio.plan].nombre}`
           }
         />
@@ -313,7 +313,7 @@ export function DetalleCliente() {
           </label>
           {estudio.marcasContratadas && (
             <p className="mt-4 rounded-xl bg-realce px-3 py-2 text-sm">
-              Plan Community Manager: contrató <strong>{estudio.marcasContratadas} marcas</strong>, que a la tabla de
+              Plan Multimarcas: contrató <strong>{estudio.marcasContratadas} marcas</strong>, que a la tabla de
               precios son <strong>{formatoPesos(precioCm(estudio.marcasContratadas))}</strong> por mes.
             </p>
           )}

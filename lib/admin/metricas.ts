@@ -55,7 +55,7 @@ export function consumoDelMes(estudioId: string, piezas: Pieza[], historial: Eve
   return { piezas: cantidad, regeneraciones, usd, porFormato };
 }
 
-// Lo que se cobra por mes: la tabla del plan o, si contrató varias marcas, la del Community Manager.
+// Lo que se cobra por mes: la tabla del plan o, si contrató varias marcas, la del Multimarcas.
 export function ingresoDe(estudio: Estudio, ajustes: Ajustes): number | null {
   if (estudio.marcasContratadas) {
     return precioCm(estudio.marcasContratadas, ajustes.cmPorMarca, ajustes.cmExtra, estudio.reelMensual);

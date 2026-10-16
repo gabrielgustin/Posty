@@ -96,7 +96,7 @@ La cuenta va en el primer segmento de la URL; el alta valida el `slug` contra un
 
 ## Planes y cobro
 
-Cupos en `lib/tipos.ts` (`PLANES`): **Constante** (`inicial`: 2 publicaciones y 3 historias por semana) e **Imparable** (`avanzado`: 3 y 4, más 1 reel al mes). **Community Manager** (varias marcas) se cobra con `precioCm()` en `lib/precios.ts`.
+Cupos en `lib/tipos.ts` (`PLANES`): **Constante** (`inicial`: 2 publicaciones y 3 historias por semana) e **Imparable** (`avanzado`: 3 y 3, más 1 reel al mes). **Multimarcas** (varias marcas) se cobra con `precioCm()` en `lib/precios.ts`.
 
 Hoy el cobro y los cambios de plan o bajas son **manuales**: el cliente los pide por WhatsApp o con "Pedir la baja", y el dueño los carga desde `/admin`.
 
@@ -120,7 +120,7 @@ Hoy el cobro y los cambios de plan o bajas son **manuales**: el cliente los pide
 
 1. **Cobro automático** con Mercado Pago Suscripciones y suspensión automática (hoy `cobros` y `suscripciones` se cargan a mano). El **primer mes es gratis**: la cuenta guarda `pruebaHasta` en el perfil y el aviso previo al primer cobro es manual (WhatsApp o email desde `/admin`).
 2. **Medir tokens reales** en `uso_ia` y ajustar el costo; límite de pedidos por minuto además del tope mensual.
-3. **"Agregar marca"** para el plan Community Manager en el panel (el contador existe en la landing y el alta).
+3. **"Agregar marca"** para el plan Multimarcas en el panel (el contador existe en la landing y el alta).
 4. **Emails** transaccionales y recuperación de contraseña (confirmación por email apagada hoy).
 5. **Planificación automática** al inicio de cada mes y avisos.
 6. **Pruebas automáticas** (hoy se verifica a mano) y revisión legal de términos y privacidad.
