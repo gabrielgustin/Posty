@@ -101,6 +101,28 @@ export const repositorioLocal: Repositorio = {
     escribir("piezas", piezas().filter((p) => p.estudioId !== id));
     escribir("historial", historial().filter((h) => h.estudioId !== id));
   },
+  async agregarMarca(origenId, marca) {
+    // Misma regla que la base real, para que la demo se comporte igual.
+    const lista = estudios();
+    const origen = lista.find((e) => e.id === origenId);
+    if (!origen?.marcasContratadas) throw new Error("Tu plan no incluye varias marcas");
+    const grupo = origen.grupo ?? origen.id;
+    const usadas = lista.filter((e) => e.marcasContratadas && (e.id === grupo || e.grupo === grupo)).length;
+    if (usadas >= origen.marcasContratadas)
+      throw new Error(`Tu plan incluye ${origen.marcasContratadas} marcas y ya usás todas. Escribinos para sumar más.`);
+    if (lista.some((e) => e.slug === marca.slug)) throw new Error("Esa dirección ya está en uso");
+    const nueva: Estudio = {
+      ...marca,
+      plan: origen.plan,
+      estado: "activa",
+      marcasContratadas: origen.marcasContratadas,
+      reelMensual: origen.reelMensual,
+      pruebaHasta: origen.pruebaHasta,
+      grupo,
+    };
+    escribir("estudios", [...lista, nueva]);
+    return nueva.slug;
+  },
   async restaurar() {
     for (const clave of ["estudios", "piezas", "historial"]) {
       try {

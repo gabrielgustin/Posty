@@ -6,6 +6,7 @@ import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, Icono } from "@/components/ui";
 import { aplicarPatchMedido, contenidoConFondoIA } from "@/lib/fondos/diseno";
 import { pedirAjuste } from "@/lib/ia/cliente";
+import { aprenderDelPedido } from "@/lib/ia/pautas";
 import type { RespuestaAjuste } from "@/lib/ia/interpretar-ajuste";
 import { fondoPorId } from "@/lib/fondos/registro";
 import { crearFondoIA } from "@/lib/medios";
@@ -37,7 +38,7 @@ export function useCambio(opciones?: {
   pedir?: (estudio: Estudio, pieza: Pieza, pedido: string) => Promise<RespuestaAjuste>;
   guardar?: (pieza: Pieza) => void;
 }) {
-  const { estudio, guardarPieza, real } = useEstudio();
+  const { estudio, guardarPieza, guardarEstudio, real } = useEstudio();
   const [estado, setEstado] = useState<EstadoCambio>({ propuesta: null, aclaracion: null, trabajando: false, error: null });
   const [creando, setCreando] = useState(false);
   const [errorFondo, setErrorFondo] = useState<string | null>(null);
@@ -88,7 +89,12 @@ export function useCambio(opciones?: {
     if (!p) return null;
     const guardada: Pieza = { ...p.despues, estado: "cambios", comentario: p.pedido, version: p.antes.version + 1 };
     if (opciones?.guardar) opciones.guardar(guardada);
-    else guardarPieza(guardada, "cambios", p.pedido);
+    else {
+      guardarPieza(guardada, "cambios", p.pedido);
+      // Si la marca repite el mismo tipo de pedido, Posty lo aprende como preferencia (la muestra interna no guarda nada).
+      const aprendida = estudio ? aprenderDelPedido(estudio, p.pedido) : null;
+      if (aprendida) guardarEstudio(aprendida);
+    }
     setEstado({ propuesta: null, aclaracion: null, trabajando: false, error: null });
     return guardada;
   }

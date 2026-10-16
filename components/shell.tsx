@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEstudio } from "@/components/proveedor-datos";
 import { LogoEstudio } from "@/components/piezas/base";
+import { cupoDeMarcas } from "@/components/marcas/cupo";
 import { WHATSAPP } from "@/components/landing/contenido";
 import { Icono } from "@/components/ui";
 import { esDueno } from "@/lib/admin/es-dueno";
@@ -65,6 +66,8 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
     );
   }
 
+  const cupo = cupoDeMarcas(estudio, estudios);
+
   return (
     <div ref={ref} className="relative">
       <button
@@ -103,6 +106,41 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
             </button>
           ))}
           <div className="mt-1 border-t border-linea pt-1">
+            {cupo.completo ? (
+              <div className="rounded-lg p-2 text-sm text-suave">
+                <span className="flex items-center gap-3 opacity-60">
+                  <Icono nombre="mas" className="size-4" />
+                  Agregar marca ({cupo.usadas} de {cupo.incluidas})
+                </span>
+                <span className="mt-1 block pl-7 text-xs">
+                  Tu plan incluye {cupo.incluidas} marcas.{" "}
+                  {WHATSAPP ? (
+                    <a
+                      href={enlaceSumarMarcas(cupo.incluidas)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-tinta underline underline-offset-2"
+                    >
+                      Escribinos para sumar más
+                    </a>
+                  ) : (
+                    "Escribinos para sumar más"
+                  )}
+                </span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setAbierto(false);
+                  router.push(`/${estudio.slug}/marcas/nueva`);
+                }}
+                className="flex w-full items-center gap-3 rounded-lg p-2 text-sm font-medium hover:bg-realce"
+              >
+                <Icono nombre="mas" className="size-4" />
+                Agregar marca ({cupo.usadas} de {cupo.incluidas})
+              </button>
+            )}
             {WHATSAPP && (
               <a
                 href={enlaceAyuda(estudio.nombre)}
@@ -170,6 +208,11 @@ function BotonTema() {
 // Enlace de soporte por WhatsApp, con la cuenta en el mensaje.
 function enlaceAyuda(nombre: string) {
   const mensaje = `Hola, necesito ayuda con mi cuenta ${nombre} en Posty.`;
+  return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
+}
+
+function enlaceSumarMarcas(incluidas: number) {
+  const mensaje = `Hola, tengo el plan Multimarcas con ${incluidas} marcas y quiero sumar más.`;
   return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
 }
 

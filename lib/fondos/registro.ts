@@ -2,7 +2,7 @@ import type { FondoDiseno } from "@/lib/diseno/esquema";
 import type { Variante } from "@/lib/marca";
 import type { Estudio, Formato } from "@/lib/tipos";
 import { CATALOGO } from "./catalogo";
-import type { ColoresFondo, DefinicionFondo, Lienzo, NombreParam, Params } from "./tipos";
+import type { ColoresFondo, DefinicionFondo, Lienzo, Movimiento, NombreParam, Params } from "./tipos";
 
 export const FONDOS: DefinicionFondo[] = CATALOGO;
 const PORID = new Map(FONDOS.map((f) => [f.id, f]));
@@ -36,6 +36,19 @@ export function coloresDeFondo(estudio: Pick<Estudio, "colores">, variante: Vari
 }
 
 type FondoCodigo = Extract<FondoDiseno, { tipo: "codigo" }>;
+
+// Cómo se mueve un fondo de código, o null si ese fondo no es animable (o el id no existe).
+export function movimientoDeFondo(fondo: FondoCodigo, estudio: Pick<Estudio, "colores">, lienzo: Lienzo): Movimiento | null {
+  const def = fondoPorId(fondo.id);
+  if (!def?.movimiento) return null;
+  return def.movimiento({
+    c: coloresDeFondo(estudio, fondo.variante ?? "primario"),
+    p: acotarParams(def, fondo.params),
+    w: lienzo.ancho,
+    h: lienzo.alto,
+    id: (nombre) => nombre,
+  });
+}
 
 // SVG completo de un fondo de código, o null si el id no existe. `prefijo` hace únicos los ids internos
 // (degradados y patrones) cuando hay varios fondos en la misma página.

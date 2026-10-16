@@ -10,6 +10,7 @@ import { fechaLarga } from "@/lib/fechas";
 import { descargar } from "@/lib/descarga";
 import { DURACION, escenasDe, guionDe, laminasDe } from "@/lib/piezas";
 import { normalizar } from "@/lib/texto";
+import { elegirFormatoVideo } from "./video-formato";
 import { FORMATOS, type Estudio, type Pieza } from "@/lib/tipos";
 
 export interface Imagen {
@@ -30,11 +31,13 @@ const fuentes = new Map<string, Promise<string>>();
 // Dibuja las plantillas a tamaño real fuera de la pantalla y las convierte en PNG.
 // `indices` permite pedir solo algunas láminas o escenas.
 // `sobreVideo` dibuja las escenas del reel sin fondo y con texto claro, para ponerlas sobre un clip.
+// `soloTexto` dibuja la escena tal cual pero con el fondo de código y el color de base transparentes: el PNG
+// trae solo los textos y el logo, para superponerlos a un fondo animado (video animado gratis).
 export async function imagenesDe(
   estudio: Estudio,
   pieza: Pieza,
   indices?: number[],
-  opciones: { sobreVideo?: boolean } = {},
+  opciones: { sobreVideo?: boolean; soloTexto?: boolean } = {},
 ): Promise<Imagen[]> {
   const vertical = esVertical(pieza);
   const medida = vertical ? VERTICAL : POST;
@@ -44,6 +47,8 @@ export async function imagenesDe(
 
   const taller = document.createElement("div");
   taller.style.cssText = "position:fixed;left:-20000px;top:0;pointer-events:none;";
+  // Las imágenes siempre salen con el fondo animado en reposo.
+  taller.dataset.sinMovimiento = "";
   document.body.appendChild(taller);
   const raiz = createRoot(taller);
 
@@ -72,6 +77,12 @@ export async function imagenesDe(
     });
 
     const nodos = [...taller.querySelectorAll<HTMLElement>("[data-lamina]")];
+    if (opciones.soloTexto) {
+      for (const nodo of nodos) {
+        nodo.querySelectorAll<HTMLElement>("[data-fondo-codigo]").forEach((f) => (f.style.display = "none"));
+        if (nodo.firstElementChild instanceof HTMLElement) nodo.firstElementChild.style.background = "transparent";
+      }
+    }
     if (!fuentes.has(estudio.tipografia)) fuentes.set(estudio.tipografia, getFontEmbedCSS(nodos[0]));
     const fontEmbedCSS = await fuentes.get(estudio.tipografia)!;
 
@@ -180,11 +191,11 @@ async function abrirClip(url: string): Promise<HTMLVideoElement> {
   return clip;
 }
 
-const FORMATOS_VIDEO = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
-
 export function puedeGrabarVideo() {
-  return typeof MediaRecorder !== "undefined" && FORMATOS_VIDEO.some((f) => MediaRecorder.isTypeSupported(f));
+  return typeof MediaRecorder !== "undefined" && elegirFormatoVideo((f) => MediaRecorder.isTypeSupported(f)) !== null;
 }
+
+export { animableDe, descargarVideoAnimado, extensionDeVideo, videoAnimadoDe } from "./video-animado";
 
 // Arma un video con las escenas de la pieza: cada una entra con un fundido y un
 // acercamiento lento. Se graba en tiempo real dentro del navegador, así que
@@ -199,8 +210,9 @@ export async function videoDe(
   pieza: Pieza,
   alAvanzar?: (porcentaje: number) => void,
 ): Promise<{ blob: Blob; nombre: string }> {
-  const formato = FORMATOS_VIDEO.find((f) => MediaRecorder.isTypeSupported(f));
-  if (!formato) throw new Error("Este navegador no puede grabar video. Descargá las imágenes y el guion.");
+  const elegido = typeof MediaRecorder === "undefined" ? null : elegirFormatoVideo((f) => MediaRecorder.isTypeSupported(f));
+  const formato = elegido?.mime;
+  if (!elegido || !formato) throw new Error("Este navegador no puede grabar video. Descargá las imágenes y el guion.");
 
   // Con un clip animado de fondo (plan Imparable), las escenas se dibujan sin fondo y van encima.
   const clip = pieza.formato === "reel" && pieza.contenido.video ? await abrirClip(pieza.contenido.video).catch(() => null) : null;
@@ -271,8 +283,7 @@ export async function videoDe(
     clip.load();
   }
 
-  const extension = formato.startsWith("video/mp4") ? "mp4" : "webm";
-  return { blob: new Blob(partes, { type: formato.split(";")[0] }), nombre: `${nombreBase(estudio, pieza)}.${extension}` };
+  return { blob: new Blob(partes, { type: elegido.tipo }), nombre: `${nombreBase(estudio, pieza)}.${elegido.extension}` };
 }
 
 // ── Compartir directo a Instagram (desde el celular) ─────────────────────────

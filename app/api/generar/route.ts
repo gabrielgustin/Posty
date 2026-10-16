@@ -38,9 +38,9 @@ export async function POST(request: Request) {
   if (!acceso.ok) return acceso.respuesta;
   const correr = async (avisar?: (avance: Avance) => void) => {
     // Solo viajan los campos conocidos y con su tope de largo.
-    const { costoUsd, ...resultado } = await generarTexto({ ...cuerpo, contextoMes: limpiarContexto(cuerpo.contextoMes) }, avisar);
+    const { costoUsd, tokensCache, ...resultado } = await generarTexto({ ...cuerpo, contextoMes: limpiarContexto(cuerpo.contextoMes) }, avisar);
     // Se anota con el costo real que informó el proveedor (o la estimación si no hubo llamada).
-    await acceso.registrar(cuerpo.formato, costoUsd);
+    await acceso.registrar(cuerpo.formato, costoUsd, undefined, tokensCache);
     return resultado;
   };
   // Con `progreso`, la respuesta va en flujo para que la pantalla muestre cuánto lleva escrito.

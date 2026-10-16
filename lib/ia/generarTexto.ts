@@ -3,11 +3,11 @@ import { CATEGORIAS, revisar, type Alerta } from "@/lib/cumplimiento";
 import { FORMATOS, type Contenido, type Formato } from "@/lib/tipos";
 import { describirContexto } from "@/lib/contexto-mes";
 import { contenidoDeEjemplo } from "./ejemplos";
-import { iaDisponible, pedirJSON, sumarUso, motivoDeError, type Avance, type Uso } from "./openrouter";
+import { iaDisponible, pedirJSON, sumarUso, motivoDeError, type Avance, type SistemaEnPartes, type Uso } from "./openrouter";
 import { masParecida, UMBRAL_REPETIDO } from "./similitud";
 
 export { iaDisponible };
-import { describirMemoria, describirPerfil, FORMATO_DE_PIEZA, reglasDe } from "./perfil";
+import { describirEjemplos, describirMemoria, describirPerfil, FORMATO_DE_PIEZA, reglasDe } from "./perfil";
 import { MAX_PUNTOS, type Resultado, type Solicitud } from "./tipos";
 
 export { MODELO, motivoDeError } from "./openrouter";
@@ -42,8 +42,11 @@ export function limpiar(salida: z.infer<typeof EsquemaPieza>, formato: Formato):
   };
 }
 
-function sistema(s: Solicitud) {
-  return `${OFICIO}
+// Lo estable (oficio, reglas, formato y perfil) va primero y se guarda en la caché del proveedor; las
+// piezas anteriores cambian con cada pieza del mes, así que van después, fuera de la parte cacheada.
+export function sistema(s: Solicitud): SistemaEnPartes {
+  return {
+    estable: `${OFICIO}
 
 Reglas de cumplimiento del rubro (una pieza que las rompe no se puede publicar)
 ${reglasDe(s.estudio.rubro)}
@@ -52,14 +55,16 @@ Si el tema pedido coincide con un tema prohibido de la marca, escribí igual una
 ${FORMATO_DE_PIEZA}
 
 Perfil de la marca
-${describirPerfil(s.estudio)}
-
-Piezas anteriores de la marca
-${describirMemoria(s.memoria)}`;
+${describirPerfil(s.estudio)}`,
+    variable: `Piezas anteriores de la marca
+${describirMemoria(s.memoria)}`,
+  };
 }
 
-function pedido(s: Solicitud, alertas?: Alerta[], repite?: string) {
+export function pedido(s: Solicitud, alertas?: Alerta[], repite?: string) {
   const partes = [`Área o servicio: ${s.area}`, `Formato: ${FORMATOS[s.formato].toLowerCase()}`, `Tema: ${s.tema}`];
+  const ejemplos = describirEjemplos(s.memoria, s.formato, s.ahorro ? 1 : 3);
+  if (ejemplos) partes.push(ejemplos);
   if (s.contextoMes) {
     partes.push(
       `Lo que la marca te cuenta de este mes (usalo para que la pieza sea más personal y actual; no inventes datos, fechas ni precios que no estén acá ni en el perfil):\n${describirContexto(s.contextoMes)}`,
@@ -136,7 +141,7 @@ export async function generarTexto(pedida: Solicitud, alAvanzar?: (avance: Avanc
         console.error("[generarTexto] repetidos", error);
       }
     }
-    if (contenido) return { contenido, origen: "claude", costoUsd: uso.costoUsd };
+    if (contenido) return { contenido, origen: "claude", costoUsd: uso.costoUsd, tokensCache: uso.tokensCache };
     return { ...contenidoDeEjemplo(s), aviso: "La IA no pudo redactar esta pieza. Se usó un texto de ejemplo.", costoUsd: uso.costoUsd };
   } catch (error) {
     console.error("[generarTexto]", error);

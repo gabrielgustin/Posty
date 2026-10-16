@@ -44,6 +44,8 @@ export interface Resultado {
   aviso?: string;
   // Costo real de la llamada (USD). Solo lo usa el servidor para registrar el uso; no sale al navegador.
   costoUsd?: number;
+  // Tokens de entrada leídos de la caché del proveedor (solo para el registro del servidor).
+  tokensCache?: number;
 }
 
 // Borrador que se va armando en la conversación con el asistente.

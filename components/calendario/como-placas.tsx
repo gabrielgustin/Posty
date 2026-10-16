@@ -1,9 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Escalado } from "@/components/piezas/base";
+import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, Icono } from "@/components/ui";
+import type { DisenoPieza } from "@/lib/diseno/esquema";
+import { disenoPorDefecto } from "@/lib/diseno/por-defecto";
 import { categoriasDe } from "@/lib/fondos/elegir";
-import { FONDOS, lienzoDe, paramsPorDefecto, svgDeFondo } from "@/lib/fondos/registro";
+import { disenoConFondo, FACTOR_MEDICION, rasterizar } from "@/lib/fondos/diseno";
+import { FONDOS, fondoPorId, lienzoDe, paramsPorDefecto, svgDeFondo } from "@/lib/fondos/registro";
 import { CATEGORIAS, type Categoria, type DefinicionFondo } from "@/lib/fondos/tipos";
 import { PLANES, type Estudio, type EstiloPlacas, type ModoPlacas } from "@/lib/tipos";
 import { VentanaDelMes } from "./ventana-del-mes";
@@ -27,6 +32,7 @@ interface Propiedades {
   onCerrar(): void;
 }
 
+const LISO = fondoPorId("color-liso");
 const ORDEN: Categoria[] = ["minimalista", "geometrico", "textura", "elegante", "organico", "vibrante"];
 
 // Hasta tres fondos reales del catálogo de una categoría, siempre los mismos (alfabético por id).
@@ -37,28 +43,62 @@ function muestrasDe(categoria: Categoria): DefinicionFondo[] {
     .slice(0, 3);
 }
 
-function Miniatura({ def, estudio }: { def: DefinicionFondo; estudio: Estudio }) {
-  const src = useMemo(() => {
-    const svg = svgDeFondo(
-      {
-        tipo: "codigo",
-        id: def.id,
-        variante: def.variante ?? "primario",
-        params: paramsPorDefecto(def),
+// Placa de ejemplo en chico: la misma plantilla que dibuja la pieza, con el fondo elegido, un título corto
+// con la tipografía y los colores de la marca y el contraste ya resuelto (se mide sobre el fondo, igual
+// que al armar el mes). Mientras se mide, se ve el fondo solo.
+function Miniatura({ def, estudio, variante }: { def: DefinicionFondo; estudio: Estudio; variante?: "primario" | "secundario" }) {
+  const fondo = useMemo(
+    () => ({
+      tipo: "codigo" as const,
+      id: def.id,
+      variante: variante ?? def.variante ?? ("primario" as const),
+      params: paramsPorDefecto(def),
+    }),
+    [def, variante],
+  );
+  const pieza = useMemo(
+    () => ({
+      id: `ejemplo-${def.id}`,
+      formato: "post" as const,
+      area: estudio.areas[0] ?? "Tu marca",
+      contenido: {
+        titulo: "Un título que se lee bien",
+        bajada: "",
+        puntos: [],
+        cierre: "",
+        texto: "",
+        hashtags: [],
       },
-      estudio,
-      lienzoDe("post"),
-      `m-${def.id}`,
-    );
-    return svg ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) : null;
-  }, [def, estudio]);
-  if (!src) return null;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" className="aspect-[4/5] w-full rounded-md object-cover" loading="lazy" />;
+    }),
+    [def.id, estudio.areas],
+  );
+  const [diseno, setDiseno] = useState<DisenoPieza | null>(null);
+
+  useEffect(() => {
+    let vigente = true;
+    const lienzo = lienzoDe("post");
+    const svg = svgDeFondo(fondo, estudio, lienzo, `m-${def.id}`);
+    if (!svg) return;
+    rasterizar(svg, Math.round(lienzo.ancho * FACTOR_MEDICION), Math.round(lienzo.alto * FACTOR_MEDICION))
+      .then((px) => vigente && setDiseno(disenoConFondo(pieza, estudio, fondo, px)))
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [fondo, estudio, pieza, def.id]);
+
+  const aDibujar = diseno ? { ...pieza, contenido: { ...pieza.contenido, diseno } } : null;
+  const base = useMemo(() => disenoPorDefecto(pieza, estudio), [pieza, estudio]);
+  const sinMedir = { ...pieza, contenido: { ...pieza.contenido, diseno: { ...base, fondo } } };
+  return (
+    <Escalado ancho={POST.ancho} alto={POST.alto} className="rounded-md ring-1 ring-black/10">
+      <PlantillaPost estudio={estudio} pieza={aDibujar ?? sinMedir} />
+    </Escalado>
+  );
 }
 
 function Tira({ children }: { children: React.ReactNode }) {
-  return <div className="grid w-full max-w-[15rem] grid-cols-3 gap-1.5">{children}</div>;
+  return <div className="grid w-full max-w-[21rem] grid-cols-3 gap-2 sm:w-[19rem]">{children}</div>;
 }
 
 function Tarjeta({
@@ -261,12 +301,13 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, usarF
           descripcion="Un solo color, sin dibujos: alternamos el principal y el secundario, y el texto se ajusta para que se lea bien."
           muestra={
             <Tira>
-              <span className="block aspect-[4/5] w-full rounded-md border border-linea" style={{ background: estudio.colores.primario }} />
-              <span
-                className="block aspect-[4/5] w-full rounded-md border border-linea"
-                style={{ background: estudio.colores.secundario }}
-              />
-              <span className="block aspect-[4/5] w-full rounded-md border border-linea" style={{ background: estudio.colores.primario }} />
+              {LISO && (
+                <>
+                  <Miniatura def={LISO} estudio={estudio} variante="primario" />
+                  <Miniatura def={LISO} estudio={estudio} variante="secundario" />
+                  <Miniatura def={LISO} estudio={estudio} variante="primario" />
+                </>
+              )}
             </Tira>
           }
         />

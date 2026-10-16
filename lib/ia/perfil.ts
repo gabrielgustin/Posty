@@ -1,6 +1,7 @@
 import { CATEGORIAS, categoriasDe } from "@/lib/cumplimiento";
-import type { Recuerdo } from "@/lib/memoria";
+import { ejemplosAprobados, type Recuerdo } from "@/lib/memoria";
 import { FORMATOS } from "@/lib/tipos";
+import { describirPautas } from "./pautas";
 import type { Perfil } from "./tipos";
 
 const ESCALA = (valor: number, bajo: string, alto: string) =>
@@ -42,6 +43,7 @@ export function describirPerfil(p: Perfil) {
     v.ejemplos ? `Textos que le gustan como referencia de estilo:\n${v.ejemplos}` : "",
     v.notas ? `Otras indicaciones de estilo: ${v.notas}` : "",
     referenciasDe(p),
+    describirPautas(p.pautas),
     `Temas sobre los que quiere publicar: ${lista(p.temasPermitidos)}`,
     `Temas prohibidos: ${lista(p.temasProhibidos)}`,
     `Hashtags que van siempre: ${p.hashtagsFijos.join(" ") || "ninguno"}`,
@@ -58,6 +60,15 @@ export function describirMemoria(memoria: Recuerdo[] = []) {
     .slice(0, 60)
     .map((r) => `- ${r.fecha} · ${r.formato} · tema: ${r.tema} · título: ${r.titulo}`)
     .join("\n");
+}
+
+// "Así le gusta a la marca": piezas que ya aprobó, recortadas, para imitar el estilo y no el contenido.
+export function describirEjemplos(memoria: Recuerdo[] = [], formato: string, cantidad: number) {
+  const filas = ejemplosAprobados(memoria, formato, cantidad).map(
+    (r) => `- Título: ${r.titulo}\n  Bajada: ${r.ejemplo!.bajada}\n  Texto: ${r.ejemplo!.texto}`,
+  );
+  if (filas.length === 0) return "";
+  return `Así le gusta a la marca (piezas que ya aprobó; imitá el estilo, el largo y el ritmo, nunca el contenido):\n${filas.join("\n")}`;
 }
 
 const REGLAS: Record<string, string> = {

@@ -130,6 +130,13 @@ export const repositorioSupabase: Repositorio = {
     // Las piezas, el historial y la memoria se borran en cascada.
     comprobar(await supabase().from("cuentas").delete().eq("id", id));
   },
+  async agregarMarca(origenId, marca) {
+    // La base copia plan, marcas contratadas, reel y prueba de la cuenta de origen y controla el cupo.
+    const slug = comprobar(
+      await supabase().rpc("agregar_marca", { p_cuenta_origen: origenId, p_slug: marca.slug, p_perfil: aPerfil(marca) }),
+    );
+    return slug as string;
+  },
   async restaurar() {
     // Restaurar los datos de ejemplo no existe contra la base real.
   },

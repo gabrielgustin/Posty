@@ -4,8 +4,11 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Miniatura } from "@/components/piezas/miniatura";
 import { useEstudio } from "@/components/proveedor-datos";
+import { BotonVideoAnimado } from "./boton-video-animado";
+import { ControlMovimiento } from "./control-movimiento";
 import { Boton, Encabezado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
 import {
+  animableDe,
   compartirArchivos,
   copiar,
   descargar,
@@ -67,6 +70,7 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
   );
   const [paraCompartir, setParaCompartir] = useState<File[] | null>(null);
   const vertical = pieza.formato === "historia" || pieza.formato === "reel";
+  const animable = animableDe(estudio, pieza) !== null;
   const publicada = pieza.estado === "publicada";
   const { texto, hashtags } = pieza.contenido;
   const momento = cuando(pieza.fecha);
@@ -130,6 +134,7 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
       <div className="flex gap-4 md:gap-5">
         <div className={`shrink-0 ${vertical ? "w-24 md:w-32" : "w-28 md:w-40"}`}>
           <Miniatura estudio={estudio} pieza={pieza} className="rounded-xl border border-linea" />
+          {animable && <ControlMovimiento className="mt-2 !min-h-9 w-full !px-2 !text-xs" />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -223,6 +228,14 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
         )}
         {vertical && (
           <>
+            {animable && (
+              <BotonVideoAnimado
+                estudio={estudio}
+                pieza={pieza}
+                variante={publicada || puedeCompartir ? "secundario" : "primario"}
+                alTerminar={() => anotar(pieza, "descargada", "Video animado descargado")}
+              />
+            )}
             {puedeGrabarVideo() && (
               <Boton
                 variante={publicada || puedeCompartir ? "secundario" : "primario"}

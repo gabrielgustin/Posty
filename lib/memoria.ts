@@ -8,14 +8,32 @@ export interface Recuerdo {
   titulo: string;
   formato: string;
   fecha: string;
+  // Solo en piezas aprobadas o publicadas recientes: sirve de ejemplo de estilo ("así le gusta a la marca").
+  ejemplo?: { bajada: string; texto: string };
 }
 
+const MAX_CON_EJEMPLO = 12;
+const recortar = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+
 export function memoriaDe(piezas: Pieza[], excluir?: string): Recuerdo[] {
+  let conEjemplo = 0;
   return piezas
     .filter((p) => p.id !== excluir && p.estado !== "descartada")
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
     .slice(0, 80)
-    .map((p) => ({ tema: p.tema, titulo: p.contenido.titulo, formato: p.formato, fecha: p.fecha }));
+    .map((p) => {
+      const recuerdo: Recuerdo = { tema: p.tema, titulo: p.contenido.titulo, formato: p.formato, fecha: p.fecha };
+      if ((p.estado === "aprobada" || p.estado === "publicada") && conEjemplo < MAX_CON_EJEMPLO) {
+        conEjemplo++;
+        recuerdo.ejemplo = { bajada: recortar(p.contenido.bajada, 120), texto: recortar(p.contenido.texto.replace(/\s+/g, " "), 240) };
+      }
+      return recuerdo;
+    });
+}
+
+// Piezas aprobadas o publicadas del mismo formato, para imitar el estilo (no el contenido).
+export function ejemplosAprobados(memoria: Recuerdo[] = [], formato: string, cantidad: number): Recuerdo[] {
+  return memoria.filter((r) => r.ejemplo && r.formato === formato).slice(0, cantidad);
 }
 
 const raices = (texto: string) => new Set(palabrasClave(texto).map((p) => p.slice(0, 5)));

@@ -607,8 +607,8 @@ export function PiezasDelMes({
                     </div>
                   )}
 
-                  {medios && actual.estado !== "descartada" && (
-                    <MediosDeLaPieza key={actual.id} pieza={actual} />
+                  {actual.estado !== "descartada" && (
+                    <MediosDeLaPieza key={actual.id} pieza={actual} pago={medios} />
                   )}
 
                   <div className="flex flex-wrap items-center justify-between gap-2">

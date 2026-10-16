@@ -9,6 +9,7 @@ import { Miniatura } from "@/components/piezas/miniatura";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
+import { efemeridesDe } from "@/lib/contexto-mes";
 import { aISO, fechaCorta, hoyISO } from "@/lib/fechas";
 import { imagenParaGuia } from "@/lib/fotos";
 import { consultarIA, conversarCon } from "@/lib/ia/cliente";
@@ -16,7 +17,7 @@ import { MAX_IMAGENES_GUIA, type Borrador, type Mensaje, type Origen } from "@/l
 import { memoriaDe, sobreElMismoTema } from "@/lib/memoria";
 import { guionDe, horarioSugerido } from "@/lib/piezas";
 import { nuevoId } from "@/lib/texto";
-import { FORMATOS, PLANES, type Pieza } from "@/lib/tipos";
+import { FORMATOS, PLANES, type Estudio, type Pieza } from "@/lib/tipos";
 
 interface Burbuja extends Mensaje {
   sugerencias?: string[];
@@ -40,6 +41,25 @@ const NOTA_ORIGEN: Partial<Record<Origen, string>> = {
   ejemplo: "Texto de ejemplo prearmado para este tema.",
   generico: "Texto de ejemplo general. Con la IA conectada se redacta a medida.",
 };
+
+// Ideas para arrancar sin escribir: salen del perfil de la marca (áreas, temas, rubro) y de las fechas
+// del mes, combinadas con un formato. No usan IA.
+function ideasIniciales(marca: Estudio, memoria: ReturnType<typeof memoriaDe>): string[] {
+  const mes = new Date().getMonth();
+  const fecha = efemeridesDe(mes)[0]?.replace(/\s*\(.*\)\s*$/, "").trim();
+  const temas = marca.temasPermitidos.filter((t) => sobreElMismoTema(t, memoria).length === 0);
+  const areas = marca.areas.filter(Boolean);
+  const ideas = [
+    areas[0] && `Un carrusel sobre ${areas[0]}`,
+    fecha && `Una historia para ${fecha}`,
+    temas[0] && `Un post sobre ${temas[0]}`,
+    areas[1] && `Un carrusel sobre ${areas[1]}`,
+    marca.rubro && `Un post para presentar mi trabajo en ${marca.rubro.toLowerCase()}`,
+    "Una historia con una pregunta para mi comunidad",
+    "Un carrusel con las dudas más frecuentes",
+  ];
+  return ideas.filter((x): x is string => Boolean(x)).slice(0, 6);
+}
 
 export function Generador() {
   const { listo, estudio, piezas } = useEstudio();
@@ -67,10 +87,6 @@ function Taller({ editando }: { editando: Pieza | null }) {
           texto: usted
             ? "Hola. Soy su asistente de contenido. Cuénteme qué desea publicar y lo armamos juntos: puede indicarme el tema, el formato o simplemente una idea."
             : "Hola. Soy tu asistente de contenido. Contame qué querés publicar y lo armamos juntos: podés decirme el tema, el formato o solo una idea.",
-          sugerencias: (() => {
-            const sinUsar = marca.temasPermitidos.filter((t) => sobreElMismoTema(t, memoria).length === 0);
-            return (sinUsar.length >= 3 ? sinUsar : marca.temasPermitidos).slice(0, 4);
-          })(),
         };
 
   const [mensajes, setMensajes] = useState<Burbuja[]>(() => [saludo()]);
@@ -266,6 +282,20 @@ function Taller({ editando }: { editando: Pieza | null }) {
                     />
                   ))}
                 </p>
+              )}
+              {!editando && mensajes.length === 1 && !pensando && (
+                <div className="flex flex-wrap gap-2" aria-label="Ideas para empezar">
+                  {ideasIniciales(marca, memoria).map((idea) => (
+                    <button
+                      key={idea}
+                      type="button"
+                      onClick={() => enviar(idea)}
+                      className="rounded-full border border-linea bg-panel px-3 py-1.5 text-left text-sm transition hover:bg-realce"
+                    >
+                      {idea}
+                    </button>
+                  ))}
+                </div>
               )}
               <div ref={fin} />
             </div>

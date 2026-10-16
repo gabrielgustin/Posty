@@ -1,21 +1,38 @@
 "use client";
 
 import { useState } from "react";
+import { BotonVideoAnimado } from "@/components/entrega/boton-video-animado";
+import { ControlMovimiento } from "@/components/entrega/control-movimiento";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, Icono } from "@/components/ui";
-import { fondoDeMarca } from "@/lib/exportar";
+import { animableDe, fondoDeMarca } from "@/lib/exportar";
 import { generarVideo } from "@/lib/medios";
 import type { Pieza } from "@/lib/tipos";
 
 // Reel animado (plan Imparable y Multimarcas): anima la foto de la pieza, o el fondo de la marca si no
 // tiene foto, en un clip con IA. El título y el logo se superponen al descargar el reel.
 // Se monta solo cuando el servicio de video está conectado.
-export function MediosDeLaPieza({ pieza }: { pieza: Pieza }) {
+// `pago`: el reel animado con IA (fal.ai) está conectado y el plan lo incluye. El movimiento gratis se ofrece siempre.
+export function MediosDeLaPieza({ pieza, pago = false }: { pieza: Pieza; pago?: boolean }) {
   const { estudio, piezas, guardarPieza } = useEstudio();
   const [trabajando, setTrabajando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  if (!estudio || pieza.formato !== "reel") return null;
+  if (!estudio) return null;
+  // Fondo de código animable (historia o reel): movimiento y video gratis, armados en el navegador.
+  const gratis = animableDe(estudio, pieza) !== null && (
+    <div className="rounded-2xl border border-linea p-3.5">
+      <p className="text-sm font-semibold">Fondo con movimiento (gratis)</p>
+      <p className="mt-0.5 text-[13px] leading-snug text-suave">
+        Este fondo se mueve despacio en la vista previa. Podés bajar un video corto con el mismo texto, sin costo.
+      </p>
+      <div className="mt-2.5 flex flex-wrap items-start gap-2">
+        <ControlMovimiento />
+        <BotonVideoAnimado estudio={estudio} pieza={pieza} />
+      </div>
+    </div>
+  );
+  if (pieza.formato !== "reel" || !pago) return gratis || null;
   const propia = pieza.contenido.imagen;
 
   async function animar() {
@@ -39,7 +56,9 @@ export function MediosDeLaPieza({ pieza }: { pieza: Pieza }) {
   }
 
   return (
-    <div className="rounded-2xl border border-linea p-3.5">
+    <div className="flex flex-col gap-3">
+      {gratis}
+      <div className="rounded-2xl border border-linea p-3.5">
       <p className="text-sm font-semibold">Dale movimiento a tu reel</p>
       <p className="mt-0.5 text-[13px] leading-snug text-suave">
         {pieza.contenido.video
@@ -61,6 +80,7 @@ export function MediosDeLaPieza({ pieza }: { pieza: Pieza }) {
         </p>
       )}
       {aviso && !trabajando && <p className="mt-2 text-sm">{aviso}</p>}
+      </div>
     </div>
   );
 }

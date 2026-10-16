@@ -23,14 +23,43 @@ export interface Uso {
   costoUsd: number;
   tokensEntrada: number;
   tokensSalida: number;
+  // Tokens de entrada leídos de la caché (más baratos) y escritos en ella, si el proveedor los informó.
+  tokensCache?: number;
+  tokensEscrituraCache?: number;
 }
 
 export const SIN_USO: Uso = { costoUsd: 0, tokensEntrada: 0, tokensSalida: 0 };
+const suma = (a?: number, b?: number) => (a || b ? (a ?? 0) + (b ?? 0) : undefined);
 export const sumarUso = (a: Uso, b: Uso): Uso => ({
   costoUsd: a.costoUsd + b.costoUsd,
   tokensEntrada: a.tokensEntrada + b.tokensEntrada,
   tokensSalida: a.tokensSalida + b.tokensSalida,
+  tokensCache: suma(a.tokensCache, b.tokensCache),
+  tokensEscrituraCache: suma(a.tokensEscrituraCache, b.tokensEscrituraCache),
 });
+
+// El mensaje de sistema puede ir en dos partes: lo estable y largo (se guarda en la caché del proveedor,
+// así las piezas siguientes del mes lo leen casi gratis) y lo que cambia. Claude en caché necesita un
+// mínimo de tokens (512 en Haiku 5.5); por debajo de eso no se marca y va como texto simple.
+export interface SistemaEnPartes {
+  estable: string;
+  variable?: string;
+}
+export const MIN_CARACTERES_CACHE = 2500; // ≈ 700 tokens en español: por encima del mínimo de Haiku 5.5
+
+export type MensajeSistema = { role: "system"; content: string | { type: "text"; text: string; cache_control?: { type: "ephemeral" } }[] };
+
+export function mensajeDeSistema(sistema: string | SistemaEnPartes): MensajeSistema {
+  if (typeof sistema === "string") return { role: "system", content: sistema };
+  if (sistema.estable.length < MIN_CARACTERES_CACHE) {
+    return { role: "system", content: [sistema.estable, sistema.variable].filter(Boolean).join("\n\n") };
+  }
+  const partes: { type: "text"; text: string; cache_control?: { type: "ephemeral" } }[] = [
+    { type: "text", text: sistema.estable, cache_control: { type: "ephemeral" } },
+  ];
+  if (sistema.variable) partes.push({ type: "text", text: sistema.variable });
+  return { role: "system", content: partes };
+}
 
 export class ErrorIA extends Error {
   constructor(
@@ -56,7 +85,12 @@ function mensajeDeEstado(estado: number, motivo?: string) {
 
 interface Respuesta {
   choices?: { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string }[];
-  usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    cost?: number;
+    prompt_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number };
+  };
   error?: { message?: string };
 }
 
@@ -153,17 +187,23 @@ async function llamarEnFlujo(cuerpo: Record<string, unknown>, alLeer: (caractere
 // Precio de respaldo (USD por millón de tokens de Claude Haiku 5.5) para cuando OpenRouter no informa el costo.
 const PRECIO_ENTRADA = Number(process.env.OPENROUTER_PRECIO_ENTRADA) || 0.1;
 const PRECIO_SALIDA = Number(process.env.OPENROUTER_PRECIO_SALIDA) || 0.5;
+const PRECIO_CACHE_LECTURA = 0.01;
+const PRECIO_CACHE_ESCRITURA = 0.125;
 
-function usoDe(usage: Respuesta["usage"]): Uso {
+export function usoDe(usage: Respuesta["usage"]): Uso {
   const tokensEntrada = usage?.prompt_tokens ?? 0;
   const tokensSalida = usage?.completion_tokens ?? 0;
+  const leidos = usage?.prompt_tokens_details?.cached_tokens ?? 0;
+  const escritos = usage?.prompt_tokens_details?.cache_write_tokens ?? 0;
   let costoUsd = usage?.cost ?? 0;
   if (!(costoUsd > 0)) {
     // Sin costo informado se estima por tokens; el aviso deja ver qué mandó OpenRouter.
     console.warn("[openrouter] sin costo informado, se estima por tokens", JSON.stringify(usage ?? null));
-    costoUsd = (tokensEntrada * PRECIO_ENTRADA + tokensSalida * PRECIO_SALIDA) / 1_000_000;
+    // Las lecturas y escrituras de caché tienen su propio precio; el resto de la entrada, el normal.
+    const normales = Math.max(0, tokensEntrada - leidos - escritos);
+    costoUsd = (normales * PRECIO_ENTRADA + leidos * PRECIO_CACHE_LECTURA + escritos * PRECIO_CACHE_ESCRITURA + tokensSalida * PRECIO_SALIDA) / 1_000_000;
   }
-  return { costoUsd, tokensEntrada, tokensSalida };
+  return { costoUsd, tokensEntrada, tokensSalida, tokensCache: leidos || undefined, tokensEscrituraCache: escritos || undefined };
 }
 
 export type ResultadoJSON<T> = { dato: T | null; uso: Uso };
@@ -182,7 +222,7 @@ export async function pedirJSON<E extends z.ZodType>({
   alAvanzar,
   intentos = 2,
 }: {
-  sistema: string;
+  sistema: string | SistemaEnPartes;
   mensajes: MensajeIA[];
   esquema: E;
   nombre: string;
@@ -202,7 +242,7 @@ export async function pedirJSON<E extends z.ZodType>({
     const pedido = {
       model: modelo,
       max_tokens: maxTokens,
-      messages: [{ role: "system", content: sistema }, ...mensajes],
+      messages: [mensajeDeSistema(sistema), ...mensajes],
       response_format: { type: "json_schema", json_schema: { name: nombre, strict: true, schema: json } },
       // Solo proveedores que respeten el esquema; y que informe el costo real de la llamada.
       provider: { require_parameters: true },

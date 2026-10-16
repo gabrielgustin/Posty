@@ -61,16 +61,20 @@ export function planDeHistorias(huecos: Hueco[], bases: BaseHistoria[], ajustes:
       const ajuste = ajustes[id];
       if (ajuste === "quitada") return;
       const distancia = (b: BaseHistoria) => Math.abs(Date.parse(b.fecha) - Date.parse(h.fecha)) + (b.fecha > h.fecha ? 1 : 0);
-      // A igual distancia, la menos usada: así las historias se reparten entre las publicaciones.
-      const base = [...bases].sort((a, b) => distancia(a) - distancia(b) || (usos.get(a.id) ?? 0) - (usos.get(b.id) ?? 0))[0];
+      const tiposDe = (b: BaseHistoria): TipoHistoria[] => (b.fecha <= h.fecha ? ["aviso", "dato", "consulta"] : ["dato", "consulta"]);
+      const libres = (b: BaseHistoria) => tiposDe(b).filter((t) => !plan.some((p) => p.base.id === b.id && p.tipo === t));
+      // Cerca de la fecha y, a igual distancia, la menos usada: así las historias se reparten entre las publicaciones.
+      const ordenadas = [...bases].sort((a, b) => distancia(a) - distancia(b) || (usos.get(a.id) ?? 0) - (usos.get(b.id) ?? 0));
+      // Una misma publicación no repite el tipo de historia: si ya los usó todos, pasa a otra de la semana.
+      const unaSemana = 7 * 24 * 3600 * 1000;
+      const cercanas = ordenadas.filter((b) => Math.abs(Date.parse(b.fecha) - Date.parse(h.fecha)) < unaSemana);
+      const base = cercanas.find((b) => libres(b).length > 0) ?? ordenadas.find((b) => libres(b).length > 0) ?? ordenadas[0];
       const vez = usos.get(base.id) ?? 0;
       usos.set(base.id, vez + 1);
       const puedeAvisar = base.fecha <= h.fecha;
-      const rotacion: TipoHistoria[] = puedeAvisar ? ["aviso", "dato", "consulta"] : ["dato", "consulta"];
-      // Dos historias seguidas sobre la misma publicación no repiten el tipo.
-      const anterior = plan.findLast((p) => p.base.id === base.id)?.tipo;
-      const turno = rotacion[vez % rotacion.length];
-      const sugerido = turno === anterior ? rotacion[(vez + 1) % rotacion.length] : turno;
+      const rotacion = tiposDe(base);
+      const disponibles = libres(base);
+      const sugerido = [...rotacion.slice(vez % rotacion.length), ...rotacion].find((t) => disponibles.includes(t)) ?? rotacion[vez % rotacion.length];
       const elegido = ajuste && (ajuste !== "aviso" || puedeAvisar) ? ajuste : sugerido;
       plan.push({ id, fecha: h.fecha, base, tipo: elegido, puedeAvisar });
     });

@@ -15,4 +15,7 @@ export interface Repositorio {
   // Borra la cuenta y todo lo que depende de ella: sus piezas y su historial.
   eliminarEstudio(id: string): Promise<void>;
   restaurar(): Promise<void>;
+  // Suma una marca al plan Multimarcas de `origenId`. La base copia plan, marcas contratadas y reel de la
+  // cuenta de origen y controla el cupo. Devuelve la dirección de la marca nueva.
+  agregarMarca(origenId: string, marca: Estudio): Promise<string>;
 }

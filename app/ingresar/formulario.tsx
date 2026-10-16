@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { verificarAcceso } from "@/lib/accesos";
 import {
   completarAltaPendiente,
@@ -106,6 +107,11 @@ export function Formulario() {
         Contraseña
         <input name="clave" type="password" autoComplete="current-password" required className={CAMPO} />
       </label>
+      {hayBaseDeDatos && (
+        <Link href="/ingresar/recuperar" className="-mt-2 w-fit text-sm font-normal text-suave underline underline-offset-4 transition hover:text-tinta">
+          ¿Olvidaste tu contraseña?
+        </Link>
+      )}
 
       {aviso && (
         <p role="alert" className="rounded-xl bg-coral/15 px-4 py-3 text-sm text-tinta">

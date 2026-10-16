@@ -13,6 +13,7 @@ import { WHATSAPP } from "@/components/landing/contenido";
 import { descargar } from "@/lib/descarga";
 import { TIPOGRAFIAS } from "@/lib/marca";
 import { pendientes } from "@/lib/perfil";
+import { pautasActivas, quitarPauta } from "@/lib/ia/pautas";
 import { MAX_EJEMPLO, MAX_NOTA, MAX_REFERENCIAS, usuarioDeInstagram } from "@/lib/referencias";
 import {
   areasSugeridas,
@@ -950,6 +951,32 @@ export function Perfil() {
               propio={estudio.usuario}
             />
           </Seccion>
+
+          {pautasActivas(estudio.pautas).length > 0 && (
+            <Seccion
+              id="aprendido"
+              titulo="Lo que Posty aprendió de tus cambios"
+              ayuda="Cosas que pediste más de una vez. Posty las tiene en cuenta en todos tus textos."
+            >
+              <ul className="space-y-2">
+                {pautasActivas(estudio.pautas).map((pauta) => (
+                  <li key={pauta.texto} className="flex items-center justify-between gap-3 rounded-xl border border-linea bg-panel px-3 py-2 text-sm">
+                    <span>
+                      {pauta.texto}
+                      <span className="ml-2 text-xs text-suave">pedido {pauta.veces} veces</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="shrink-0 text-xs font-medium text-suave underline"
+                      onClick={() => cambiar({ pautas: quitarPauta(estudio.pautas, pauta.texto) })}
+                    >
+                      Quitar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Seccion>
+          )}
 
           <Seccion id="contenido" titulo="Contenido" ayuda="De qué hablás, de qué no, y qué va siempre al pie.">
             <Lista

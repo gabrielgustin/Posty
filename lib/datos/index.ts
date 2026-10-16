@@ -27,5 +27,6 @@ export const repositorio: Repositorio = {
   registrarEvento: async (e) => (await elegir()).registrarEvento(e),
   eliminarEstudio: async (id) => (await elegir()).eliminarEstudio(id),
   restaurar: async () => (await elegir()).restaurar(),
+  agregarMarca: async (origenId, marca) => (await elegir()).agregarMarca(origenId, marca),
 };
 export type { Repositorio };

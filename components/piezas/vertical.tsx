@@ -4,6 +4,7 @@ import { fuentes, paleta, type Variante } from "@/lib/marca";
 import type { Escena } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
+import { ajusteLibre } from "./libre";
 import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
 import { tamanioTitulo } from "./post";
 
@@ -29,6 +30,7 @@ export function EscenaVertical({
 }) {
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
   const e = estiloDe(pieza.contenido);
+  const libre = ajusteLibre(pieza.contenido);
   const portada = escena.tipo === "portada";
   const variante: Variante =
     escena.tipo === "lista"
@@ -67,7 +69,7 @@ export function EscenaVertical({
         padding: "270px 96px 330px",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
+        justifyContent: portada && libre.zona ? { arriba: "flex-start", centro: "center", abajo: "flex-end" }[libre.zona] : "center",
         position: "relative",
         overflow: "hidden",
         isolation: "isolate",
@@ -219,7 +221,7 @@ export function EscenaVertical({
           <div style={entra({ marginTop: 110 })}>
             <LogoEstudio estudio={estudio} alto={92 * e.tam("logo")} color={p.texto} />
           </div>
-          <div style={entra({ marginTop: 36, fontSize: 40, fontWeight: 600 })}>@{estudio.usuario}</div>
+          {libre.usuario && <div style={entra({ marginTop: 36, fontSize: 40, fontWeight: 600 })}>@{estudio.usuario}</div>}
           {estudio.aclaracion && (
             <div style={entra({ marginTop: 70, fontSize: 32, lineHeight: 1.4, color: p.suave })}>{estudio.aclaracion}</div>
           )}

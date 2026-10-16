@@ -3,6 +3,7 @@
 import { fuentes, paleta, variantePorId } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
+import { ajusteLibre, margenesDeBloque } from "./libre";
 import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
 
 export const POST = { ancho: 1080, alto: 1350 };
@@ -31,6 +32,7 @@ export function PlantillaPost({
   const p = conColores(foto && !codigo ? { ...paleta(estudio, variante), ...SOBRE_FOTO } : paleta(estudio, variante), e.colores);
   const f = fuentes(estudio);
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
+  const libre = ajusteLibre(pieza.contenido);
 
   return (
     <div
@@ -66,7 +68,7 @@ export function PlantillaPost({
         </AlinearLogo>
       )}
 
-      <div style={{ marginTop: "auto", position: "relative" }}>
+      <div style={{ position: "relative", ...margenesDeBloque(libre.zona, { marginTop: "auto" }, 56) }}>
         {e.ver("area") && (
           <div
             style={{
@@ -142,7 +144,7 @@ export function PlantillaPost({
         <span style={{ lineHeight: 1.3, ...(e.tam("cierre") === 1 ? {} : { fontSize: 26 * e.tam("cierre") }) }}>
           {e.ver("cierre") ? cierre : null}
         </span>
-        <span style={{ fontWeight: 600, color: p.texto, whiteSpace: "nowrap" }}>@{estudio.usuario}</span>
+        {libre.usuario && <span style={{ fontWeight: 600, color: p.texto, whiteSpace: "nowrap" }}>@{estudio.usuario}</span>}
       </div>
     </div>
   );

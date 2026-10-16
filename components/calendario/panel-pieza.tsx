@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { EditorDiseno } from "@/components/editor/editor-diseno";
 import { MarcoInstagram } from "@/components/instagram/marco";
 import { useEstudio } from "@/components/proveedor-datos";
 import { CAMPO, EtiquetaEstado, EtiquetaFormato, Icono } from "@/components/ui";
@@ -19,12 +20,14 @@ export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; 
   const { estudio, guardarPieza, eliminarPieza } = useEstudio();
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState(false);
+  const [editando, setEditando] = useState(false);
 
   useEffect(() => {
-    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
+    // Con el editor abierto, Escape es del editor.
+    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && !editando && onCerrar();
     document.addEventListener("keydown", alTeclear);
     return () => document.removeEventListener("keydown", alTeclear);
-  }, [onCerrar]);
+  }, [onCerrar, editando]);
 
   if (!estudio) return null;
 
@@ -97,6 +100,12 @@ export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; 
               Cambiar esta pieza
             </Link>
           )}
+          {!cerrada && (
+            <button type="button" onClick={() => setEditando(true)} className={`${ENLACE} border border-linea hover:bg-realce`}>
+              <Icono nombre="editar" className="size-4" />
+              Editar diseño
+            </button>
+          )}
           {porRevisar(pieza) && (
             <Link href={`/${estudio.slug}/aprobacion?pieza=${pieza.id}`} className={`${ENLACE} border border-linea hover:bg-realce`}>
               <Icono nombre="aprobar" className="size-4" />
@@ -111,9 +120,9 @@ export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; 
           )}
         </div>
 
-        {!cerrada && medios && PLANES[estudio.plan].fotosPropias && (
+        {!cerrada && (
           <div className="mt-7 empty:hidden">
-            <MediosDeLaPieza key={pieza.id} pieza={pieza} />
+            <MediosDeLaPieza key={pieza.id} pieza={pieza} pago={medios && PLANES[estudio.plan].fotosPropias} />
           </div>
         )}
 
@@ -217,6 +226,7 @@ export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; 
           )}
         </section>
       </aside>
+      {editando && <EditorDiseno pieza={pieza} onCerrar={() => setEditando(false)} />}
     </div>
   );
 }

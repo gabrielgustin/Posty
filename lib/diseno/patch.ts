@@ -189,6 +189,12 @@ function aplicarUna(
     marcar("fondo", ruta);
     return null;
   }
+  if (ruta === "usuarioVisible") {
+    // Solo lo toca el editor manual: no está en RUTAS_PERMITIDAS, así que el chat no lo ofrece.
+    if (typeof valor !== "boolean") return "usuarioVisible: tiene que ser verdadero o falso";
+    d.usuarioVisible = valor;
+    return null;
+  }
   if (ruta === "oscurecer") {
     if (typeof valor !== "number" || !Number.isFinite(valor)) return "oscurecer: tiene que ser un número";
     d.oscurecer = enRango(valor, RANGOS.oscurecer);
@@ -219,7 +225,7 @@ function rangoDe(d: DisenoPieza, ctx: ContextoPatch, varianteClasica: Variante):
   return px ? rangoDeLuz(px.datos, px.ancho, px.alto, zonaDeTexto(ctx.formato)) : null;
 }
 
-const oscurecido = (r: RangoLuz, o: number): RangoLuz => {
+export const oscurecido = (r: RangoLuz, o: number): RangoLuz => {
   // Una capa negra de opacidad o multiplica cada canal por (1 - o); la luminancia baja casi igual.
   const f = (l: number) => {
     const c = l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2.4) - 0.055;

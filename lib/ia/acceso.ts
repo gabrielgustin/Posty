@@ -27,7 +27,7 @@ type Aprobado = {
   ok: true;
   plan: Plan | null;
   // `modelo` es el que se anota (por defecto, el de texto; para el video, el de fal.ai).
-  registrar: (formato?: Formato, costoUsd?: number, modelo?: string) => Promise<void>;
+  registrar: (formato?: Formato, costoUsd?: number, modelo?: string, tokensCache?: number) => Promise<void>;
   // Cuántos medios de estas operaciones generó la cuenta en el mes (null si no se pudo contar).
   mediosDelMes: (operaciones: string[]) => Promise<number | null>;
   // Sube un archivo a la carpeta de la cuenta y devuelve su dirección pública.
@@ -81,7 +81,9 @@ export async function autorizarIA(request: Request, cuentaId: unknown, operacion
   return {
     ok: true,
     plan: (cuenta.data.plan as Plan) ?? "inicial",
-    registrar: async (formato, costoUsd, modelo) => {
+    registrar: async (formato, costoUsd, modelo, tokensCache) => {
+      // La función SQL no guarda los tokens de caché todavía: por ahora solo quedan en el log del servidor.
+      if (tokensCache) console.info("[ia] tokens leídos de la caché", tokensCache, operacion);
       await base.rpc("registrar_uso", {
         p_cuenta: cuentaId,
         p_operacion: operacion,

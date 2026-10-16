@@ -3,6 +3,7 @@
 import { fuentes, paleta } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
+import { ajusteLibre, margenesDeBloque } from "./libre";
 import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
 import { POST, tamanioTitulo } from "./post";
 
@@ -24,6 +25,7 @@ export function LaminaCarrusel({
   // Un fondo de código se repite en todas las láminas, con los colores ajustados a ese fondo. Con el fondo
   // clásico o la foto, el diseño (variante, colores y capa) cambia solo la portada; los tamaños, todas.
   const e = estiloDe(pieza.contenido);
+  const libre = ajusteLibre(pieza.contenido);
   const codigo = e.codigo;
   // La foto propia va solo en la portada.
   const foto = esPortada ? pieza.contenido.imagen : undefined;
@@ -52,7 +54,9 @@ export function LaminaCarrusel({
   const pie = (
     <div
       style={{
-        marginTop: "auto",
+        // Con la portada en posición libre, el pie no reparte el espacio sobrante con el bloque: si lo hiciera,
+        // "abajo" quedaría a mitad de camino y "centro" más abajo que "abajo".
+        marginTop: esPortada && libre.zona ? 0 : "auto",
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
@@ -61,7 +65,7 @@ export function LaminaCarrusel({
         position: "relative",
       }}
     >
-      <span style={{ fontWeight: 600, color: p.texto }}>@{estudio.usuario}</span>
+      <span style={{ fontWeight: 600, color: p.texto }}>{libre.usuario ? `@${estudio.usuario}` : ""}</span>
       <span style={{ fontVariantNumeric: "tabular-nums" }}>
         {indice + 1} / {total}
       </span>
@@ -86,7 +90,7 @@ export function LaminaCarrusel({
             <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} />
           </AlinearLogo>
         )}
-        <div style={{ marginTop: "auto", marginBottom: 90, position: "relative", ...alinear(e.alineacion("titulo")) }}>
+        <div style={{ position: "relative", ...margenesDeBloque(libre.zona, { marginTop: "auto", marginBottom: 90 }, 60), ...alinear(e.alineacion("titulo")) }}>
           {e.ver("area") && (
             <div
               style={{

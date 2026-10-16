@@ -59,6 +59,9 @@ export interface Estudio {
   marcasContratadas?: number;
   // Solo en Multimarcas: contrató el reel mensual opcional (cada marca suma 1 reel por mes).
   reelMensual?: boolean;
+  // Solo en Multimarcas: id de la primera cuenta de la agencia. Agrupa las marcas de una misma persona;
+  // la primera cuenta no lo tiene (su grupo es su propio id).
+  grupo?: string;
   // Día (AAAA-MM-DD) en que la persona pidió la baja de la suscripción desde su perfil; no existe si no la pidió.
   bajaSolicitada?: string;
   // Galería de fotos propias de la marca (solo plan Imparable). Hasta MAX_FOTOS.
@@ -88,8 +91,17 @@ export interface Estudio {
   // Cómo prefiere la marca sus placas al completar el mes (se recuerda para el mes siguiente).
   // Va dentro del perfil de la cuenta, así que no necesita cambios en la base.
   estiloPlacas?: EstiloPlacas;
+  // Preferencias que Posty aprendió de los cambios que la marca pidió (van en el perfil, sin migración).
+  // Cuentan desde la primera vez; recién cuando se repiten (veces >= 2) entran en los textos.
+  pautas?: Pauta[];
   aclaracion: string;
   contacto: { whatsapp: string; web: string; email: string; direccion: string; horario: string };
+}
+
+export interface Pauta {
+  texto: string;
+  veces: number;
+  desde: string; // AAAA-MM-DD
 }
 
 export interface Punto {

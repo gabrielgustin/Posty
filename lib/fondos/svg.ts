@@ -81,6 +81,14 @@ export function conico(cx: number, cy: number, r: number, colores: string[], ang
 export const rect = (w: number, h: number, fill: string, extra = "") =>
   `<rect width="${n(w)}" height="${n(h)}" fill="${fill}"${extra ? " " + extra : ""}/>`;
 
+// Grupo que se puede mover en la versión animada. Todo lo que no va en una capa queda quieto, y las capas
+// van siempre después del contenido quieto (así el cuadro inicial es idéntico al fondo sin movimiento).
+export const capa = (nombre: string, contenido: string) => `<g data-capa="${nombre}">${contenido}</g>`;
+
+// Rectángulo que se pasa del lienzo (10 % por lado) para que, al moverse, no asomen los bordes.
+export const rectGrande = (w: number, h: number, fill: string) =>
+  `<rect x="${n(-w * 0.1)}" y="${n(-h * 0.1)}" width="${n(w * 1.2)}" height="${n(h * 1.2)}" fill="${fill}"/>`;
+
 // Patrón que se repite; `giro` lo inclina.
 export function patron(id: string, tam: number, contenido: string, giro = 0, alto = tam) {
   return `<pattern id="${id}" width="${n(tam)}" height="${n(alto)}" patternUnits="userSpaceOnUse"${giro ? ` patternTransform="rotate(${n(giro)})"` : ""}>${contenido}</pattern>`;

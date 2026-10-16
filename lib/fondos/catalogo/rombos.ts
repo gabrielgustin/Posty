@@ -1,4 +1,4 @@
-import { cerca, definirFondo, n, patron, rect } from "../svg";
+import { capa, cerca, definirFondo, n, patron, rect, rectGrande } from "../svg";
 
 // Rombos encadenados, como un tejido.
 export default definirFondo({
@@ -10,6 +10,7 @@ export default definirFondo({
   dibujar: ({ c, p, w, h, id }) => {
     const t = 70 * p.escala;
     const forma = `<path d="M${n(t / 2)} 0L${n(t)} ${n(t * 0.7)}L${n(t / 2)} ${n(t * 1.4)}L0 ${n(t * 0.7)}Z" fill="${cerca(c.base, 0.03 + 0.1 * p.contraste)}" fill-opacity="${(0.5 + 0.5 * p.intensidad).toFixed(2)}"/>`;
-    return `<defs>${patron(id("p"), t, forma, 0, t * 1.4)}</defs>` + rect(w, h, c.base) + rect(w, h, `url(#${id("p")})`);
+    return `<defs>${patron(id("p"), t, forma, 0, t * 1.4)}</defs>` + rect(w, h, c.base) + capa("tejido", rectGrande(w, h, `url(#${id("p")})`));
   },
+  movimiento: () => ({ duracion: 7, capas: [{ capa: "tejido", dx: 14, dy: 22, ciclosY: 1 }] }),
 });

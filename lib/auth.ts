@@ -1,3 +1,4 @@
+import { urlPublica } from "@/lib/sitio";
 import { salirDeAdmin } from "@/app/admin/acciones";
 import { hayBaseDeDatos, registroReal, supabase } from "@/lib/supabase/cliente";
 import { armarEstudio, slugLibre, type DatosAlta } from "@/lib/alta";
@@ -11,6 +12,38 @@ export async function iniciarSesionConEmail(email: string, clave: string) {
   const { data, error } = await supabase().auth.signInWithPassword({ email: email.trim().toLowerCase(), password: clave });
   if (error) return null;
   return data.session;
+}
+
+// Recuperar la contraseña: manda un enlace al email que lleva a /ingresar/nueva-clave. Devuelve
+// siempre lo mismo exista o no el email, para no revelar quién tiene cuenta; solo falla si no hay base
+// o si Supabase frena los pedidos repetidos.
+export async function pedirRecuperacion(email: string): Promise<"enviado" | "demasiados" | "error"> {
+  const { error } = await supabase().auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+    redirectTo: urlPublica("/ingresar/nueva-clave"),
+  });
+  if (!error) return "enviado";
+  if (error.status === 429) return "demasiados";
+  // Cualquier otro rechazo (por ejemplo, un email inexistente) se muestra como enviado.
+  return error.status && error.status >= 500 ? "error" : "enviado";
+}
+
+// Avisa cuando el enlace del email abrió una sesión de recuperación. El cliente de Supabase lee el
+// enlace solo al cargar la página; si ya lo hizo, la sesión está disponible y se avisa igual.
+export function alAbrirseRecuperacion(aviso: () => void): () => void {
+  const { data } = supabase().auth.onAuthStateChange((evento) => {
+    if (evento === "PASSWORD_RECOVERY") aviso();
+  });
+  return () => data.subscription.unsubscribe();
+}
+
+export async function haySesion(): Promise<boolean> {
+  const { data } = await supabase().auth.getSession();
+  return Boolean(data.session);
+}
+
+export async function cambiarClave(clave: string): Promise<boolean> {
+  const { error } = await supabase().auth.updateUser({ password: clave });
+  return !error;
 }
 
 export async function cerrarSesion() {

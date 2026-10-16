@@ -102,6 +102,21 @@ export const Disposicion = z.enum(["plantilla", "libre"]);
 // "colores.acento" o "elementos.titulo.y". Los cambios pedidos por chat no las pisan.
 const Ruta = z.string().regex(/^[a-z]+(?:\.[a-z]+)*$/i, "Ruta inválida").max(80);
 
+// Cómo estaba la placa cuando se armó, antes de que alguien la tocara a mano en el editor. Guarda solo lo
+// que el editor cambia (no el fondo, que puede ser una foto pesada): sirve para "Volver a la original".
+export const Original = z.object({
+  colores: Colores,
+  oscurecer: enRango(RANGOS.oscurecer),
+  disposicion: Disposicion,
+  elementos: Elementos,
+  usuarioVisible: z.boolean().optional(),
+  area: z.string().max(200),
+  titulo: z.string().max(300),
+  bajada: z.string().max(400),
+  cierre: z.string().max(400),
+  puntos: z.array(z.object({ titulo: z.string().max(300), texto: z.string().max(600).optional() })).max(12),
+});
+
 export const EsquemaDiseno = z.object({
   v: z.literal(VERSION_DISENO),
   fondo: Fondo,
@@ -110,8 +125,13 @@ export const EsquemaDiseno = z.object({
   disposicion: Disposicion,
   elementos: Elementos,
   editadoAMano: z.array(Ruta).max(100),
+  // Mostrar el @usuario de la marca en la placa. Sin valor, se muestra (como siempre).
+  usuarioVisible: z.boolean().optional(),
+  // La placa tal como se armó, para volver a ella desde el editor. La guarda el editor al primer guardado.
+  original: Original.optional(),
 });
 
+export type OriginalDiseno = z.infer<typeof Original>;
 export type DisenoPieza = z.infer<typeof EsquemaDiseno>;
 export type FondoDiseno = z.infer<typeof Fondo>;
 export type ColoresDiseno = z.infer<typeof Colores>;
