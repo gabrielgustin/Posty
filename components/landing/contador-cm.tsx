@@ -40,7 +40,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
     <>
       <div className="mt-5 flex min-h-12 items-baseline gap-2">
         <span className="titulo text-4xl tracking-tight">{formatoPesos(precio)}</span>
-        <span className="titulo text-xl text-coral-profundo">/ mes</span>
+        <span className="titulo text-xl text-[var(--coral)]">/ mes</span>
       </div>
       <p className="mt-3 inline-flex self-start rounded-full bg-[var(--sol)] px-3 py-1 text-xs font-semibold text-tinta">
         Primer mes gratis

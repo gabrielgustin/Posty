@@ -70,7 +70,7 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         {PRECIOS[plan] ? (
           <>
             <span className="titulo text-4xl tracking-tight">{PRECIOS[plan]}</span>
-            <span className="titulo text-xl text-coral-profundo">/ mes</span>
+            <span className="titulo text-xl text-[var(--coral)]">/ mes</span>
           </>
         ) : (
           <Falta>precio del plan {nombre}</Falta>
@@ -187,7 +187,6 @@ export function Planes() {
           Tres <span className="text-[var(--coral)]">planes</span>, según lo que necesites
         </>
       }
-      bajada="Suscripción mensual con el primer mes gratis."
     >
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Tarjeta plan="inicial" />
