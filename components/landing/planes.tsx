@@ -149,7 +149,7 @@ function TarjetaCm() {
       retraso={240}
       className="flex flex-col rounded-3xl border border-linea bg-panel p-7 md:col-span-2 md:p-9 lg:col-span-1"
     >
-      <h3 className="text-xl tracking-tight">Multimarcas</h3>
+      <h3 className="text-xl tracking-tight">Agencia</h3>
 
       <ContadorCm>
 

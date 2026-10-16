@@ -46,7 +46,7 @@ const OPCIONES: { id: PlanElegido; nombre: string; resumen: string }[] = [
   { id: "avanzado", nombre: PLANES.avanzado.nombre, resumen: `${PLANES.avanzado.resumen}. Sumá tus propias fotos a las piezas.` },
   {
     id: "community-manager",
-    nombre: "Multimarcas",
+    nombre: "Agencia",
     resumen: "Una cuenta por cada marca que llevás, todas desde el mismo panel.",
   },
 ];

@@ -30,7 +30,7 @@ export const CONDICIONES = {
     "Sí, en el plan Imparable. Cargás fotos de tu equipo, tu local o tus productos y las usamos como fondo de la portada de tus publicaciones, historias y reels, para que el contenido se vea más humano. Elegís cuál va en cada pieza antes de aprobarla.",
 };
 
-// Plan "Multimarcas" (varias marcas): el precio sube con la cantidad de marcas (lib/precios.ts).
+// Plan "Agencia" (varias marcas): el precio sube con la cantidad de marcas (lib/precios.ts).
 // PRECIO_CM es el precio de entrada, con las marcas mínimas.
 export const PRECIO_CM = formatoPesos(precioCm(MARCAS_MINIMAS));
 export const MARCAS_CM = `Desde ${MARCAS_MINIMAS} marcas. El precio se ajusta según cuántas lleves.`;
@@ -68,7 +68,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string; falta?: string }[
   {
     pregunta: "¿Me sirve si soy community manager?",
     respuesta:
-      `Sí, para eso está el plan Multimarcas: una cuenta por marca y todas desde el mismo panel. En la demo ya se ven dos cuentas de ejemplo, cada una con su perfil, su calendario y su plan. Que una misma persona lleve varias marcas con su propio ingreso es lo próximo que viene.`,
+      `Sí, para eso está el plan Agencia: una cuenta por marca y todas desde el mismo panel. En la demo ya se ven dos cuentas de ejemplo, cada una con su perfil, su calendario y su plan. Que una misma persona lleve varias marcas con su propio ingreso es lo próximo que viene.`,
   },
   {
     pregunta: "¿Puedo pedir cambios?",

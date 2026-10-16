@@ -18,7 +18,7 @@ const INCLUYE = [
   "Revisión y aprobación antes de publicar",
 ];
 
-// Precio del plan Multimarcas: contador de marcas y reel mensual opcional. El precio se actualiza al instante.
+// Precio del plan Agencia: contador de marcas y reel mensual opcional. El precio se actualiza al instante.
 export function ContadorCm({ children }: { children?: React.ReactNode }) {
   const [marcas, setMarcas] = useState(MARCAS_MINIMAS);
   const [reel, setReel] = useState(false);
@@ -132,7 +132,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
       </div>
 
       <BotonInicio plan="community-manager" marcas={marcas} reel={reel} variante="secundario" className="mt-auto w-full">
-        Elegir Multimarcas
+        Elegir Agencia
       </BotonInicio>
     </>
   );
