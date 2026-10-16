@@ -14,7 +14,7 @@ export function respuestaEnFlujo<T>(trabajo: (avisar: (avance: Avance) => void) 
     async start(control) {
       const enviar = (dato: unknown) => {
         try {
-          control.enqueue(codificador.encode(JSON.stringify(dato) + "\\n"));
+          control.enqueue(codificador.encode(JSON.stringify(dato) + "\n"));
         } catch {
           // La pantalla ya se fue: no hay a quién avisar.
         }
