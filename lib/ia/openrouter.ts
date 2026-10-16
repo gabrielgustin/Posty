@@ -46,8 +46,9 @@ export function motivoDeError(error: unknown) {
   return "No se pudo conectar con la IA.";
 }
 
-function mensajeDeEstado(estado: number) {
-  if (estado === 401 || estado === 403) return "La clave de OpenRouter no es válida.";
+// `motivo` es lo que informa OpenRouter (nunca incluye la clave); en 401/403 se muestra para ubicar el problema.
+function mensajeDeEstado(estado: number, motivo?: string) {
+  if (estado === 401 || estado === 403) return `OpenRouter rechazó la clave (${estado}${motivo ? `: ${motivo.slice(0, 160)}` : ""}).`;
   if (estado === 402) return "La cuenta de OpenRouter se quedó sin crédito.";
   if (estado === 429) return "La IA está recibiendo demasiados pedidos.";
   return `La IA respondió con un error (${estado}).`;
@@ -74,7 +75,7 @@ async function llamar(cuerpo: unknown): Promise<Respuesta> {
   if (!respuesta.ok) {
     const detalle = (await respuesta.json().catch(() => null)) as Respuesta | null;
     console.error("[openrouter]", respuesta.status, detalle?.error?.message);
-    throw new ErrorIA(mensajeDeEstado(respuesta.status), respuesta.status);
+    throw new ErrorIA(mensajeDeEstado(respuesta.status, detalle?.error?.message), respuesta.status);
   }
   return (await respuesta.json()) as Respuesta;
 }
@@ -102,7 +103,7 @@ async function llamarEnFlujo(cuerpo: Record<string, unknown>, alLeer: (caractere
   if (!respuesta.ok || !respuesta.body) {
     const detalle = (await respuesta.json().catch(() => null)) as Respuesta | null;
     console.error("[openrouter]", respuesta.status, detalle?.error?.message);
-    throw new ErrorIA(mensajeDeEstado(respuesta.status), respuesta.status);
+    throw new ErrorIA(mensajeDeEstado(respuesta.status, detalle?.error?.message), respuesta.status);
   }
 
   let contenido = "";
