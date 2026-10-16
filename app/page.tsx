@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Barra } from "@/components/landing/barra";
-import { Cierre, Pie } from "@/components/landing/cierre";
+import { Pie } from "@/components/landing/cierre";
 import { ComoFunciona } from "@/components/landing/como-funciona";
 import { Comparacion } from "@/components/landing/comparacion";
 import { BarraInferior, EfectosScroll } from "@/components/landing/efectos";
@@ -47,7 +47,6 @@ export default function PaginaInicio() {
         <Planes />
         <Garantias />
         <Preguntas />
-        <Cierre />
       </main>
       <Pie />
       <BarraInferior />

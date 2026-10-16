@@ -107,7 +107,7 @@ export function EfectosScroll() {
   return <div ref={progreso} aria-hidden className="barra-progreso" />;
 }
 
-// Botón fijo para el celular: aparece al pasar la portada y se esconde en los planes y en el cierre,
+// Botón fijo para el celular: aparece al pasar la portada y se esconde en los planes y en el pie,
 // donde ya hay botones propios.
 export function BarraInferior() {
   const [visible, setVisible] = useState(false);
@@ -125,7 +125,6 @@ export function BarraInferior() {
     });
     for (const el of [
       document.getElementById("planes"),
-      document.getElementById("cierre"),
       document.querySelector(".landing footer"),
     ]) {
       if (el) observador.observe(el);
