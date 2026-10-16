@@ -166,9 +166,9 @@ export const PLANES: Record<
   inicial: {
     nombre: "Constante",
     publicaciones: 2,
-    historias: 3,
+    historias: 2,
     reels: 0,
-    resumen: "2 publicaciones y 3 historias por semana",
+    resumen: "2 publicaciones y 2 historias por semana",
     fotosPropias: false,
   },
   avanzado: {
