@@ -1,7 +1,6 @@
 import { hayBaseDeDatos, supabase } from "@/lib/supabase/cliente";
-import type { Formato } from "@/lib/tipos";
 
-// Llamadas desde el navegador a las rutas de imágenes y fotos con IA. El servidor comprueba la sesión,
+// Llamadas desde el navegador a las rutas de fotos y video con IA. El servidor comprueba la sesión,
 // que la cuenta sea de esta persona y los topes del mes.
 
 async function cabeceras() {
@@ -18,7 +17,7 @@ async function post<T>(ruta: string, cuerpo: unknown): Promise<{ ok: boolean; es
   return { ok: r.ok, estado: r.status, dato: (await r.json().catch(() => ({}))) as T & { error?: string } };
 }
 
-// Qué puede hacer el servidor hoy: texto con IA y/o imágenes y video.
+// Qué puede hacer el servidor hoy: texto con IA y/o video del reel.
 export async function consultarCapacidades(): Promise<{ ia: boolean; medios: boolean }> {
   try {
     const { dato } = await post<{ ia?: boolean; medios?: boolean }>("/api/generar", { consulta: "estado" });
@@ -53,39 +52,30 @@ export async function ordenarFotosIA(
   }
 }
 
-export type TipoMedio = "imagen" | "edicion" | "video";
-
-export interface PedidoMedio {
+export interface PedidoVideo {
   cuentaId: string;
-  tipo: TipoMedio;
   tema: string;
-  formato: Formato;
-  rubro: string;
-  colores: { primario: string; fondo: string; acento: string; secundario: string };
-  // Foto a mejorar (edición) o imagen a animar (video).
-  url?: string;
+  // Imagen a animar: una foto de la marca (dirección pública) o su fondo armado en el navegador (data URL).
+  url: string;
   segundos?: 5 | 10;
 }
 
-export type ResultadoMedio =
-  | { ok: true; url: string }
-  | { ok: false; motivo: "rechazada" | "tope" | "fallo"; aviso: string };
+export type ResultadoVideo = { ok: true; url: string } | { ok: false; motivo: "tope" | "fallo"; aviso: string };
 
-const ESPERA_MAXIMA = { imagen: 180_000, edicion: 180_000, video: 480_000 };
+const ESPERA_MAXIMA = 480_000;
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Pide el medio y espera a que esté listo. `alAvanzar` avisa en qué etapa va.
-export async function generarMedio(
-  pedido: PedidoMedio,
+// Pide el clip y espera a que esté listo. `alAvanzar` avisa en qué etapa va.
+export async function generarVideo(
+  pedido: PedidoVideo,
   alAvanzar?: (etapa: "esperando" | "armando") => void,
-): Promise<ResultadoMedio> {
+): Promise<ResultadoVideo> {
   try {
-    const { tipo, ...resto } = pedido;
-    const creado = await post<{ trabajo?: unknown }>("/api/medios", { accion: "crear", tipo, ...resto });
+    const creado = await post<{ trabajo?: unknown }>("/api/medios", { accion: "crear", ...pedido });
     if (!creado.ok) {
-      return { ok: false, motivo: creado.estado === 429 ? "tope" : "fallo", aviso: creado.dato.error ?? "No pudimos crear la imagen." };
+      return { ok: false, motivo: creado.estado === 429 ? "tope" : "fallo", aviso: creado.dato.error ?? "No pudimos pedir el video." };
     }
-    const limite = Date.now() + ESPERA_MAXIMA[tipo];
+    const limite = Date.now() + ESPERA_MAXIMA;
     while (Date.now() < limite) {
       await pausa(4000);
       const r = await post<{ estado?: string; url?: string; aviso?: string }>("/api/medios", {
@@ -93,9 +83,8 @@ export async function generarMedio(
         cuentaId: pedido.cuentaId,
         trabajo: creado.dato.trabajo,
       });
-      if (!r.ok) return { ok: false, motivo: "fallo", aviso: r.dato.error ?? "No pudimos consultar la imagen." };
+      if (!r.ok) return { ok: false, motivo: "fallo", aviso: r.dato.error ?? "No pudimos consultar el video." };
       if (r.dato.estado === "listo" && r.dato.url) return { ok: true, url: r.dato.url };
-      if (r.dato.estado === "rechazada") return { ok: false, motivo: "rechazada", aviso: r.dato.aviso ?? "" };
       if (r.dato.estado === "fallo") return { ok: false, motivo: "fallo", aviso: r.dato.aviso ?? "No se pudo crear." };
       alAvanzar?.(r.dato.estado === "esperando" ? "esperando" : "armando");
     }

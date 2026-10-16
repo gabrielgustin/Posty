@@ -7,15 +7,12 @@ import { iaDisponible, MODELO } from "./generarTexto";
 // - con la IA conectada, hace falta una sesión y que la cuenta sea de esa persona;
 // - hay un tope de llamadas por mes según el plan;
 // - sin clave de IA (modo demostración) el banco de textos de ejemplo es libre: no cuesta nada.
-const TOPE_MENSUAL: Record<Plan, number> = { inicial: 150, avanzado: 300 };
+// Un uso normal del plan completo ronda los 40 a 70 pedidos al mes; el tope deja el doble de margen.
+const TOPE_MENSUAL: Record<Plan, number> = { inicial: 100, avanzado: 200 };
 
-// Imágenes y videos generados al mes: cuestan bastante más que un texto, así que tienen su propio tope.
-// Contamos pedidos (también los que se rechazan en la revisión), no solo los entregados.
-export const TOPE_MEDIOS: Record<Plan, { imagenes: number; videos: number }> = {
-  inicial: { imagenes: 0, videos: 0 },
-  avanzado: { imagenes: 40, videos: 3 },
-};
-export const OPERACIONES_IMAGEN = ["imagen", "edicion"];
+// Videos del reel al mes: cuestan bastante más que un texto, así que tienen su propio tope. Alcanza para
+// el reel y un reintento. Contamos pedidos, no solo los entregados.
+export const TOPE_VIDEOS: Record<Plan, number> = { inicial: 0, avanzado: 2 };
 export const OPERACIONES_VIDEO = ["video"];
 
 // registrar anota la llamada en el uso del mes; con costoUsd guarda el costo real informado por el

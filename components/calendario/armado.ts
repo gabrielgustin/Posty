@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useEstudio } from "@/components/proveedor-datos";
 import type { ContextoMes } from "@/lib/contexto-mes";
 import { pedirContenido } from "@/lib/ia/cliente";
-import { generarMedio, ordenarFotosIA } from "@/lib/medios";
+import { ordenarFotosIA } from "@/lib/medios";
 import { memoriaDe } from "@/lib/memoria";
 import { horarioSugerido } from "@/lib/piezas";
 import { historiaDelPlan, type HistoriaPlan, type Idea } from "@/lib/propuesta";
@@ -12,44 +12,28 @@ import { nuevoId } from "@/lib/texto";
 import { PLANES, type Formato, type Pieza } from "@/lib/tipos";
 
 // Paso 3 de "Completar el mes": arma una por una las piezas de la propuesta aprobada (primero las
-// publicaciones y el reel con el enfoque acordado, después las historias que las acompañan) y, si la
-// marca lo pidió, les crea un fondo con IA. Vive en el calendario y no en la ventana: si la persona la
-// cierra, el armado sigue.
+// publicaciones y el reel con el enfoque acordado, después las historias que las acompañan). Vive en el
+// calendario y no en la ventana: si la persona la cierra, el armado sigue.
 
 export type Tarea = { clave: string } & ({ tipo: "idea"; idea: Idea } | { tipo: "historia"; historia: HistoriaPlan });
-
-export interface Fondos {
-  total: number;
-  hechos: number;
-  // Piezas que todavía esperan su fondo (para mostrarlo en la tira y en la vista).
-  pendientes: string[];
-  // Un fondo que no se pudo hacer o un tope alcanzado: la pieza queda con el fondo de la marca.
-  aviso: string | null;
-}
 
 export interface Armado {
   tareas: Tarea[];
   // Pieza armada para cada tarea (por clave).
   hechas: Record<string, string>;
-  fondos: Fondos;
   enCurso: boolean;
   error: string | null;
 }
 
-const SIN_FONDOS: Fondos = { total: 0, hechos: 0, pendientes: [], aviso: null };
-const VACIO: Armado = { tareas: [], hechas: {}, fondos: SIN_FONDOS, enCurso: false, error: null };
+const VACIO: Armado = { tareas: [], hechas: {}, enCurso: false, error: null };
 
 export interface Opciones {
   usarFotos: boolean;
-  // Crear con IA el fondo de las portadas que no llevan una foto propia.
-  usarFondos: boolean;
 }
 
 interface Corrida extends Opciones {
   contexto: ContextoMes | undefined;
 }
-
-const CONCURRENCIA_FONDOS = 2;
 
 export function useArmadoDelMes() {
   const { estudio, piezas, guardarPieza } = useEstudio();
@@ -65,17 +49,6 @@ export function useArmadoDelMes() {
   function actualizar(cambio: Partial<Armado>) {
     estado.current = { ...estado.current, ...cambio };
     setArmado(estado.current);
-  }
-
-  function actualizarFondos(cambio: Partial<Fondos>) {
-    actualizar({ fondos: { ...estado.current.fondos, ...cambio } });
-  }
-
-  // Pone la imagen en la pieza tal como está ahora (la persona pudo haberla tocado mientras tanto).
-  function ponerImagen(id: string, url: string, detalle: string) {
-    const viva = piezasVivas.current.find((p) => p.id === id);
-    if (!viva || viva.contenido.imagen) return;
-    guardarPieza({ ...viva, contenido: { ...viva.contenido, imagen: url } }, "editada", detalle);
   }
 
   async function correr() {
@@ -175,64 +148,6 @@ export function useArmadoDelMes() {
       return;
     }
 
-    // Fondos con IA para las portadas que no llevan una foto propia: publicaciones y reel.
-    // Las historias reutilizan el fondo de la publicación a la que acompañan.
-    if (datos.usarFondos && PLANES[actual.plan].fotosPropias) {
-      const hechas = estado.current.hechas;
-      const objetivos = estado.current.tareas
-        .filter((t): t is Tarea & { tipo: "idea" } => t.tipo === "idea")
-        .map((t) => ({ idea: t.idea, id: hechas[t.clave] }))
-        .filter(({ id }) => id && !piezasVivas.current.find((p) => p.id === id)?.contenido.imagen && !locales.find((p) => p.id === id)?.contenido.imagen);
-      if (objetivos.length > 0) {
-        actualizarFondos({ total: objetivos.length, hechos: 0, pendientes: objetivos.map((o) => o.id), aviso: null });
-        let siguiente = 0;
-        let detenido = false;
-
-        const hijas = (ideaId: string) =>
-          estado.current.tareas
-            .filter((t): t is Tarea & { tipo: "historia" } => t.tipo === "historia" && t.historia.base.id === ideaId)
-            .map((t) => hechas[t.clave])
-            .filter(Boolean);
-
-        async function trabajador() {
-          while (!detenido) {
-            const mio = objetivos[siguiente++];
-            if (!mio) return;
-            const formato: Formato = mio.idea.formato === "reel" ? "reel" : "post";
-            const pedir = () =>
-              generarMedio({
-                cuentaId: actual!.id,
-                tipo: "imagen",
-                tema: mio.idea.tema,
-                formato,
-                rubro: actual!.rubro,
-                colores: actual!.colores,
-              });
-            // Si la imagen trae letras o personas se vuelve a pedir una sola vez.
-            let r = await pedir();
-            if (!r.ok && r.motivo === "rechazada") r = await pedir();
-            if (r.ok) {
-              ponerImagen(mio.id, r.url, "Fondo creado con IA");
-              for (const hija of hijas(mio.idea.id)) ponerImagen(hija, r.url, "Fondo de la publicación");
-            } else if (r.motivo === "tope" || !r.aviso) {
-              detenido = true;
-              actualizarFondos({ aviso: r.aviso || "No pudimos crear los fondos." });
-            }
-            const pendientes = estado.current.fondos.pendientes.filter((id) => id !== mio.id);
-            actualizarFondos({ hechos: estado.current.fondos.hechos + 1, pendientes });
-          }
-        }
-
-        await Promise.all(Array.from({ length: CONCURRENCIA_FONDOS }, trabajador));
-        const sinFondo = estado.current.fondos.pendientes.length;
-        actualizarFondos({
-          pendientes: [],
-          aviso:
-            estado.current.fondos.aviso ??
-            (sinFondo > 0 ? "Algunas portadas quedaron con el fondo de tu marca." : null),
-        });
-      }
-    }
     actualizar({ enCurso: false });
   }
 

@@ -418,7 +418,6 @@ function Mes() {
         fotos={PLANES[estudio.plan].fotosPropias ? (estudio.fotos ?? []).length : 0}
         inicial={contexto}
         onCerrar={() => setContando(false)}
-        fondosIA={PLANES[estudio.plan].fotosPropias && medios}
         onArmar={(ctx, opciones) => {
           guardarContexto(estudio.id, prefijo, ctx);
           setContexto(ctx);
@@ -444,7 +443,7 @@ function Mes() {
           onCambio={(ideas, ajustes) =>
             guardarPropuesta(
               estudio.id,
-              { mes: propuesta.mes, ideas, usarFotos: propuesta.usarFotos, usarFondos: propuesta.usarFondos, historias: ajustes },
+              { mes: propuesta.mes, ideas, usarFotos: propuesta.usarFotos, historias: ajustes },
               propuesta.mes,
             )
           }
@@ -457,10 +456,7 @@ function Mes() {
           onAprobar={(ideas, historias) => {
             guardarPropuesta(estudio.id, null, propuesta.mes);
             setPropuesta(null);
-            armar(ideas, historias, leerContexto(estudio.id, prefijo), {
-              usarFotos: propuesta.usarFotos,
-              usarFondos: Boolean(propuesta.usarFondos),
-            });
+            armar(ideas, historias, leerContexto(estudio.id, prefijo), { usarFotos: propuesta.usarFotos });
           }}
         />
       )}

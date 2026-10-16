@@ -73,9 +73,6 @@ export function PiezasDelMes({
   const listas = filas.filter((f) => f.pieza).map((f) => f.pieza!);
   const total = filas.filter((f) => !(f.lista && !f.pieza)).length;
   const terminado = !armado.enCurso && filas.every((f) => f.lista);
-  const fondos = armado.fondos;
-  const textosListos = filas.every((f) => f.lista);
-  const creandoFondos = armado.enCurso && textosListos && fondos.total > 0;
   const porAprobar = listas.filter((p) => porRevisar(p));
   const aprobadas = listas.filter((p) => p.estado === "aprobada");
 
@@ -198,11 +195,9 @@ export function PiezasDelMes({
       titulo={
         listoTodo
           ? "¡Tu mes está listo!"
-          : creandoFondos
-            ? `Creando los fondos: ${fondos.hechos} de ${fondos.total}`
-            : terminado
-              ? "Revisá tus piezas"
-              : `Armando tus piezas: ${listas.length} de ${total}`
+          : terminado
+            ? "Revisá tus piezas"
+            : `Armando tus piezas: ${listas.length} de ${total}`
       }
       descripcion={
         listoTodo
@@ -325,12 +320,6 @@ export function PiezasDelMes({
             <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
               <div className={`relative mx-auto w-full max-w-[320px] lg:max-w-none ${rehaciendo === actual.id ? "animate-pulse" : ""}`}>
                 <MarcoInstagram estudio={estudio} pieza={actual} />
-                {fondos.pendientes.includes(actual.id) && (
-                  <p className="mt-2 flex items-center gap-2 rounded-xl bg-realce px-3 py-2 text-xs text-suave" role="status">
-                    <span className="size-2 shrink-0 animate-pulse rounded-full bg-coral" />
-                    Estamos creando el fondo de esta portada…
-                  </p>
-                )}
               </div>
 
               <div className="min-w-0 space-y-4">

@@ -1,14 +1,11 @@
-// Generación de imágenes y video con fal.ai, a través de su cola (los trabajos tardan segundos o
-// minutos: se envían, y la pantalla consulta hasta que terminan). Solo corre en el servidor.
-//   imagen  → Nano Banana Pro: fondos, ilustraciones y texturas sin texto.
-//   edicion → Nano Banana Pro (edición): mejora las fotos propias de la marca.
-//   video   → Kling 2.5 Turbo Pro: anima una portada en un clip de 5 o 10 segundos.
+// Video con fal.ai, a través de su cola (los trabajos tardan minutos: se envían, y la pantalla consulta
+// hasta que terminan). Solo corre en el servidor.
+//   video → Kling 2.5 Turbo Pro: anima una imagen (una foto de la marca o su fondo) en un clip de
+//           5 o 10 segundos, que es el fondo del reel.
 
 const COLA = "https://queue.fal.run";
 
 export const MODELOS_FAL = {
-  imagen: "fal-ai/nano-banana-pro",
-  edicion: "fal-ai/nano-banana-pro/edit",
   video: "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
 } as const;
 
@@ -17,11 +14,10 @@ export const TIPOS_MEDIO = Object.keys(MODELOS_FAL) as TipoMedio[];
 
 export const falDisponible = () => Boolean(process.env.FAL_KEY);
 
-// Costo de lista de fal.ai (USD): imagen $0.15 en 1K y 2K; video $0.35 los primeros 5 s y $0.07 por
-// cada segundo más. Es la estimación con la que se anota el uso; fal.ai no informa el costo por llamada.
-export function costoFal(tipo: TipoMedio, segundos = 5) {
-  if (tipo === "video") return 0.35 + Math.max(0, segundos - 5) * 0.07;
-  return 0.15;
+// Costo de lista de fal.ai (USD): $0.35 los primeros 5 s y $0.07 por cada segundo más. Es la estimación
+// con la que se anota el uso; fal.ai no informa el costo por llamada.
+export function costoFal(segundos = 5) {
+  return 0.35 + Math.max(0, segundos - 5) * 0.07;
 }
 
 // Lo que se guarda para consultar un trabajo. Viaja por el navegador, así que solo se aceptan
@@ -79,7 +75,7 @@ export async function enviarTrabajo(tipo: TipoMedio, entrada: Record<string, unk
     tipo,
     estado: dato.status_url ?? "",
     resultado: dato.response_url ?? "",
-    segundos: tipo === "video" ? (entrada.duration === "10" ? 10 : 5) : undefined,
+    segundos: entrada.duration === "10" ? 10 : 5,
   };
   if (!trabajoValido(trabajo)) throw new ErrorFal("El servicio de imágenes devolvió una respuesta inesperada.");
   return trabajo;
@@ -105,10 +101,9 @@ export async function consultarTrabajo(trabajo: Trabajo): Promise<EstadoTrabajo>
   return { estado: "listo", salida: (await r.json()) as Record<string, unknown> };
 }
 
-// Dirección del primer archivo del resultado (imagen o video).
+// Dirección del video del resultado.
 export function archivoDe(salida: Record<string, unknown>): string | null {
-  const imagenes = salida.images as { url?: string }[] | undefined;
   const video = salida.video as { url?: string } | undefined;
-  const url = imagenes?.[0]?.url ?? video?.url ?? null;
+  const url = video?.url ?? null;
   return typeof url === "string" && url.startsWith("https://") ? url : null;
 }

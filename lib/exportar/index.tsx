@@ -90,6 +90,35 @@ export async function imagenesDe(
   }
 }
 
+// El fondo de la marca de un reel, sin texto, como imagen lista para animar: su color primario con formas
+// suaves en los otros colores. Se dibuja en el navegador y no cuesta nada; sirve cuando la pieza no lleva
+// una foto propia.
+export function fondoDeMarca(estudio: Estudio): string {
+  const ancho = 720;
+  const alto = 1280;
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ancho;
+  lienzo.height = alto;
+  const ctx = lienzo.getContext("2d")!;
+  const { primario, secundario, acento, fondo } = estudio.colores;
+  const circulo = (x: number, y: number, radio: number, color: string, opacidad: number) => {
+    ctx.globalAlpha = opacidad;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, radio, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  ctx.fillStyle = primario;
+  ctx.fillRect(0, 0, ancho, alto);
+  circulo(ancho * 0.85, alto * 0.18, 380, secundario, 0.5);
+  circulo(ancho * 0.88, alto * 0.2, 230, fondo, 0.14);
+  circulo(ancho * 0.1, alto * 0.88, 430, "#000000", 0.28);
+  circulo(ancho * 0.72, alto * 0.62, 90, acento, 0.55);
+  circulo(ancho * 0.2, alto * 0.35, 26, fondo, 0.4);
+  ctx.globalAlpha = 1;
+  return lienzo.toDataURL("image/jpeg", 0.85);
+}
+
 export function textoDe(estudio: Estudio, pieza: Pieza) {
   const partes = [
     `${FORMATOS[pieza.formato]} · ${pieza.tema}`,

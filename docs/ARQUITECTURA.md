@@ -141,11 +141,12 @@ Hoy el cobro y los cambios de plan o bajas son **manuales**: el cliente los pide
 | Plantillas en React exportadas a PNG | La vista previa y el archivo descargado son idénticos |
 | Memoria de contenido tras 3 meses | Se libera espacio sin perder el "no repetir" |
 
-## Imágenes y video con IA (plan Imparable)
+## Fotos y reel con IA (plan Imparable y Multimarcas)
 
-- **Texto y visión** (OpenRouter, `lib/ia/openrouter.ts`): Claude Haiku 5.5. Describe cada foto al subirla (`/api/fotos`) y revisa cada imagen generada (sin texto ni personas) antes de entregarla (`lib/ia/vision.ts`).
+- **Texto y visión** (OpenRouter, `lib/ia/openrouter.ts`): Claude Haiku 5.5. Describe cada foto al subirla (`/api/fotos`, `lib/ia/vision.ts`).
 - **Embeddings** (voyage-4 por OpenRouter, `lib/ia/similitud.ts`): ordena las fotos de la marca por cercanía al tema y detecta piezas que repiten algo ya publicado (`UMBRAL_REPETIDO`).
-- **Imágenes y video** (fal.ai, `lib/ia/fal.ts`, ruta `/api/medios`): Nano Banana Pro crea fondos y mejora fotos; Kling 2.5 Turbo Pro anima el fondo en un clip de 10 s. Es una cola: `crear` envía el trabajo y `estado` lo consulta hasta que termina; al terminar se revisa, se sube a la carpeta de la cuenta del bucket `fotos` y se devuelve la dirección.
-- **Topes**: `TOPE_MEDIOS` en `lib/ia/acceso.ts` (40 imágenes y 3 videos por mes en Imparable), contados con `uso_de_medios_del_mes`. Cada pedido anota su costo en `uso_ia`.
+- **Video** (fal.ai, `lib/ia/fal.ts`, ruta `/api/medios`): Kling 2.5 Turbo Pro anima una imagen en un clip de 10 s. La imagen es una foto de la marca o, si la pieza no tiene, su fondo sin texto armado en el navegador (`fondoDeMarca`). Es una cola: `crear` envía el trabajo y `estado` lo consulta; al terminar, el clip se sube a la carpeta de la cuenta del bucket `fotos`.
+- **Sin imágenes generadas**: se descartó Nano Banana Pro (fondos y edición de fotos) por costo: era el 65 % del gasto de una cuenta y la diferencia visual la dan las fotos propias.
+- **Topes**: `TOPE_MENSUAL` (100 pedidos de texto en Constante, 200 en Imparable) y `TOPE_VIDEOS` (2 al mes) en `lib/ia/acceso.ts`, contados con `uso_de_medios_del_mes`. Cada pedido anota su costo en `uso_ia`.
 - **Reel**: `contenido.video` guarda el clip; al exportar, `videoDe` lo dibuja de fondo y superpone las escenas sin fondo (`EscenaVertical sobreVideo`).
 - **Migración**: `supabase/migrations/20261015000000_medios_con_ia.sql` (bucket con mp4 y función de conteo).
