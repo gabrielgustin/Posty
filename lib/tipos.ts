@@ -1,3 +1,5 @@
+import type { DisenoPieza } from "@/lib/diseno/esquema";
+
 export type Formato = "post" | "carrusel" | "historia" | "reel";
 export type Estado = "pendiente" | "aprobada" | "cambios" | "descartada" | "publicada";
 export type Plan = "inicial" | "avanzado";
@@ -92,6 +94,9 @@ export interface Contenido {
   imagen?: string;
   // Reel (plan Imparable): clip animado del fondo, creado con IA. El texto se le superpone al exportar.
   video?: string;
+  // Diseño de la placa (fondo, colores y posición de los textos). Las piezas viejas no lo tienen y se
+  // dibujan con el diseño por defecto (lib/diseno/por-defecto.ts).
+  diseno?: DisenoPieza;
 }
 
 // Una foto que la marca cargó en su galería (plan Imparable) para humanizar sus piezas.
