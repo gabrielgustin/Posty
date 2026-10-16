@@ -173,10 +173,10 @@ export const PLANES: Record<
   },
   avanzado: {
     nombre: "Imparable",
-    publicaciones: 3,
+    publicaciones: 2,
     historias: 3,
     reels: 1,
-    resumen: "3 publicaciones y 3 historias por semana, más 1 reel al mes",
+    resumen: "2 publicaciones y 3 historias por semana, más 1 reel al mes",
     fotosPropias: true,
   },
 };

@@ -96,7 +96,7 @@ La cuenta va en el primer segmento de la URL; el alta valida el `slug` contra un
 
 ## Planes y cobro
 
-Cupos en `lib/tipos.ts` (`PLANES`): **Constante** (`inicial`: 2 publicaciones y 2 historias por semana) e **Imparable** (`avanzado`: 3 y 3, más 1 reel al mes). **Multimarcas** (varias marcas) se cobra con `precioCm()` en `lib/precios.ts`.
+Cupos en `lib/tipos.ts` (`PLANES`): **Constante** (`inicial`: 2 publicaciones y 2 historias por semana) e **Imparable** (`avanzado`: 2 y 3, más 1 reel al mes). **Multimarcas** (varias marcas) se cobra con `precioCm()` en `lib/precios.ts`.
 
 Hoy el cobro y los cambios de plan o bajas son **manuales**: el cliente los pide por WhatsApp o con "Pedir la baja", y el dueño los carga desde `/admin`.
 

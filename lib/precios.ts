@@ -3,7 +3,7 @@
 // Días del primer mes gratis, antes del primer cobro.
 export const DIAS_DE_PRUEBA = 30;
 
-// Plan Multimarcas: cada marca incluye 3 publicaciones y 3 historias por semana; el reel mensual es opcional.
+// Plan Multimarcas: cada marca incluye 2 publicaciones y 3 historias por semana; el reel mensual es opcional.
 export const PRECIO_REEL_POR_MARCA = 7_500;
 
 export const MARCAS_MINIMAS = 3;

@@ -78,7 +78,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
               <span className="size-4 rounded-[5px] bg-tinta" />
             </span>
             <span>
-              3 publicaciones por semana <span className="font-normal text-suave">en cada marca</span>
+              2 publicaciones por semana <span className="font-normal text-suave">en cada marca</span>
             </span>
           </li>
           <li className="flex items-start gap-3">

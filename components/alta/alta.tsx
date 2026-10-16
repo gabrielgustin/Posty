@@ -355,7 +355,7 @@ export function Alta({
                 <span className="text-[15px]">
                   <span className="block font-semibold">Sumar 1 reel por mes en cada marca</span>
                   <span className="text-sm text-suave">
-                    + {formatoPesos(PRECIO_REEL_POR_MARCA)} por mes por cada marca. Cada marca incluye 3 publicaciones y 4
+                    + {formatoPesos(PRECIO_REEL_POR_MARCA)} por mes por cada marca. Cada marca incluye 2 publicaciones y 3
                     historias por semana.
                   </span>
                 </span>

@@ -144,7 +144,7 @@ export function slugLibre(nombre: string, existentes: string[]) {
   return `${base}-${Date.now().toString(36)}`;
 }
 
-// Cada marca del plan Multimarcas tiene el cupo de 3 publicaciones y 3 historias por semana.
+// Cada marca del plan Multimarcas tiene el cupo de 2 publicaciones y 3 historias por semana.
 export const planDeLaMarca = (d: Pick<DatosAlta, "plan" | "planMarca">): Plan =>
   d.plan === "community-manager" ? "avanzado" : d.plan;
 
