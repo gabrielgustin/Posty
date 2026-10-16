@@ -16,8 +16,9 @@ const ENLACE =
 // Panel lateral (hoja inferior en el celular) con la pieza tal como se va a ver,
 // para reprogramarla o pasar a cambiarla.
 export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; medios?: boolean; onCerrar(): void }) {
-  const { estudio, guardarPieza } = useEstudio();
+  const { estudio, guardarPieza, eliminarPieza } = useEstudio();
   const [aviso, setAviso] = useState<string | null>(null);
+  const [confirmando, setConfirmando] = useState(false);
 
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
@@ -184,6 +185,37 @@ export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; 
             </p>
           </section>
         )}
+
+        <section className="mt-9 border-t border-linea pt-4">
+          {confirmando ? (
+            <div role="alertdialog" aria-label="Confirmar eliminación" className="rounded-xl bg-realce p-4">
+              <p className="text-sm">
+                ¿Eliminar «{pieza.tema}»? No se puede deshacer.
+                {(pieza.estado === "aprobada" || pieza.estado === "publicada") &&
+                  ` Ya está ${pieza.estado === "aprobada" ? "aprobada" : "publicada"}.`}
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => setConfirmando(false)} className="min-h-11 flex-1 rounded-xl border border-linea px-4 text-sm font-medium hover:bg-panel">
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    eliminarPieza(pieza);
+                    onCerrar();
+                  }}
+                  className="min-h-11 flex-1 rounded-xl bg-tinta px-4 text-sm font-medium text-fondo hover:opacity-90"
+                >
+                  Sí, eliminar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirmando(true)} className="min-h-11 w-full rounded-xl px-4 text-sm font-medium text-suave transition hover:bg-realce hover:text-tinta">
+              Eliminar pieza
+            </button>
+          )}
+        </section>
       </aside>
     </div>
   );

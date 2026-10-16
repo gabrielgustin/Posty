@@ -87,6 +87,9 @@ export const repositorioLocal: Repositorio = {
   async guardarPieza(pieza) {
     escribir("piezas", reemplazar(piezas(), pieza));
   },
+  async eliminarPieza(id) {
+    escribir("piezas", piezas().filter((p) => p.id !== id));
+  },
   async listarHistorial() {
     return historial();
   },

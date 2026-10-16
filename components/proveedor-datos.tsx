@@ -16,6 +16,8 @@ interface Datos {
   guardarEstudio(estudio: Estudio): void;
   // Guarda la pieza y, si se indica una acción, la anota en el historial.
   guardarPieza(pieza: Pieza, accion?: Accion, detalle?: string): void;
+  // Elimina la pieza del todo; antes deja constancia en el historial.
+  eliminarPieza(pieza: Pieza): void;
   // Anota un movimiento en el historial sin modificar la pieza (por ejemplo, una descarga).
   anotar(pieza: Pieza, accion: Accion, detalle?: string): void;
   // Borra la cuenta con sus piezas y su historial.
@@ -92,6 +94,12 @@ export function ProveedorDatos({ children }: { children: React.ReactNode }) {
         );
         repositorio.guardarPieza(actualizada).catch(() => void cargar());
         if (accion) anotarEvento(actualizada, accion, detalle);
+      },
+      eliminarPieza(pieza) {
+        // El historial no tiene una acción propia para esto (la base no la admite): queda como "descartada" con el detalle.
+        anotarEvento(pieza, "descartada", `Pieza eliminada: ${pieza.tema}`);
+        setPiezas((lista) => lista.filter((x) => x.id !== pieza.id));
+        repositorio.eliminarPieza(pieza.id).catch(() => void cargar());
       },
       anotar(pieza, accion, detalle) {
         anotarEvento(pieza, accion, detalle);

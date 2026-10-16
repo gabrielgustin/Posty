@@ -105,6 +105,9 @@ export const repositorioSupabase: Repositorio = {
       }),
     );
   },
+  async eliminarPieza(id) {
+    comprobar(await supabase().from("piezas").delete().eq("id", id));
+  },
   async listarHistorial() {
     const filas = comprobar(await supabase().from("eventos").select("*").order("fecha"));
     return (filas as Record<string, unknown>[]).map(aEvento);

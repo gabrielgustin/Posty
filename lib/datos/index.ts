@@ -22,6 +22,7 @@ export const repositorio: Repositorio = {
   guardarEstudio: async (e) => (await elegir()).guardarEstudio(e),
   listarPiezas: async () => (await elegir()).listarPiezas(),
   guardarPieza: async (p) => (await elegir()).guardarPieza(p),
+  eliminarPieza: async (id) => (await elegir()).eliminarPieza(id),
   listarHistorial: async () => (await elegir()).listarHistorial(),
   registrarEvento: async (e) => (await elegir()).registrarEvento(e),
   eliminarEstudio: async (id) => (await elegir()).eliminarEstudio(id),
