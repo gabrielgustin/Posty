@@ -1,5 +1,6 @@
 import type { DisenoPieza, FondoDiseno } from "@/lib/diseno/esquema";
-import { disenoPorDefecto } from "@/lib/diseno/por-defecto";
+import { aplicarPatch, type ResultadoPatch } from "@/lib/diseno/patch";
+import { disenoDe, disenoPorDefecto } from "@/lib/diseno/por-defecto";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { ajustarSobreFondo, rangoDeLuz, zonaDeTexto } from "./contraste";
 import { elegirFondo } from "./elegir";
@@ -62,4 +63,19 @@ export function fondosDelMes(piezas: Pick<Pieza, "fecha" | "contenido">[], fecha
     .filter((p) => p.fecha.startsWith(mes) && p.fecha <= fecha)
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
     .flatMap((p) => (p.contenido.diseno?.fondo.tipo === "codigo" ? [p.contenido.diseno.fondo.id] : []));
+}
+
+// Aplica un patch en el navegador midiendo el contraste de verdad: primero se aplica sin medir para saber
+// cómo queda el fondo, se rasteriza ese fondo y se vuelve a aplicar con sus píxeles.
+export async function aplicarPatchMedido(pieza: ConDiseno, estudio: Estudio, patch: unknown): Promise<ResultadoPatch> {
+  const entrada = { contenido: pieza.contenido, diseno: disenoDe(pieza, estudio) };
+  const ctx = { estudio, formato: pieza.formato };
+  const previo = aplicarPatch(entrada, patch, ctx);
+  if (!previo.ok || previo.diseno.fondo.tipo !== "codigo") return previo;
+  const lienzo = lienzoDe(pieza.formato);
+  const svg = svgDeFondo(previo.diseno.fondo, estudio, lienzo, "medir");
+  if (!svg) return previo;
+  const pixeles = await rasterizar(svg, Math.round(lienzo.ancho * FACTOR_MEDICION), Math.round(lienzo.alto * FACTOR_MEDICION)).catch(() => null);
+  if (!pixeles) return previo;
+  return aplicarPatch(entrada, patch, { ...ctx, medir: (otro) => (otro === svg ? pixeles : null) });
 }

@@ -3,15 +3,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useCambio, VistaPropuesta } from "@/components/ajustes/cambio";
 import { Cumplimiento } from "@/components/cumplimiento";
 import { MarcoInstagram } from "@/components/instagram/marco";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, CAMPO, COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
 import { fechaCorta, fechaLarga } from "@/lib/fechas";
-import { pedirContenido } from "@/lib/ia/cliente";
 import { guionDe } from "@/lib/piezas";
-import { memoriaDe } from "@/lib/memoria";
 import { porRevisar, type Pieza } from "@/lib/tipos";
 
 const PEDIDOS_RAPIDOS = ["Hacelo más corto", "Aclarar que cada caso se evalúa en particular", "Un título más directo"];
@@ -30,7 +29,8 @@ function Bandeja() {
   const [elegida, setElegida] = useState<string | null>(pedida);
   const [modo, setModo] = useState<Modo>(null);
   const [comentario, setComentario] = useState("");
-  const [trabajando, setTrabajando] = useState(false);
+  const cambio = useCambio();
+  const trabajando = cambio.trabajando;
   const [aviso, setAviso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,6 +49,7 @@ function Bandeja() {
     setModo(null);
     setComentario("");
     setError(null);
+    cambio.limpiar();
   }
 
   // Después de decidir, pasa a la siguiente pieza por revisar.
@@ -78,36 +79,16 @@ function Bandeja() {
     if (!pieza) return;
     const pedido = comentario.trim();
     if (!pedido) return;
-    setTrabajando(true);
     setError(null);
-    try {
-      const r = await pedirContenido(estudio!, {
-        tema: pieza.tema,
-        formato: pieza.formato,
-        area: pieza.area,
-        comentario: pedido,
-        anterior: pieza.contenido,
-        memoria: memoriaDe(piezas, pieza.id),
-      });
-      guardarPieza(
-        {
-          ...pieza,
-          // La foto elegida para la portada se conserva al pedir cambios de texto.
-          contenido: pieza.contenido.imagen ? { ...r.contenido, imagen: pieza.contenido.imagen } : r.contenido,
-          estado: "cambios",
-          comentario: pedido,
-          version: pieza.version + 1,
-        },
-        "cambios",
-        pedido,
-      );
-      setAviso(r.aviso ?? "Listo: se rehízo la pieza con tu comentario. Revisala de nuevo.");
-      elegir(pieza.id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Uy, algo falló al rehacer la pieza. Probá de nuevo.");
-    } finally {
-      setTrabajando(false);
-    }
+    // El cambio vuelve como propuesta (antes y después) y se guarda solo al aceptarlo.
+    await cambio.pedir(pieza, pedido);
+  }
+
+  function aceptarCambio() {
+    const guardada = cambio.aceptar();
+    if (!guardada) return;
+    setAviso("Listo: guardamos el cambio. Revisala de nuevo.");
+    elegir(guardada.id);
   }
 
   return (
@@ -320,7 +301,17 @@ function Bandeja() {
                         ))}
                       </div>
                     )}
-                    {error && <p className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+                    {cambio.aclaracion?.piezaId === pieza.id && (
+                      <p role="status" className="mt-3 rounded-xl bg-realce px-3 py-2 text-sm">
+                        {cambio.aclaracion.mensaje}
+                      </p>
+                    )}
+                    {cambio.propuesta?.piezaId === pieza.id && (
+                      <div className="mt-3">
+                        <VistaPropuesta propuesta={cambio.propuesta} onAceptar={aceptarCambio} onDescartar={cambio.descartar} />
+                      </div>
+                    )}
+                    {(error ?? cambio.error) && <p className="mt-3 text-sm text-red-700 dark:text-red-300">{error ?? cambio.error}</p>}
                     <div className="mt-4 flex gap-2">
                       <Boton onClick={() => setModo(null)} disabled={trabajando}>
                         Cancelar
@@ -328,7 +319,7 @@ function Bandeja() {
                       {modo === "cambios" ? (
                         <Boton variante="primario" className="flex-1" disabled={!comentario.trim() || trabajando} onClick={pedirCambios}>
                           <Icono nombre="rehacer" className="size-4" />
-                          {trabajando ? "Rehaciendo la pieza…" : "Rehacer la pieza"}
+                          {trabajando ? "Preparando el cambio…" : "Ver el cambio"}
                         </Boton>
                       ) : (
                         <Boton variante="primario" className="flex-1" onClick={descartar}>

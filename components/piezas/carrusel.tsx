@@ -3,7 +3,7 @@
 import { fuentes, paleta } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
-import { conColores, disenoDeCodigo, FondoDeCodigo } from "./fondo";
+import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
 import { POST, tamanioTitulo } from "./post";
 
 // Una lámina del carrusel (1080 × 1350). La 0 es la portada, la última el cierre
@@ -21,14 +21,16 @@ export function LaminaCarrusel({
   const total = puntos.length + 2;
   const esPortada = indice === 0;
   const esCierre = indice === total - 1;
-  // Un fondo de código se repite en todas las láminas, con los colores ajustados a ese fondo.
-  const codigo = disenoDeCodigo(pieza.contenido);
+  // Un fondo de código se repite en todas las láminas, con los colores ajustados a ese fondo. Con el fondo
+  // clásico o la foto, el diseño (variante, colores y capa) cambia solo la portada; los tamaños, todas.
+  const e = estiloDe(pieza.contenido);
+  const codigo = e.codigo;
   // La foto propia va solo en la portada.
   const foto = esPortada ? pieza.contenido.imagen : undefined;
   const colores = codigo
     ? conColores(paleta(estudio, codigo.fondo.variante ?? "primario"), codigo.colores)
-    : paleta(estudio, esPortada || esCierre ? "primario" : "fondo");
-  const p = foto ? { ...colores, ...SOBRE_FOTO } : colores;
+    : paleta(estudio, esPortada ? (e.variante ?? "primario") : esCierre ? "primario" : "fondo");
+  const p = codigo ? colores : esPortada ? conColores(foto ? { ...colores, ...SOBRE_FOTO } : colores, e.colores) : colores;
   const fondoCodigo = codigo && (
     <FondoDeCodigo estudio={estudio} fondo={codigo.fondo} oscurecer={codigo.oscurecer} lienzo={POST} />
   );
@@ -78,25 +80,47 @@ export function LaminaCarrusel({
             <Simbolo estudio={estudio} alto={680} color={p.texto} acento={p.acento} />
           </div>
         )}
-        <LogoEstudio estudio={estudio} alto={64} color={p.texto} />
-        <div style={{ marginTop: "auto", marginBottom: 90, position: "relative" }}>
-          <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", color: p.acento }}>
-            {pieza.area}
-          </div>
-          <div
-            style={{
-              marginTop: 30,
-              fontFamily: f.titulo,
-              fontSize: tamanioTitulo(titulo, 108),
-              fontWeight: 700,
-              lineHeight: 1.03,
-              letterSpacing: "-0.02em",
-              textWrap: "balance",
-            }}
-          >
-            {titulo}
-          </div>
-          <div style={{ marginTop: 32, fontSize: 42, lineHeight: 1.3, color: p.suave }}>{bajada}</div>
+        {!codigo && <Capa opacidad={e.oscurecer} />}
+        {e.ver("logo") && (
+          <AlinearLogo alineacion={e.alineacion("logo")}>
+            <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} />
+          </AlinearLogo>
+        )}
+        <div style={{ marginTop: "auto", marginBottom: 90, position: "relative", ...alinear(e.alineacion("titulo")) }}>
+          {e.ver("area") && (
+            <div
+              style={{
+                fontSize: 26 * e.tam("area"),
+                fontWeight: 600,
+                letterSpacing: "0.18em",
+                textTransform: "uppercase",
+                color: p.acento,
+                ...alinear(e.alineacion("area")),
+              }}
+            >
+              {pieza.area}
+            </div>
+          )}
+          {e.ver("titulo") && (
+            <div
+              style={{
+                marginTop: 30,
+                fontFamily: f.titulo,
+                fontSize: tamanioTitulo(titulo, 108 * e.tam("titulo")),
+                fontWeight: 700,
+                lineHeight: 1.03,
+                letterSpacing: "-0.02em",
+                textWrap: "balance",
+              }}
+            >
+              {titulo}
+            </div>
+          )}
+          {e.ver("bajada") && (
+            <div style={{ marginTop: 32, fontSize: 42 * e.tam("bajada"), lineHeight: 1.3, color: p.suave, ...alinear(e.alineacion("bajada")) }}>
+              {bajada}
+            </div>
+          )}
           <div
             style={{
               marginTop: 64,
@@ -123,10 +147,10 @@ export function LaminaCarrusel({
     return (
       <div style={base}>
         {fondoCodigo}
-        <LogoEstudio estudio={estudio} alto={64} color={p.texto} />
+        <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} />
         <div style={{ marginTop: "auto", marginBottom: 90 }}>
           <div style={{ width: 96, height: 8, background: p.acento, borderRadius: 8 }} />
-          <div style={{ marginTop: 44, fontFamily: f.titulo, fontSize: 76, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", textWrap: "balance" }}>
+          <div style={{ marginTop: 44, fontFamily: f.titulo, fontSize: 76 * e.tam("cierre"), fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", textWrap: "balance" }}>
             {cierre}
           </div>
           {estudio.aclaracion && <div style={{ marginTop: 44, fontSize: 30, lineHeight: 1.4, color: p.suave }}>{estudio.aclaracion}</div>}
@@ -141,20 +165,20 @@ export function LaminaCarrusel({
     <div style={base}>
       {fondoCodigo}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <LogoEstudio estudio={estudio} alto={52} color={p.texto} soloSimbolo={estudio.logo.tipo === "simbolo"} />
+        <LogoEstudio estudio={estudio} alto={52 * e.tam("logo")} color={p.texto} soloSimbolo={estudio.logo.tipo === "simbolo"} />
         <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: p.suave }}>
           {titulo.length > 34 ? pieza.area : titulo}
         </span>
       </div>
       <div style={{ marginTop: "auto", marginBottom: 100 }}>
-        <div style={{ fontFamily: f.titulo, fontSize: 200, fontWeight: 700, lineHeight: 0.9, color: p.acento, letterSpacing: "-0.04em" }}>
+        <div style={{ fontFamily: f.titulo, fontSize: 200 * e.tam("puntos"), fontWeight: 700, lineHeight: 0.9, color: p.acento, letterSpacing: "-0.04em" }}>
           {String(indice).padStart(2, "0")}
         </div>
-        <div style={{ marginTop: 48, fontFamily: f.titulo, fontSize: 78, fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", textWrap: "balance" }}>
+        <div style={{ marginTop: 48, fontFamily: f.titulo, fontSize: 78 * e.tam("puntos"), fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", textWrap: "balance" }}>
           {punto.titulo}
         </div>
         {punto.texto && (
-          <div style={{ marginTop: 34, fontSize: 42, lineHeight: 1.35, color: p.suave, textWrap: "pretty" }}>{punto.texto}</div>
+          <div style={{ marginTop: 34, fontSize: 42 * e.tam("puntos"), lineHeight: 1.35, color: p.suave, textWrap: "pretty" }}>{punto.texto}</div>
         )}
       </div>
       {pie}

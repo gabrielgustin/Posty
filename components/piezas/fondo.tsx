@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useMemo } from "react";
-import { validarDiseno, type ColoresDiseno, type FondoDiseno } from "@/lib/diseno/esquema";
-import type { Paleta } from "@/lib/marca";
+import { validarDiseno, type AlineacionDiseno, type ColoresDiseno, type FondoDiseno, type NombreElemento } from "@/lib/diseno/esquema";
+import type { Paleta, Variante } from "@/lib/marca";
 import { svgDeFondo } from "@/lib/fondos/registro";
 import type { Lienzo } from "@/lib/fondos/tipos";
 import type { Contenido, Estudio } from "@/lib/tipos";
@@ -22,6 +22,56 @@ export function disenoDeCodigo(contenido: Contenido): DisenoDeCodigo | null {
   const r = validarDiseno(contenido.diseno);
   if (!r.ok || r.diseno.fondo.tipo !== "codigo") return null;
   return { fondo: r.diseno.fondo, colores: r.diseno.colores, oscurecer: r.diseno.oscurecer };
+}
+
+// Lo que el diseño de una pieza le cambia a la plantilla. Sin diseño (o con uno inválido) no cambia nada:
+// las plantillas solo agregan estilos cuando un valor difiere del de siempre, así las piezas viejas quedan
+// idénticas. La posición, la visibilidad y la alineación son de la portada; el tamaño, de todas las láminas.
+export interface Estilo {
+  codigo: DisenoDeCodigo | null;
+  colores: ColoresDiseno;
+  // Capa oscura sobre la foto o el fondo clásico (en los de código la dibuja FondoDeCodigo).
+  oscurecer: number;
+  // Variante elegida para el fondo clásico de la portada.
+  variante?: Variante;
+  tam: (el: NombreElemento) => number;
+  ver: (el: NombreElemento) => boolean;
+  alineacion: (el: NombreElemento) => AlineacionDiseno;
+}
+
+const NEUTRO: Estilo = { codigo: null, colores: {}, oscurecer: 0, tam: () => 1, ver: () => true, alineacion: () => "izquierda" };
+
+export function estiloDe(contenido: Contenido): Estilo {
+  if (!contenido.diseno) return NEUTRO;
+  const r = validarDiseno(contenido.diseno);
+  if (!r.ok) return NEUTRO;
+  const d = r.diseno;
+  return {
+    codigo: disenoDeCodigo(contenido),
+    colores: d.colores,
+    oscurecer: d.fondo.tipo === "codigo" && !contenido.imagen ? 0 : d.oscurecer,
+    variante: d.fondo.tipo === "clasico" ? d.fondo.variante : undefined,
+    tam: (el) => d.elementos[el].tamano,
+    ver: (el) => d.elementos[el].visible,
+    alineacion: (el) => d.elementos[el].alineacion,
+  };
+}
+
+// Estilos de alineación de un bloque de texto de la portada, solo si no es la de siempre (izquierda).
+export function alinear(a: AlineacionDiseno): React.CSSProperties {
+  return a === "izquierda" ? {} : { textAlign: a === "centro" ? "center" : "right" };
+}
+
+// El logo se alinea como un bloque flexible; a la izquierda queda tal cual (sin envoltorio).
+export function AlinearLogo({ alineacion, children }: { alineacion: AlineacionDiseno; children: React.ReactNode }) {
+  if (alineacion === "izquierda") return children;
+  return <div style={{ display: "flex", justifyContent: alineacion === "centro" ? "center" : "flex-end" }}>{children}</div>;
+}
+
+// Capa oscura detrás del contenido (sobre la foto o el color liso).
+export function Capa({ opacidad }: { opacidad: number }) {
+  if (opacidad <= 0) return null;
+  return <div style={{ position: "absolute", inset: 0, zIndex: -1, background: `rgba(0,0,0,${opacidad})` }} />;
 }
 
 // Paleta de la plantilla con los colores que el diseño pisa.

@@ -3,7 +3,7 @@
 import { fuentes, paleta, variantePorId } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
-import { conColores, disenoDeCodigo, FondoDeCodigo } from "./fondo";
+import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
 
 export const POST = { ancho: 1080, alto: 1350 };
 
@@ -23,14 +23,12 @@ export function PlantillaPost({
   pieza: Pick<Pieza, "id" | "area" | "contenido">;
   refNodo?: React.Ref<HTMLDivElement>;
 }) {
-  // Con un fondo de código, el diseño manda: su variante, sus colores ajustados y su capa.
-  const codigo = disenoDeCodigo(pieza.contenido);
+  // Con diseño, manda el diseño: fondo, variante, colores, tamaños y, en la portada, visibilidad y alineación.
+  const e = estiloDe(pieza.contenido);
+  const codigo = e.codigo;
   const foto = pieza.contenido.imagen;
-  const p = codigo
-    ? conColores(paleta(estudio, codigo.fondo.variante ?? variantePorId(pieza.id)), codigo.colores)
-    : foto
-      ? { ...paleta(estudio, variantePorId(pieza.id)), ...SOBRE_FOTO }
-      : paleta(estudio, variantePorId(pieza.id));
+  const variante = codigo?.fondo.variante ?? e.variante ?? variantePorId(pieza.id);
+  const p = conColores(foto && !codigo ? { ...paleta(estudio, variante), ...SOBRE_FOTO } : paleta(estudio, variante), e.colores);
   const f = fuentes(estudio);
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
 
@@ -60,46 +58,71 @@ export function PlantillaPost({
           <Simbolo estudio={estudio} alto={620} color={p.texto} acento={p.acento} />
         </div>
       )}
+      <Capa opacidad={e.oscurecer} />
 
-      <LogoEstudio estudio={estudio} alto={64} color={p.texto} />
+      {e.ver("logo") && (
+        <AlinearLogo alineacion={e.alineacion("logo")}>
+          <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} />
+        </AlinearLogo>
+      )}
 
       <div style={{ marginTop: "auto", position: "relative" }}>
-        <div
-          style={{
-            fontSize: 26,
-            fontWeight: 600,
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
-            color: p.acento,
-          }}
-        >
-          {pieza.area}
-        </div>
-        <div
-          style={{
-            marginTop: 28,
-            fontFamily: f.titulo,
-            fontSize: tamanioTitulo(titulo, 92),
-            fontWeight: 700,
-            lineHeight: 1.04,
-            letterSpacing: "-0.02em",
-            textWrap: "balance",
-          }}
-        >
-          {titulo}
-        </div>
-        <div style={{ marginTop: 28, fontSize: 38, lineHeight: 1.3, color: p.suave }}>{bajada}</div>
+        {e.ver("area") && (
+          <div
+            style={{
+              fontSize: 26 * e.tam("area"),
+              fontWeight: 600,
+              letterSpacing: "0.18em",
+              textTransform: "uppercase",
+              color: p.acento,
+              ...alinear(e.alineacion("area")),
+            }}
+          >
+            {pieza.area}
+          </div>
+        )}
+        {e.ver("titulo") && (
+          <div
+            style={{
+              marginTop: 28,
+              fontFamily: f.titulo,
+              fontSize: tamanioTitulo(titulo, 92 * e.tam("titulo")),
+              fontWeight: 700,
+              lineHeight: 1.04,
+              letterSpacing: "-0.02em",
+              textWrap: "balance",
+              ...alinear(e.alineacion("titulo")),
+            }}
+          >
+            {titulo}
+          </div>
+        )}
+        {e.ver("bajada") && (
+          <div style={{ marginTop: 28, fontSize: 38 * e.tam("bajada"), lineHeight: 1.3, color: p.suave, ...alinear(e.alineacion("bajada")) }}>
+            {bajada}
+          </div>
+        )}
 
-        <div style={{ marginTop: 56, display: "flex", flexDirection: "column", gap: 22 }}>
-          {puntos.slice(0, 4).map((punto, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
-              <span style={{ fontSize: 30, fontWeight: 700, color: p.acento, minWidth: 40 }}>
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span style={{ fontSize: 36, fontWeight: 500, lineHeight: 1.25 }}>{punto.titulo}</span>
-            </div>
-          ))}
-        </div>
+        {e.ver("puntos") && (
+          <div style={{ marginTop: 56, display: "flex", flexDirection: "column", gap: 22 }}>
+            {puntos.slice(0, 4).map((punto, i) => (
+              <div
+                key={i}
+                style={{
+                  display: "flex",
+                  alignItems: "baseline",
+                  gap: 24,
+                  ...(e.alineacion("puntos") === "izquierda" ? {} : { justifyContent: e.alineacion("puntos") === "centro" ? "center" : "flex-end" }),
+                }}
+              >
+                <span style={{ fontSize: 30 * e.tam("puntos"), fontWeight: 700, color: p.acento, minWidth: 40 }}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span style={{ fontSize: 36 * e.tam("puntos"), fontWeight: 500, lineHeight: 1.25 }}>{punto.titulo}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div
@@ -116,7 +139,9 @@ export function PlantillaPost({
           position: "relative",
         }}
       >
-        <span style={{ lineHeight: 1.3 }}>{cierre}</span>
+        <span style={{ lineHeight: 1.3, ...(e.tam("cierre") === 1 ? {} : { fontSize: 26 * e.tam("cierre") }) }}>
+          {e.ver("cierre") ? cierre : null}
+        </span>
         <span style={{ fontWeight: 600, color: p.texto, whiteSpace: "nowrap" }}>@{estudio.usuario}</span>
       </div>
     </div>

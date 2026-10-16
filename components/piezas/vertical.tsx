@@ -4,7 +4,7 @@ import { fuentes, paleta, type Variante } from "@/lib/marca";
 import type { Escena } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
-import { conColores, disenoDeCodigo, FondoDeCodigo } from "./fondo";
+import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
 import { tamanioTitulo } from "./post";
 
 export const VERTICAL = { ancho: 1080, alto: 1920 };
@@ -28,17 +28,29 @@ export function EscenaVertical({
   sobreVideo?: boolean;
 }) {
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
+  const e = estiloDe(pieza.contenido);
+  const portada = escena.tipo === "portada";
   const variante: Variante =
-    escena.tipo === "lista" ? "fondo" : escena.tipo === "punto" ? (escena.indice % 2 === 0 ? "fondo" : "secundario") : "primario";
+    escena.tipo === "lista"
+      ? "fondo"
+      : escena.tipo === "punto"
+        ? escena.indice % 2 === 0
+          ? "fondo"
+          : "secundario"
+        : portada
+          ? (e.variante ?? "primario")
+          : "primario";
   // Un fondo de código se repite en todas las escenas (salvo sobre el clip del reel, que va sin fondo).
-  const codigo = sobreVideo ? null : disenoDeCodigo(pieza.contenido);
+  const codigo = sobreVideo ? null : e.codigo;
   // La foto propia va solo en la portada de la historia o del reel.
   const foto = escena.tipo === "portada" ? pieza.contenido.imagen : undefined;
+  // Con el fondo clásico o la foto, los colores y la capa del diseño cambian solo la portada.
+  const base = foto || sobreVideo ? { ...paleta(estudio, variante), ...SOBRE_FOTO } : paleta(estudio, variante);
   const p = codigo
     ? conColores(paleta(estudio, codigo.fondo.variante ?? "primario"), codigo.colores)
-    : foto || sobreVideo
-      ? { ...paleta(estudio, variante), ...SOBRE_FOTO }
-      : paleta(estudio, variante);
+    : portada && !sobreVideo
+      ? conColores(base, e.colores)
+      : base;
   const f = fuentes(estudio);
   let orden = 0;
   const entra = (extra: React.CSSProperties = {}): React.CSSProperties =>
@@ -78,44 +90,59 @@ export function EscenaVertical({
           <Simbolo estudio={estudio} alto={860} color={p.texto} acento={p.acento} />
         </div>
       )}
+      {portada && !codigo && !sobreVideo && <Capa opacidad={e.oscurecer} />}
 
-      {escena.tipo === "portada" && (
+      {portada && (
         <div style={{ position: "relative" }}>
-          <div style={entra()}>
-            <LogoEstudio estudio={estudio} alto={76} color={p.texto} />
-          </div>
-          <div
-            style={entra({
-              marginTop: 150,
-              fontSize: 32,
-              fontWeight: 600,
-              letterSpacing: "0.18em",
-              textTransform: "uppercase",
-              color: p.acento,
-            })}
-          >
-            {pieza.area}
-          </div>
-          <div
-            style={entra({
-              marginTop: 36,
-              fontFamily: f.titulo,
-              fontSize: tamanioTitulo(titulo, 128),
-              fontWeight: 700,
-              lineHeight: 1.03,
-              letterSpacing: "-0.025em",
-              textWrap: "balance",
-            })}
-          >
-            {titulo}
-          </div>
-          <div style={entra({ marginTop: 44, fontSize: 50, lineHeight: 1.3, color: p.suave })}>{bajada}</div>
+          {e.ver("logo") && (
+            <div style={entra()}>
+              <AlinearLogo alineacion={e.alineacion("logo")}>
+                <LogoEstudio estudio={estudio} alto={76 * e.tam("logo")} color={p.texto} />
+              </AlinearLogo>
+            </div>
+          )}
+          {e.ver("area") && (
+            <div
+              style={entra({
+                marginTop: 150,
+                fontSize: 32 * e.tam("area"),
+                fontWeight: 600,
+                letterSpacing: "0.18em",
+                textTransform: "uppercase",
+                color: p.acento,
+                ...alinear(e.alineacion("area")),
+              })}
+            >
+              {pieza.area}
+            </div>
+          )}
+          {e.ver("titulo") && (
+            <div
+              style={entra({
+                marginTop: 36,
+                fontFamily: f.titulo,
+                fontSize: tamanioTitulo(titulo, 128 * e.tam("titulo")),
+                fontWeight: 700,
+                lineHeight: 1.03,
+                letterSpacing: "-0.025em",
+                textWrap: "balance",
+                ...alinear(e.alineacion("titulo")),
+              })}
+            >
+              {titulo}
+            </div>
+          )}
+          {e.ver("bajada") && (
+            <div style={entra({ marginTop: 44, fontSize: 50 * e.tam("bajada"), lineHeight: 1.3, color: p.suave, ...alinear(e.alineacion("bajada")) })}>
+              {bajada}
+            </div>
+          )}
         </div>
       )}
 
       {escena.tipo === "lista" && (
         <div style={{ position: "relative" }}>
-          <div style={entra({ fontFamily: f.titulo, fontSize: 58, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", textWrap: "balance" })}>
+          <div style={entra({ fontFamily: f.titulo, fontSize: 58 * e.tam("titulo"), fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", textWrap: "balance" })}>
             {titulo}
           </div>
           <div style={{ marginTop: 80, display: "flex", flexDirection: "column", gap: 62 }}>
@@ -138,8 +165,8 @@ export function EscenaVertical({
                   {i + 1}
                 </span>
                 <div>
-                  <div style={{ fontFamily: f.titulo, fontSize: 60, fontWeight: 700, lineHeight: 1.12, letterSpacing: "-0.015em" }}>{punto.titulo}</div>
-                  {punto.texto && <div style={{ marginTop: 14, fontSize: 40, lineHeight: 1.32, color: p.suave }}>{punto.texto}</div>}
+                  <div style={{ fontFamily: f.titulo, fontSize: 60 * e.tam("puntos"), fontWeight: 700, lineHeight: 1.12, letterSpacing: "-0.015em" }}>{punto.titulo}</div>
+                  {punto.texto && <div style={{ marginTop: 14, fontSize: 40 * e.tam("puntos"), lineHeight: 1.32, color: p.suave }}>{punto.texto}</div>}
                 </div>
               </div>
             ))}
@@ -149,14 +176,14 @@ export function EscenaVertical({
 
       {escena.tipo === "punto" && (
         <div style={{ position: "relative" }}>
-          <div style={entra({ fontFamily: f.titulo, fontSize: 300, fontWeight: 700, lineHeight: 0.85, color: p.acento, letterSpacing: "-0.05em" })}>
+          <div style={entra({ fontFamily: f.titulo, fontSize: 300 * e.tam("puntos"), fontWeight: 700, lineHeight: 0.85, color: p.acento, letterSpacing: "-0.05em" })}>
             {String(escena.indice + 1).padStart(2, "0")}
           </div>
           <div
             style={entra({
               marginTop: 64,
               fontFamily: f.titulo,
-              fontSize: tamanioTitulo(escena.punto.titulo, 124),
+              fontSize: tamanioTitulo(escena.punto.titulo, 124 * e.tam("puntos")),
               fontWeight: 700,
               lineHeight: 1.04,
               letterSpacing: "-0.025em",
@@ -166,7 +193,7 @@ export function EscenaVertical({
             {escena.punto.titulo}
           </div>
           {escena.punto.texto && (
-            <div style={entra({ marginTop: 44, fontSize: 50, lineHeight: 1.32, color: p.suave, textWrap: "pretty" })}>
+            <div style={entra({ marginTop: 44, fontSize: 50 * e.tam("puntos"), lineHeight: 1.32, color: p.suave, textWrap: "pretty" })}>
               {escena.punto.texto}
             </div>
           )}
@@ -180,7 +207,7 @@ export function EscenaVertical({
             style={entra({
               marginTop: 56,
               fontFamily: f.titulo,
-              fontSize: 96,
+              fontSize: 96 * e.tam("cierre"),
               fontWeight: 700,
               lineHeight: 1.08,
               letterSpacing: "-0.025em",
@@ -190,7 +217,7 @@ export function EscenaVertical({
             {cierre}
           </div>
           <div style={entra({ marginTop: 110 })}>
-            <LogoEstudio estudio={estudio} alto={92} color={p.texto} />
+            <LogoEstudio estudio={estudio} alto={92 * e.tam("logo")} color={p.texto} />
           </div>
           <div style={entra({ marginTop: 36, fontSize: 40, fontWeight: 600 })}>@{estudio.usuario}</div>
           {estudio.aclaracion && (

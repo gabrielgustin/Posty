@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useCambio, VistaPropuesta } from "@/components/ajustes/cambio";
 import { Cumplimiento } from "@/components/cumplimiento";
 import { MarcoInstagram } from "@/components/instagram/marco";
 import { Miniatura } from "@/components/piezas/miniatura";
@@ -10,8 +11,6 @@ import { Boton, CAMPO, Icono } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
 import { copiar, descargarTodo, descripcionDe } from "@/lib/exportar";
 import { fechaCorta } from "@/lib/fechas";
-import { pedirContenido } from "@/lib/ia/cliente";
-import { memoriaDe } from "@/lib/memoria";
 import { FORMATOS, porRevisar, type Pieza } from "@/lib/tipos";
 import type { Armado } from "./armado";
 import { MediosDeLaPieza } from "./medios-de-la-pieza";
@@ -55,7 +54,8 @@ export function PiezasDelMes({
     tema: false,
     error: null,
   });
-  const [rehaciendo, setRehaciendo] = useState<string | null>(null);
+  const cambio = useCambio();
+  const rehaciendo = cambio.trabajando ? (borrador.id ?? "") : null;
   const [aviso, setAviso] = useState<string | null>(null);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [bajando, setBajando] = useState<string | null>(null);
@@ -89,7 +89,6 @@ export function PiezasDelMes({
     setBorrador((b) => ({ ...(b.id === (actual?.id ?? null) ? b : { texto: "", tema: false, error: null }), ...cambio, id: actual?.id ?? null }));
   const setPedido = (texto: string) => escribir({ texto });
   const setConfirmarTema = (tema: boolean) => escribir({ tema });
-  const setError = (e: string | null) => escribir({ error: e });
 
   if (!estudio) return null;
 
@@ -130,38 +129,14 @@ export function PiezasDelMes({
       setConfirmarTema(true);
       return;
     }
-    setConfirmarTema(false);
-    setRehaciendo(actual.id);
-    setError(null);
+    // El cambio vuelve como una propuesta (antes y después); se guarda solo si la persona la acepta.
+    escribir({ tema: false, error: null });
     setAviso(null);
-    try {
-      const r = await pedirContenido(estudio!, {
-        tema: actual.tema,
-        formato: actual.formato,
-        area: actual.area,
-        comentario: limpio,
-        anterior: actual.contenido,
-        memoria: memoriaDe(piezas, actual.id),
-      });
-      guardarPieza(
-        {
-          ...actual,
-          // La foto elegida para la portada se conserva al pedir cambios de texto.
-          contenido: actual.contenido.imagen ? { ...r.contenido, imagen: actual.contenido.imagen } : r.contenido,
-          estado: "cambios",
-          comentario: limpio,
-          version: actual.version + 1,
-        },
-        "cambios",
-        limpio,
-      );
-      setPedido("");
-      setAviso(r.aviso ?? "Listo, ya la cambiamos. Mirala de nuevo y aprobala si te gusta.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Uy, no pudimos cambiarla. Probá de nuevo.");
-    } finally {
-      setRehaciendo(null);
-    }
+    if (await cambio.pedir(actual, limpio)) setPedido("");
+  }
+
+  function aceptarCambio() {
+    if (cambio.aceptar()) setAviso("Listo, guardamos el cambio. Mirala de nuevo y aprobala si te gusta.");
   }
 
   function quitar(pieza: Pieza) {
@@ -417,7 +392,18 @@ export function PiezasDelMes({
                         <Icono nombre="enviar" className="size-4" />
                       </Boton>
                     </form>
-                    {rehaciendo === actual.id && <p className="mt-2 text-sm text-suave">Cambiando la pieza…</p>}
+                    {rehaciendo !== null && propio && <p className="mt-2 text-sm text-suave">Preparando el cambio…</p>}
+                    {cambio.aclaracion?.piezaId === actual.id && (
+                      <p role="status" className="mt-2.5 rounded-xl bg-realce px-3 py-2 text-sm">
+                        {cambio.aclaracion.mensaje}
+                      </p>
+                    )}
+                    {cambio.propuesta?.piezaId === actual.id && (
+                      <div className="mt-3">
+                        <VistaPropuesta propuesta={cambio.propuesta} onAceptar={aceptarCambio} onDescartar={cambio.descartar} />
+                      </div>
+                    )}
+                    {cambio.error && propio && <p className="mt-2 text-sm text-red-600">{cambio.error}</p>}
                     {confirmarTema && (
                       <div className="mt-3 rounded-xl bg-sol/30 p-3 text-sm">
                         <p className="font-semibold">Parece que querés cambiar el tema</p>

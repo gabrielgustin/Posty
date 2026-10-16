@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useCambio, VistaPropuesta } from "@/components/ajustes/cambio";
+import { Miniatura } from "@/components/piezas/miniatura";
 import { Escalado } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { EscenaVertical, VERTICAL } from "@/components/piezas/vertical";
@@ -9,6 +11,8 @@ import { imagenesDe, videoDe } from "@/lib/exportar";
 import { disenoConFondo, FACTOR_MEDICION, rasterizar } from "@/lib/fondos/diseno";
 import { FONDOS, lienzoDe, paramsPorDefecto, svgDeFondo } from "@/lib/fondos/registro";
 import { CATEGORIAS, type Categoria, type DefinicionFondo } from "@/lib/fondos/tipos";
+import { ajusteDeEjemplo } from "@/lib/ia/ajustar-ejemplo";
+import { entradaDe, interpretar } from "@/lib/ia/interpretar-ajuste";
 import type { Estudio, Formato, Pieza } from "@/lib/tipos";
 
 // Muestra interna (solo desarrollo): cada fondo con la marca actual y dos paletas de prueba, dibujado con
@@ -115,6 +119,58 @@ function Tarjeta({ estudio, formato, def }: { estudio: Estudio; formato: Formato
   );
 }
 
+const PEDIDOS = ["Poné el título más grande", "Centrá todo", "Usá otro estilo de fondo", "Fondo más oscuro", "Mové el logo arriba a la derecha", "Hacelo más corto"];
+
+// "¿Querés cambiar algo?" con el componente real, pero resuelto en el navegador con el intérprete sin IA:
+// no llama al servidor ni guarda nada. Sirve para revisar la vista antes y después.
+function ProbarCambios({ estudio }: { estudio: Estudio }) {
+  const [pieza, setPieza] = useState<Pieza>(() => ({ ...piezaDe(estudio, "post", FONDOS[0]), id: "muestra-cambios", tema: "Qué hacer en los primeros días" }));
+  const [pedido, setPedido] = useState("");
+  const cambio = useCambio({
+    pedir: async (marca, p, texto) => {
+      const datos = { estudio: { ...marca, colores: marca.colores }, pieza: p, pedido: texto };
+      const entrada = entradaDe(p, marca);
+      return interpretar(datos, entrada, ajusteDeEjemplo(datos, entrada)).respuesta;
+    },
+    guardar: setPieza,
+  });
+  return (
+    <section className="mt-6 rounded-2xl border p-4" data-probar-cambios>
+      <h2 className="text-sm font-semibold">Probar “¿Querés cambiar algo?” (sin IA, no guarda)</h2>
+      <div className="mt-3 grid gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
+        <Miniatura estudio={estudio} pieza={pieza} className="rounded-lg" />
+        <div className="min-w-0">
+          <div className="flex flex-wrap gap-1.5">
+            {PEDIDOS.map((p) => (
+              <button key={p} type="button" onClick={() => void cambio.pedir(pieza, p)} className="rounded-full border px-3 py-1 text-xs">
+                {p}
+              </button>
+            ))}
+          </div>
+          <form
+            className="mt-2 flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void cambio.pedir(pieza, pedido);
+            }}
+          >
+            <input value={pedido} onChange={(e) => setPedido(e.target.value)} className="min-w-0 flex-1 rounded-lg border px-2 py-1 text-sm" aria-label="Pedido" />
+            <button className="rounded-lg border px-3 text-sm">Pedir</button>
+          </form>
+          {cambio.trabajando && <p className="mt-2 text-sm">Preparando el cambio…</p>}
+          {cambio.aclaracion && <p className="mt-2 rounded-lg bg-neutral-100 px-3 py-2 text-sm" data-aclaracion>{cambio.aclaracion.mensaje}</p>}
+          {cambio.error && <p className="mt-2 text-sm text-red-600">{cambio.error}</p>}
+          {cambio.propuesta && (
+            <div className="mt-3 max-w-md">
+              <VistaPropuesta propuesta={cambio.propuesta} onAceptar={() => cambio.aceptar()} onDescartar={cambio.descartar} />
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function MuestraFondos() {
   const { estudio } = useEstudio();
   const [categoria, setCategoria] = useState<Categoria>("minimalista");
@@ -126,6 +182,7 @@ export function MuestraFondos() {
   return (
     <div className="mx-auto max-w-6xl p-4">
       <h1 className="text-xl font-semibold">Fondos ({FONDOS.length})</h1>
+      <ProbarCambios estudio={estudio} />
       <div className="mt-3 flex flex-wrap gap-2 text-sm">
         {(Object.keys(CATEGORIAS) as Categoria[]).map((c) => (
           <button key={c} onClick={() => setCategoria(c)} className={`rounded-full border px-3 py-1 ${c === categoria ? "bg-neutral-900 text-white" : ""}`}>
