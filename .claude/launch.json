@@ -1,0 +1,28 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "posty-dev",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "dev",
+        "-p",
+        "3900"
+      ],
+      "port": 3900
+    },
+    {
+      "name": "posty-build",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "start",
+        "-p",
+        "3902"
+      ],
+      "port": 3902,
+      "url": "http://127.0.0.1:3902"
+    }
+  ]
+}
