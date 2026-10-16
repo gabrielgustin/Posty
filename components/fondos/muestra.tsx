@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useCambio, VistaPropuesta } from "@/components/ajustes/cambio";
+import { OfertaFondoIA, useCambio, VistaPropuesta } from "@/components/ajustes/cambio";
 import { Miniatura } from "@/components/piezas/miniatura";
 import { Escalado } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
@@ -159,6 +159,7 @@ function ProbarCambios({ estudio }: { estudio: Estudio }) {
           </form>
           {cambio.trabajando && <p className="mt-2 text-sm">Preparando el cambio…</p>}
           {cambio.aclaracion && <p className="mt-2 rounded-lg bg-neutral-100 px-3 py-2 text-sm" data-aclaracion>{cambio.aclaracion.mensaje}</p>}
+          <OfertaFondoIA cambio={cambio} pieza={pieza} />
           {cambio.error && <p className="mt-2 text-sm text-red-600">{cambio.error}</p>}
           {cambio.propuesta && (
             <div className="mt-3 max-w-md">

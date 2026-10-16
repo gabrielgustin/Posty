@@ -29,6 +29,8 @@ export interface PedidoAjuste {
 export type RespuestaAjuste =
   | { tipo: "patch"; mensaje: string; patch: Patch }
   | { tipo: "aclaracion"; mensaje: string; fondos?: string[] }
+  // Pidió un fondo creado con IA: la pantalla ofrece crearlo (con `descripcion`) y, de alternativa, estos de la biblioteca.
+  | { tipo: "fondoIA"; mensaje: string; descripcion: string; fondos: string[] }
   | { tipo: "error"; mensaje: string };
 
 export const EsquemaRespuestaModelo = z.object({
@@ -66,10 +68,12 @@ export function interpretar(p: PedidoAjuste, entrada: Entrada, r: RespuestaModel
   if (r.tipo === "aclaracion") return { respuesta: { tipo: "aclaracion", mensaje: r.mensaje, fondos: r.fondos.filter((id) => fondoPorId(id)) }, errores: [] };
   if (r.tipo === "fondoIA") {
     const fondos = sugeridos(p, r.fondos);
+    const descripcion = (r.descripcionFondo.trim() || p.pedido.trim()).slice(0, 300);
     return {
       respuesta: {
-        tipo: "aclaracion",
-        mensaje: `Todavía no creamos fondos con IA. Por ahora te propongo estos de la biblioteca: ${nombres(fondos)}. ¿Probamos con alguno?`,
+        tipo: "fondoIA",
+        mensaje: `Puedo crear un fondo con IA a partir de lo que pediste. Si no, también te sirven estos de la biblioteca: ${nombres(fondos)}.`,
+        descripcion,
         fondos,
       },
       errores: [],

@@ -7,6 +7,7 @@ import { useEstudio } from "@/components/proveedor-datos";
 import { CAMPO, EtiquetaEstado, EtiquetaFormato, Icono } from "@/components/ui";
 import { fechaCorta, fechaLarga } from "@/lib/fechas";
 import { PLANES, porRevisar, type Pieza } from "@/lib/tipos";
+import { FondoIAPieza } from "./fondo-ia";
 import { MediosDeLaPieza } from "./medios-de-la-pieza";
 
 const ENLACE =
@@ -31,6 +32,8 @@ export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; 
   function elegirFoto(src: string | undefined) {
     const { imagen: _anterior, ...resto } = pieza.contenido;
     void _anterior;
+    // Si la portada era un fondo con IA, su diseño (colores medidos, capa oscura) ya no corresponde.
+    if (resto.diseno?.fondo.tipo === "ia") delete resto.diseno;
     guardarPieza({ ...pieza, contenido: src ? { ...resto, imagen: src } : resto }, "editada", src ? "Eligió una foto propia" : "Quitó la foto");
   }
 
@@ -112,6 +115,8 @@ export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; 
             <MediosDeLaPieza key={pieza.id} pieza={pieza} />
           </div>
         )}
+
+        {!cerrada && medios && PLANES[estudio.plan].fotosPropias && <FondoIAPieza key={`ia-${pieza.id}`} pieza={pieza} />}
 
         {!cerrada && PLANES[estudio.plan].fotosPropias && (
           <section className="mt-7">

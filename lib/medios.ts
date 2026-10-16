@@ -93,3 +93,43 @@ export async function generarVideo(
     return { ok: false, motivo: "fallo", aviso: "Se cortó la conexión. Probá de nuevo." };
   }
 }
+
+export interface PedidoFondoIA {
+  cuentaId: string;
+  formato: "post" | "carrusel" | "historia" | "reel";
+  descripcion: string;
+  marca: { rubro: string; colores: string[] };
+  cuadrado?: boolean;
+}
+
+export interface FondoIA {
+  src: string;
+  semilla: number;
+  prompt: string;
+  tono: "claro" | "oscuro" | "mixto";
+  usados: number;
+  tope: number;
+  intentosRestantes: number;
+}
+
+export type ResultadoFondoIA =
+  | { ok: true; fondo: FondoIA }
+  | { ok: false; motivo: "tope" | "no-disponible" | "fallo"; aviso: string };
+
+// Pide un fondo de portada con IA (plan Imparable). El servidor arma el prompt: acá solo viaja la descripción.
+export async function crearFondoIA(
+  cuentaId: string,
+  piezaId: string,
+  formato: PedidoFondoIA["formato"],
+  descripcion: string,
+  marca: PedidoFondoIA["marca"] = { rubro: "", colores: [] },
+): Promise<ResultadoFondoIA> {
+  try {
+    const r = await post<Partial<FondoIA> & { aviso?: string }>("/api/fondos", { cuentaId, piezaId, formato, descripcion, marca });
+    if (r.ok && r.dato.src) return { ok: true, fondo: r.dato as FondoIA };
+    const aviso = r.dato.error ?? r.dato.aviso ?? "No pudimos armar el fondo.";
+    return { ok: false, motivo: r.estado === 429 ? "tope" : r.estado === 503 ? "no-disponible" : "fallo", aviso };
+  } catch {
+    return { ok: false, motivo: "fallo", aviso: "No pudimos conectar. Probá de nuevo." };
+  }
+}

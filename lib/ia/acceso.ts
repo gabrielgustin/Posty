@@ -15,16 +15,28 @@ const TOPE_MENSUAL: Record<Plan, number> = { inicial: 100, avanzado: 200 };
 export const TOPE_VIDEOS: Record<Plan, number> = { inicial: 0, avanzado: 2 };
 export const OPERACIONES_VIDEO = ["video"];
 
+// Fondos de portada con IA al mes (plan Imparable): tope de fondos aceptados y techo de intentos
+// (aceptados o no) por cuenta, para que los rechazados de la revisión no cuesten sin límite.
+export const TOPE_FONDOS_IA: Record<Plan, number> = { inicial: 0, avanzado: 20 };
+export const TECHO_FONDOS_IA: Record<Plan, number> = { inicial: 0, avanzado: TOPE_FONDOS_IA.avanzado * 3 };
+export type ResultadoFondoIA = "fondo-ia" | "fondo-ia-rechazado" | "fondo-ia-fallo";
+
 // registrar anota la llamada en el uso del mes; con costoUsd guarda el costo real informado por el
 // proveedor, y sin él, la estimación por formato.
 type Aprobado = {
   ok: true;
   plan: Plan | null;
-  registrar: (formato?: Formato, costoUsd?: number) => Promise<void>;
+  // `modelo` es el que se anota (por defecto, el de texto; para el video, el de fal.ai).
+  registrar: (formato?: Formato, costoUsd?: number, modelo?: string) => Promise<void>;
   // Cuántos medios de estas operaciones generó la cuenta en el mes (null si no se pudo contar).
   mediosDelMes: (operaciones: string[]) => Promise<number | null>;
   // Sube un archivo a la carpeta de la cuenta y devuelve su dirección pública.
   subir: (nombre: string, bytes: ArrayBuffer, tipo: string) => Promise<string | null>;
+  // Fondos con IA: reserva un intento (null si se acabó el tope o el techo), lo cierra con su resultado
+  // y costo, y cuenta lo usado en el mes. Sin base (demo) no reservan nada.
+  reservarFondoIA: (tope: number, techo: number) => Promise<number | null>;
+  cerrarFondoIA: (id: number, resultado: ResultadoFondoIA, costoUsd: number) => Promise<void>;
+  estadoFondosIA: () => Promise<{ aceptados: number; intentos: number } | null>;
 };
 type Resultado = Aprobado | { ok: false; respuesta: Response };
 
@@ -40,7 +52,11 @@ export async function autorizarIA(request: Request, cuentaId: unknown, operacion
 
   if (!token || !url || !clave) {
     if (iaDisponible()) return rechazo(401, "Ingresá a tu cuenta para usar la inteligencia artificial.");
-    return { ok: true, plan: null, registrar: async () => {}, mediosDelMes: async () => 0, subir: async () => null };
+    return { ok: true, plan: null, registrar: async () => {}, mediosDelMes: async () => 0, subir: async () => null,
+      reservarFondoIA: async () => null,
+      cerrarFondoIA: async () => {},
+      estadoFondosIA: async () => null,
+    };
   }
   if (typeof cuentaId !== "string" || !cuentaId) return rechazo(400, "Falta indicar la cuenta.");
 
@@ -65,11 +81,11 @@ export async function autorizarIA(request: Request, cuentaId: unknown, operacion
   return {
     ok: true,
     plan: (cuenta.data.plan as Plan) ?? "inicial",
-    registrar: async (formato, costoUsd) => {
+    registrar: async (formato, costoUsd, modelo) => {
       await base.rpc("registrar_uso", {
         p_cuenta: cuentaId,
         p_operacion: operacion,
-        p_modelo: iaDisponible() ? MODELO : "demo",
+        p_modelo: iaDisponible() ? (modelo ?? MODELO) : "demo",
         p_costo: iaDisponible() ? (costoUsd ?? COSTO_USD[formato ?? "post"]) : 0,
       });
     },
@@ -85,6 +101,24 @@ export async function autorizarIA(request: Request, cuentaId: unknown, operacion
         return null;
       }
       return base.storage.from("fotos").getPublicUrl(ruta).data.publicUrl;
+    },
+    reservarFondoIA: async (tope, techo) => {
+      const r = await base.rpc("reservar_fondo_ia", { p_cuenta: cuentaId, p_tope: tope, p_techo: techo });
+      if (r.error) {
+        console.error("[acceso] reservarFondoIA", r.error.message);
+        return null;
+      }
+      return typeof r.data === "number" ? r.data : typeof r.data === "string" ? Number(r.data) : null;
+    },
+    cerrarFondoIA: async (id, resultado, costoUsd) => {
+      const r = await base.rpc("cerrar_fondo_ia", { p_id: id, p_resultado: resultado, p_costo: costoUsd });
+      if (r.error) console.error("[acceso] cerrarFondoIA", r.error.message);
+    },
+    estadoFondosIA: async () => {
+      const r = await base.rpc("estado_fondos_ia", { p_cuenta: cuentaId });
+      const fila = (Array.isArray(r.data) ? r.data[0] : r.data) as { aceptados?: number; intentos?: number } | null;
+      if (r.error || !fila) return null;
+      return { aceptados: fila.aceptados ?? 0, intentos: fila.intentos ?? 0 };
     },
   };
 }

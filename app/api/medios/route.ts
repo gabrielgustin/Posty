@@ -1,5 +1,5 @@
 import { autorizarIA, OPERACIONES_VIDEO, TOPE_VIDEOS } from "@/lib/ia/acceso";
-import { archivoDe, consultarTrabajo, costoFal, enviarTrabajo, ErrorFal, falDisponible, trabajoValido } from "@/lib/ia/fal";
+import { archivoDe, consultarTrabajo, MODELOS_FAL, costoFal, enviarTrabajo, ErrorFal, falDisponible, trabajoValido } from "@/lib/ia/fal";
 import { pedidoDeVideo } from "@/lib/ia/medios";
 import { iaDisponible } from "@/lib/ia/openrouter";
 
@@ -49,7 +49,7 @@ async function crear(request: Request, c: Record<string, unknown>) {
   try {
     const trabajo = await enviarTrabajo("video", pedidoDeVideo({ imagenUrl: url as string, tema, segundos }));
     // El costo se anota al enviar: es cuando fal.ai lo cobra.
-    await acceso.registrar(undefined, costoFal(trabajo.segundos));
+    await acceso.registrar(undefined, costoFal(trabajo.segundos), MODELOS_FAL.video);
     return Response.json({ trabajo, usados: usados + 1, tope });
   } catch (e) {
     return fallo(502, e instanceof ErrorFal ? e.message : "No pudimos pedir el video.");

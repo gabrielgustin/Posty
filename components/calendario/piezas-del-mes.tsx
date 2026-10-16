@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useCambio, VistaPropuesta } from "@/components/ajustes/cambio";
+import { OfertaFondoIA, useCambio, VistaPropuesta } from "@/components/ajustes/cambio";
 import { Cumplimiento } from "@/components/cumplimiento";
 import { MarcoInstagram } from "@/components/instagram/marco";
 import { Miniatura } from "@/components/piezas/miniatura";
@@ -400,6 +400,7 @@ export function PiezasDelMes({
                         {cambio.aclaracion.mensaje}
                       </p>
                     )}
+                    <OfertaFondoIA cambio={cambio} pieza={actual} />
                     {cambio.propuesta?.piezaId === actual.id && (
                       <div className="mt-3">
                         <VistaPropuesta propuesta={cambio.propuesta} onAceptar={aceptarCambio} onDescartar={cambio.descartar} />

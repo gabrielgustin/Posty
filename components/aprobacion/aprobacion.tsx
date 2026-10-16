@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCambio, VistaPropuesta } from "@/components/ajustes/cambio";
+import { OfertaFondoIA, useCambio, VistaPropuesta } from "@/components/ajustes/cambio";
 import { Cumplimiento } from "@/components/cumplimiento";
 import { MarcoInstagram } from "@/components/instagram/marco";
 import { useEstudio } from "@/components/proveedor-datos";
@@ -306,6 +306,7 @@ function Bandeja() {
                         {cambio.aclaracion.mensaje}
                       </p>
                     )}
+                    <OfertaFondoIA cambio={cambio} pieza={pieza} />
                     {cambio.propuesta?.piezaId === pieza.id && (
                       <div className="mt-3">
                         <VistaPropuesta propuesta={cambio.propuesta} onAceptar={aceptarCambio} onDescartar={cambio.descartar} />

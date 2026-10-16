@@ -196,10 +196,10 @@ function aplicarUna(
     return null;
   }
   if (ruta === "imagen") {
-    // Solo se puede quitar la foto propia: el fondo vuelve al clásico de la marca.
+    // Solo se puede quitar la foto propia o el fondo creado con IA: el fondo vuelve al clásico de la marca.
     if (valor !== null) return "imagen: solo se puede quitar (null)";
     delete c.imagen;
-    if (d.fondo.tipo === "foto") d.fondo = { tipo: "clasico" };
+    if (d.fondo.tipo === "foto" || d.fondo.tipo === "ia") d.fondo = { tipo: "clasico" };
     marcar("fondo", ruta);
     return null;
   }

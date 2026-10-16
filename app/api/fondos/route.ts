@@ -1,0 +1,103 @@
+import { autorizarIA, TECHO_FONDOS_IA, TOPE_FONDOS_IA, type ResultadoFondoIA } from "@/lib/ia/acceso";
+import { falDisponible } from "@/lib/ia/fal";
+import {
+  aprobada,
+  dataUrlDe,
+  EXTENSION,
+  generarFondo,
+  limpiarDescripcion,
+  promptDeFondo,
+  revisarFondo,
+  TAMANO_CUADRADO,
+  TAMANOS,
+} from "@/lib/ia/fondo-ia";
+import { iaDisponible } from "@/lib/ia/openrouter";
+import type { Formato } from "@/lib/tipos";
+
+// Fondo de portada con IA (plan Imparable). Por clic hace hasta 2 intentos: reserva el cupo, genera la
+// imagen, la revisa con Haiku y cierra la reserva con el resultado y el costo. Si se aprueba, la guarda
+// en la carpeta de la cuenta. El navegador no manda ningún prompt: solo formato, descripción y marca.
+export const maxDuration = 60;
+
+const INTENTOS_POR_CLIC = 2;
+// Un intento (imagen + revisión) puede tardar hasta ~25 s; si queda menos, no se empieza otro.
+const MARGEN_MS = 25_000;
+const PRESUPUESTO_MS = 55_000;
+const FORMATOS: Formato[] = ["post", "carrusel", "historia", "reel"];
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+const fallo = (estado: number, error: string) => Response.json({ error }, { status: estado });
+
+export async function POST(request: Request) {
+  const inicio = Date.now();
+  const c = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!c) return fallo(400, "Faltan datos.");
+  if (!FORMATOS.includes(c.formato as Formato)) return fallo(400, "Formato desconocido.");
+  const formato = c.formato as Formato;
+  const cuadrado = c.cuadrado === true;
+
+  const m = (c.marca ?? {}) as { rubro?: unknown; colores?: unknown };
+  const marca = {
+    rubro: typeof m.rubro === "string" ? m.rubro : "",
+    colores: (Array.isArray(m.colores) ? m.colores : []).filter((x): x is string => typeof x === "string" && HEX.test(x)).slice(0, 3),
+  };
+  const descripcion = limpiarDescripcion(c.descripcion);
+
+  if (!iaDisponible() || !falDisponible()) {
+    return Response.json({ aviso: "Los fondos con IA todavía no están conectados.", disponible: false }, { status: 503 });
+  }
+
+  const acceso = await autorizarIA(request, c.cuentaId, "fondo-ia");
+  if (!acceso.ok) return acceso.respuesta;
+  if (acceso.plan !== "avanzado") return fallo(403, "Los fondos con IA son del plan Imparable.");
+
+  const tope = TOPE_FONDOS_IA.avanzado;
+  const techo = TECHO_FONDOS_IA.avanzado;
+  const prompt = promptDeFondo(marca, formato, descripcion);
+  const tamano = cuadrado ? TAMANO_CUADRADO : TAMANOS[formato];
+
+  for (let n = 0; n < INTENTOS_POR_CLIC; n++) {
+    if (n > 0 && Date.now() - inicio > PRESUPUESTO_MS - MARGEN_MS) break;
+
+    const id = await acceso.reservarFondoIA(tope, techo);
+    if (id === null) {
+      const estado = await acceso.estadoFondosIA();
+      if (!estado) return fallo(503, "No pudimos comprobar tu uso del mes. Probá de nuevo.");
+      return fallo(429, estado.aceptados >= tope ? "Llegaste al tope de fondos con IA de este mes." : "Se agotaron los intentos de este mes.");
+    }
+
+    let resultado: ResultadoFondoIA = "fondo-ia-fallo";
+    let costo = 0;
+    try {
+      const fondo = await generarFondo(prompt, formato, tamano);
+      costo = fondo.costoUsd;
+      const { revision, uso } = await revisarFondo(dataUrlDe(fondo.bytes, fondo.tipo));
+      costo += uso.costoUsd;
+      if (revision && aprobada(revision)) {
+        const url = await acceso.subir(`fondo-ia-${crypto.randomUUID()}.${EXTENSION[fondo.tipo]}`, fondo.bytes, fondo.tipo);
+        if (url) {
+          resultado = "fondo-ia";
+          await acceso.cerrarFondoIA(id, resultado, costo);
+          const estado = await acceso.estadoFondosIA();
+          const usados = estado?.aceptados ?? 0;
+          return Response.json({
+            src: url,
+            semilla: fondo.semilla,
+            prompt,
+            tono: revision.tono,
+            usados,
+            tope,
+            intentosRestantes: Math.max(0, techo - (estado?.intentos ?? 0)),
+          });
+        }
+      } else if (revision) {
+        resultado = "fondo-ia-rechazado";
+      }
+    } catch (e) {
+      console.error("[fondos] intento", e instanceof Error ? e.message : e);
+    }
+    await acceso.cerrarFondoIA(id, resultado, costo);
+  }
+
+  return fallo(502, "No logramos un fondo que sirva esta vez. Probá de nuevo o cambiá la descripción.");
+}

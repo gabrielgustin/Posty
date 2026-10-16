@@ -9,6 +9,14 @@ export const MODELOS_FAL = {
   video: "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
 } as const;
 
+// A confirmar: id del modelo, parámetros y precio del fondo de portada, todo junto para corregirlo en un
+// solo lugar. Verificado en la documentación pública de fal.ai (fal-ai/z-image/turbo): acepta prompt,
+// image_size (enum o { width, height }), num_inference_steps (8 por defecto), seed, enable_safety_checker,
+// output_format (jpeg|png|webp) y num_images. NO acepta negative_prompt. Precio: US$ 0,005 por megapíxel.
+export const MODELO_FONDO_IA = "fal-ai/z-image/turbo"; // A confirmar
+export const PRECIO_MEGAPIXEL_FONDO_IA = 0.005; // A confirmar (USD por megapíxel)
+export const PASOS_FONDO_IA = 8; // A confirmar
+
 export type TipoMedio = keyof typeof MODELOS_FAL;
 export const TIPOS_MEDIO = Object.keys(MODELOS_FAL) as TipoMedio[];
 
@@ -106,4 +114,23 @@ export function archivoDe(salida: Record<string, unknown>): string | null {
   const video = salida.video as { url?: string } | undefined;
   const url = video?.url ?? null;
   return typeof url === "string" && url.startsWith("https://") ? url : null;
+}
+
+// ── Llamada directa (sin cola) ───────────────────────────────────────────────
+// Para modelos rápidos (segundos) como el del fondo de portada: se llama a fal.run y la respuesta trae
+// la imagen. Reusa las mismas cabeceras y errores que la cola.
+export async function llamarDirecto(modelo: string, cuerpo: Record<string, unknown>, esperaMs: number): Promise<Record<string, unknown>> {
+  const respuesta = await fetch(`https://fal.run/${modelo}`, {
+    method: "POST",
+    headers: cabeceras(),
+    body: JSON.stringify(cuerpo),
+    signal: AbortSignal.timeout(esperaMs),
+  });
+  if (!respuesta.ok) {
+    console.error("[fal] directo", respuesta.status, await respuesta.text().catch(() => ""));
+    throw new ErrorFal(motivo(respuesta.status));
+  }
+  const dato = (await respuesta.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!dato || typeof dato !== "object") throw new ErrorFal("El servicio de imágenes devolvió una respuesta inesperada.");
+  return dato;
 }

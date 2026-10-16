@@ -66,6 +66,17 @@ describe("aplicarPatch: rutas", () => {
     expect(r.ok && r.diseno.fondo.tipo).toBe("clasico");
   });
 
+  it("imagen: null también quita un fondo creado con IA y vuelve al clásico", () => {
+    const src = "https://x/fondo-ia.png";
+    const c = { ...contenido, imagen: src };
+    const diseno = { ...disenoPorDefecto({ ...pieza, contenido: c }, estudio), fondo: { tipo: "ia" as const, src, prompt: "p", semilla: 7, fecha: "2026-10-16", modelo: "z-image-turbo" } };
+    const r = aplicar([op("imagen", null)], { contenido: c, diseno });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.contenido.imagen).toBeUndefined();
+    expect(r.diseno.fondo.tipo).toBe("clasico");
+  });
+
   it("con foto propia, cambiar el fondo exige quitar la foto", () => {
     const c = { ...contenido, imagen: "https://x/f.jpg" };
     const conFoto = { contenido: c, diseno: disenoPorDefecto({ ...pieza, contenido: c }, estudio) };
@@ -200,13 +211,26 @@ describe("respuesta del modelo", () => {
     expect(e).toEqual(antes);
   });
 
-  it("un pedido de fondo con IA se contesta con fondos de la biblioteca", () => {
-    const r = interpretar(pedido, entradaDe(pedido.pieza, estudio), { ...base, tipo: "fondoIA", operaciones: [], fondos: ["aurora", "inventado"] });
-    expect(r.respuesta.tipo).toBe("aclaracion");
-    if (r.respuesta.tipo !== "aclaracion") return;
-    expect(r.respuesta.fondos?.[0]).toBe("aurora");
+  it("un pedido de fondo con IA ofrece crearlo y deja los de la biblioteca como alternativa", () => {
+    const r = interpretar(pedido, entradaDe(pedido.pieza, estudio), {
+      ...base,
+      tipo: "fondoIA",
+      operaciones: [],
+      fondos: ["aurora", "inventado"],
+      descripcionFondo: "un juzgado al amanecer",
+    });
+    expect(r.respuesta.tipo).toBe("fondoIA");
+    if (r.respuesta.tipo !== "fondoIA") return;
+    expect(r.respuesta.descripcion).toBe("un juzgado al amanecer");
+    expect(r.respuesta.fondos[0]).toBe("aurora");
     expect(r.respuesta.fondos).not.toContain("inventado");
-    expect(r.respuesta.fondos?.length).toBe(3);
+    expect(r.respuesta.fondos.length).toBe(3);
+  });
+
+  it("sin descripción del modelo, usa el pedido de la persona (acotado a 300)", () => {
+    const largo = { ...pedido, pedido: "x".repeat(500) };
+    const r = interpretar(largo, entradaDe(largo.pieza, estudio), { ...base, tipo: "fondoIA", operaciones: [], fondos: [], descripcionFondo: "" });
+    expect(r.respuesta.tipo === "fondoIA" && r.respuesta.descripcion.length).toBe(300);
   });
 
   it("una pieza vieja sin diseño parte del diseño por defecto", () => {
