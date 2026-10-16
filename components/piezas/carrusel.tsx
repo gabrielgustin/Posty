@@ -3,6 +3,7 @@
 import { fuentes, paleta } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
+import { conColores, disenoDeCodigo, FondoDeCodigo } from "./fondo";
 import { POST, tamanioTitulo } from "./post";
 
 // Una lámina del carrusel (1080 × 1350). La 0 es la portada, la última el cierre
@@ -20,10 +21,17 @@ export function LaminaCarrusel({
   const total = puntos.length + 2;
   const esPortada = indice === 0;
   const esCierre = indice === total - 1;
+  // Un fondo de código se repite en todas las láminas, con los colores ajustados a ese fondo.
+  const codigo = disenoDeCodigo(pieza.contenido);
   // La foto propia va solo en la portada.
   const foto = esPortada ? pieza.contenido.imagen : undefined;
-  const colores = paleta(estudio, esPortada || esCierre ? "primario" : "fondo");
+  const colores = codigo
+    ? conColores(paleta(estudio, codigo.fondo.variante ?? "primario"), codigo.colores)
+    : paleta(estudio, esPortada || esCierre ? "primario" : "fondo");
   const p = foto ? { ...colores, ...SOBRE_FOTO } : colores;
+  const fondoCodigo = codigo && (
+    <FondoDeCodigo estudio={estudio} fondo={codigo.fondo} oscurecer={codigo.oscurecer} lienzo={POST} />
+  );
   const f = fuentes(estudio);
   const deslizar = { vos: "Deslizá", usted: "Deslice", tu: "Desliza" }[estudio.voz.trato];
   const base: React.CSSProperties = {
@@ -61,7 +69,9 @@ export function LaminaCarrusel({
   if (esPortada) {
     return (
       <div style={base}>
-        {foto ? (
+        {fondoCodigo ? (
+          fondoCodigo
+        ) : foto ? (
           <FondoFoto src={foto} />
         ) : (
           <div style={{ position: "absolute", right: -170, top: 260, opacity: 0.1 }}>
@@ -112,6 +122,7 @@ export function LaminaCarrusel({
   if (esCierre) {
     return (
       <div style={base}>
+        {fondoCodigo}
         <LogoEstudio estudio={estudio} alto={64} color={p.texto} />
         <div style={{ marginTop: "auto", marginBottom: 90 }}>
           <div style={{ width: 96, height: 8, background: p.acento, borderRadius: 8 }} />
@@ -128,6 +139,7 @@ export function LaminaCarrusel({
   const punto = puntos[indice - 1];
   return (
     <div style={base}>
+      {fondoCodigo}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <LogoEstudio estudio={estudio} alto={52} color={p.texto} soloSimbolo={estudio.logo.tipo === "simbolo"} />
         <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: p.suave }}>

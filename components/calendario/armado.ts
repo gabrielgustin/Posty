@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useEstudio } from "@/components/proveedor-datos";
 import type { ContextoMes } from "@/lib/contexto-mes";
 import { pedirContenido } from "@/lib/ia/cliente";
+import { disenoNuevo, fondosDelMes } from "@/lib/fondos/diseno";
 import { ordenarFotosIA } from "@/lib/medios";
 import { memoriaDe } from "@/lib/memoria";
 import { horarioSugerido } from "@/lib/piezas";
@@ -132,6 +133,11 @@ export function useArmadoDelMes() {
               contenido: imagen ? { ...derivada.contenido, imagen } : derivada.contenido,
             };
           }
+        }
+        // Sin foto propia, la pieza lleva un fondo de código elegido para el mes, con el texto ajustado a él.
+        if (nueva && !nueva.contenido.imagen) {
+          const diseno = await disenoNuevo(nueva, actual, fondosDelMes(locales, nueva.fecha));
+          if (diseno) nueva = { ...nueva, contenido: { ...nueva.contenido, diseno } };
         }
         if (nueva) {
           guardarPieza(nueva, "planificada");

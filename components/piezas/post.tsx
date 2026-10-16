@@ -3,6 +3,7 @@
 import { fuentes, paleta, variantePorId } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
+import { conColores, disenoDeCodigo, FondoDeCodigo } from "./fondo";
 
 export const POST = { ancho: 1080, alto: 1350 };
 
@@ -22,8 +23,14 @@ export function PlantillaPost({
   pieza: Pick<Pieza, "id" | "area" | "contenido">;
   refNodo?: React.Ref<HTMLDivElement>;
 }) {
+  // Con un fondo de código, el diseño manda: su variante, sus colores ajustados y su capa.
+  const codigo = disenoDeCodigo(pieza.contenido);
   const foto = pieza.contenido.imagen;
-  const p = foto ? { ...paleta(estudio, variantePorId(pieza.id)), ...SOBRE_FOTO } : paleta(estudio, variantePorId(pieza.id));
+  const p = codigo
+    ? conColores(paleta(estudio, codigo.fondo.variante ?? variantePorId(pieza.id)), codigo.colores)
+    : foto
+      ? { ...paleta(estudio, variantePorId(pieza.id)), ...SOBRE_FOTO }
+      : paleta(estudio, variantePorId(pieza.id));
   const f = fuentes(estudio);
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
 
@@ -44,7 +51,9 @@ export function PlantillaPost({
         isolation: "isolate",
       }}
     >
-      {foto ? (
+      {codigo ? (
+        <FondoDeCodigo estudio={estudio} fondo={codigo.fondo} oscurecer={codigo.oscurecer} lienzo={POST} />
+      ) : foto ? (
         <FondoFoto src={foto} />
       ) : (
         <div style={{ position: "absolute", right: -150, bottom: -150, opacity: 0.1 }}>

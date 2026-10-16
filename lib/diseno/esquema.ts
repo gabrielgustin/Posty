@@ -32,10 +32,12 @@ export const Variante = z.enum(["primario", "secundario", "fondo"]);
 // `variante` elige cuál de los tres fondos de la marca usa la portada.
 const FondoClasico = z.object({ tipo: z.literal("clasico"), variante: Variante.optional() });
 
-// Fondo dibujado con código (biblioteca de fondos, etapa 2).
+// Fondo dibujado con código (lib/fondos). `variante` es el color de la marca que domina el fondo:
+// de ahí salen los colores de texto de la paleta antes de los ajustes de contraste.
 const FondoCodigo = z.object({
   tipo: z.literal("codigo"),
   id: z.string().min(1).max(60),
+  variante: Variante.optional(),
   params: z.object({
     intensidad: enRango(RANGOS.intensidad),
     escala: enRango(RANGOS.escala),
