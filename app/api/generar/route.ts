@@ -1,10 +1,15 @@
 import { autorizarIA } from "@/lib/ia/acceso";
 import { limpiarContexto } from "@/lib/contexto-mes";
 import { falDisponible } from "@/lib/ia/fal";
+import { respuestaEnFlujo } from "@/lib/ia/flujo";
+import type { Avance } from "@/lib/ia/openrouter";
 import { generarTexto, iaDisponible } from "@/lib/ia/generarTexto";
 import type { Solicitud } from "@/lib/ia/tipos";
 import { MAX_ENFOQUE } from "@/lib/propuesta";
 import { FORMATOS } from "@/lib/tipos";
+
+// El armado de una pieza con IA tarda unos segundos; se le da margen antes de que el servidor corte.
+export const maxDuration = 60;
 
 function esSolicitud(dato: unknown): dato is Solicitud {
   const s = dato as Solicitud;
@@ -30,9 +35,13 @@ export async function POST(request: Request) {
   if (!esSolicitud(cuerpo)) return Response.json({ error: "Faltan datos para generar la pieza." }, { status: 400 });
   const acceso = await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "generar");
   if (!acceso.ok) return acceso.respuesta;
-  // Solo viajan los campos conocidos y con su tope de largo.
-  const { costoUsd, ...resultado } = await generarTexto({ ...cuerpo, contextoMes: limpiarContexto(cuerpo.contextoMes) });
-  // Se anota con el costo real que informó el proveedor (o la estimación si no hubo llamada).
-  await acceso.registrar(cuerpo.formato, costoUsd);
-  return Response.json(resultado);
+  const correr = async (avisar?: (avance: Avance) => void) => {
+    // Solo viajan los campos conocidos y con su tope de largo.
+    const { costoUsd, ...resultado } = await generarTexto({ ...cuerpo, contextoMes: limpiarContexto(cuerpo.contextoMes) }, avisar);
+    // Se anota con el costo real que informó el proveedor (o la estimación si no hubo llamada).
+    await acceso.registrar(cuerpo.formato, costoUsd);
+    return resultado;
+  };
+  // Con `progreso`, la respuesta va en flujo para que la pantalla muestre cuánto lleva escrito.
+  return (cuerpo as { progreso?: unknown }).progreso === true ? respuestaEnFlujo(correr) : Response.json(await correr());
 }

@@ -2,7 +2,12 @@ import { autorizarIA } from "@/lib/ia/acceso";
 import { limpiarContexto } from "@/lib/contexto-mes";
 import { planificar, type PedidoPropuesta } from "@/lib/ia/planificar";
 import { encuadrar, MAX_ENFOQUE, MAX_INSTRUCCION, MAX_TEMA } from "@/lib/propuesta";
+import { respuestaEnFlujo } from "@/lib/ia/flujo";
+import type { Avance } from "@/lib/ia/openrouter";
 import { FORMATOS } from "@/lib/tipos";
+
+// Armar la propuesta con IA tarda unos segundos; se le da margen antes de que el servidor corte.
+export const maxDuration = 60;
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -55,17 +60,22 @@ export async function POST(request: Request) {
   const conSesion = Boolean(request.headers.get("authorization"));
   const acceso = conSesion ? await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "planificar") : null;
   if (acceso && !acceso.ok) return acceso.respuesta;
-  const { costoUsd, ...respuesta } = await planificar(
-    {
-      ...cuerpo,
-      ideas,
-      instruccion: cuerpo.instruccion?.trim(),
-      charla: cuerpo.charla?.map((m) => ({ rol: m.rol === "usuario" ? "usuario" : "asistente", texto: m.texto })),
-      contextoMes: limpiarContexto(cuerpo.contextoMes),
-      memoria: cuerpo.memoria.slice(0, 80),
-    },
-    conSesion,
-  );
-  if (acceso?.ok) await acceso.registrar("post", costoUsd);
-  return Response.json(respuesta);
+  const correr = async (avisar?: (avance: Avance) => void) => {
+    const { costoUsd, ...respuesta } = await planificar(
+      {
+        ...cuerpo,
+        ideas,
+        instruccion: cuerpo.instruccion?.trim(),
+        charla: cuerpo.charla?.map((m) => ({ rol: m.rol === "usuario" ? "usuario" : "asistente", texto: m.texto })),
+        contextoMes: limpiarContexto(cuerpo.contextoMes),
+        memoria: cuerpo.memoria.slice(0, 80),
+      },
+      conSesion,
+      avisar,
+    );
+    if (acceso?.ok) await acceso.registrar("post", costoUsd);
+    return respuesta;
+  };
+  // Con `progreso`, la respuesta va en flujo para que la pantalla muestre cuánto lleva escrito.
+  return (cuerpo as { progreso?: unknown }).progreso === true ? respuestaEnFlujo(correr) : Response.json(await correr());
 }

@@ -18,15 +18,28 @@ import { PLANES, type Formato, type Pieza } from "@/lib/tipos";
 
 export type Tarea = { clave: string } & ({ tipo: "idea"; idea: Idea } | { tipo: "historia"; historia: HistoriaPlan });
 
+// Lo que la IA va avanzando en la pieza que está escribiendo.
+export interface ProgresoPieza {
+  tema: string;
+  formato: Formato;
+  etapa: string;
+  tokens: number;
+  segundos: number;
+}
+
+// Tokens que se espera que escriba la IA por pieza, para calcular el porcentaje.
+export const TOKENS_POR_FORMATO: Record<Formato, number> = { post: 800, carrusel: 1300, historia: 600, reel: 900 };
+
 export interface Armado {
   tareas: Tarea[];
   // Pieza armada para cada tarea (por clave).
   hechas: Record<string, string>;
+  progreso: ProgresoPieza | null;
   enCurso: boolean;
   error: string | null;
 }
 
-const VACIO: Armado = { tareas: [], hechas: {}, enCurso: false, error: null };
+const VACIO: Armado = { tareas: [], hechas: {}, progreso: null, enCurso: false, error: null };
 
 export interface Opciones {
   usarFotos: boolean;
@@ -103,14 +116,20 @@ export function useArmadoDelMes() {
         let nueva: Pieza | null = null;
         if (tarea.tipo === "idea") {
           const { idea } = tarea;
-          const r = await pedirContenido(actual, {
-            tema: idea.tema,
-            formato: idea.formato,
-            area: idea.area,
-            enfoque: idea.enfoque || undefined,
-            memoria: memoriaDe(locales),
-            contextoMes: datos.contexto,
-          });
+          actualizar({ progreso: { tema: idea.tema, formato: idea.formato, etapa: "conectando", tokens: 0, segundos: 0 } });
+          const r = await pedirContenido(
+            actual,
+            {
+              tema: idea.tema,
+              formato: idea.formato,
+              area: idea.area,
+              enfoque: idea.enfoque || undefined,
+              memoria: memoriaDe(locales),
+              contextoMes: datos.contexto,
+            },
+            (a) => actualizar({ progreso: { tema: idea.tema, formato: idea.formato, etapa: a.etapa, tokens: a.tokens, segundos: a.segundos } }),
+          );
+          actualizar({ progreso: null });
           const imagen = await elegirFoto(idea.tema);
           nueva = {
             ...base(idea.fecha, idea.formato),
@@ -146,10 +165,13 @@ export function useArmadoDelMes() {
         // Una historia sin publicación de base se da por resuelta para no trabar el resto.
         actualizar({ hechas: { ...estado.current.hechas, [tarea.clave]: nueva?.id ?? "" } });
       }
-    } catch {
+    } catch (e) {
       actualizar({
         enCurso: false,
-        error: "Se cortó la conexión mientras armábamos tus piezas. Lo que ya estaba quedó guardado.",
+        progreso: null,
+        error:
+          (e instanceof Error && e.message ? e.message + " " : "") +
+          "Lo que ya estaba armado quedó guardado: podés seguir desde donde se cortó.",
       });
       return;
     }

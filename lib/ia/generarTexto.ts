@@ -3,7 +3,7 @@ import { CATEGORIAS, revisar, type Alerta } from "@/lib/cumplimiento";
 import { FORMATOS, type Contenido, type Formato } from "@/lib/tipos";
 import { describirContexto } from "@/lib/contexto-mes";
 import { contenidoDeEjemplo } from "./ejemplos";
-import { iaDisponible, pedirJSON, sumarUso, motivoDeError, type Uso } from "./openrouter";
+import { iaDisponible, pedirJSON, sumarUso, motivoDeError, type Avance, type Uso } from "./openrouter";
 import { masParecida, UMBRAL_REPETIDO } from "./similitud";
 
 export { iaDisponible };
@@ -83,27 +83,35 @@ function pedido(s: Solicitud, alertas?: Alerta[], repite?: string) {
   return partes.join("\n\n");
 }
 
-async function redactar(s: Solicitud, alertas?: Alerta[], repite?: string): Promise<{ contenido: Contenido | null; uso: Uso }> {
+async function redactar(
+  s: Solicitud,
+  alertas?: Alerta[],
+  repite?: string,
+  alAvanzar?: (avance: Avance) => void,
+): Promise<{ contenido: Contenido | null; uso: Uso }> {
   const { dato, uso } = await pedirJSON({
     sistema: sistema(s),
     mensajes: [{ role: "user", content: pedido(s, alertas, repite) }],
     esquema: EsquemaPieza,
     nombre: "pieza",
+    maxTokens: 3500,
+    etapa: alertas ? "corrigiendo" : repite ? "buscando otro ángulo" : "redactando",
+    alAvanzar,
   });
   return { contenido: dato ? limpiar(dato, s.formato) : null, uso };
 }
 
 // Devuelve el contenido de una pieza. Usa la IA si hay OPENROUTER_API_KEY en el entorno; si no hay
 // clave o la llamada falla, devuelve un texto de ejemplo para que la demo nunca se quede sin respuesta.
-export async function generarTexto(s: Solicitud): Promise<Resultado> {
+export async function generarTexto(s: Solicitud, alAvanzar?: (avance: Avance) => void): Promise<Resultado> {
   if (!iaDisponible()) return contenidoDeEjemplo(s);
 
   try {
-    let { contenido, uso } = await redactar(s);
+    let { contenido, uso } = await redactar(s, undefined, undefined, alAvanzar);
     // Si el borrador no pasa el chequeo, se pide una sola corrección.
     const alertas = contenido ? revisar(contenido, s.estudio.rubro) : [];
     if (contenido && alertas.length > 0) {
-      const segunda = await redactar(s, alertas);
+      const segunda = await redactar(s, alertas, undefined, alAvanzar);
       uso = sumarUso(uso, segunda.uso);
       contenido = segunda.contenido ?? contenido;
     }
@@ -113,7 +121,7 @@ export async function generarTexto(s: Solicitud): Promise<Resultado> {
         const m = await masParecida(`${contenido.titulo}. ${contenido.bajada}`, s.memoria ?? []);
         uso = sumarUso(uso, m.uso);
         if (m.recuerdo && m.parecido >= UMBRAL_REPETIDO) {
-          const otra = await redactar(s, undefined, `${m.recuerdo.tema} — ${m.recuerdo.titulo}`);
+          const otra = await redactar(s, undefined, `${m.recuerdo.tema} — ${m.recuerdo.titulo}`, alAvanzar);
           uso = sumarUso(uso, otra.uso);
           if (otra.contenido && revisar(otra.contenido, s.estudio.rubro).length === 0) contenido = otra.contenido;
         }

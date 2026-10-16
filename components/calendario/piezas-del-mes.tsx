@@ -7,12 +7,13 @@ import { Cumplimiento } from "@/components/cumplimiento";
 import { MarcoInstagram } from "@/components/instagram/marco";
 import { Miniatura } from "@/components/piezas/miniatura";
 import { useEstudio } from "@/components/proveedor-datos";
+import { PanelProgreso, porcentajeDe, type Paso } from "@/components/progreso-ia";
 import { Boton, CAMPO, Icono } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
 import { copiar, descargarTodo, descripcionDe } from "@/lib/exportar";
 import { fechaCorta } from "@/lib/fechas";
 import { FORMATOS, porRevisar, type Pieza } from "@/lib/tipos";
-import type { Armado } from "./armado";
+import { TOKENS_POR_FORMATO, type Armado } from "./armado";
 import { MediosDeLaPieza } from "./medios-de-la-pieza";
 import { VentanaDelMes } from "./ventana-del-mes";
 
@@ -269,6 +270,7 @@ export function PiezasDelMes({
         </nav>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-5">
+          {armado.enCurso && <ProgresoDelArmado armado={armado} />}
           {armado.error && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-400/10 dark:text-red-200">
               <span>{armado.error}</span>
@@ -449,3 +451,46 @@ export function PiezasDelMes({
   );
 }
 
+
+// Qué está haciendo la IA ahora, con el porcentaje de todo el mes.
+function ProgresoDelArmado({ armado }: { armado: Armado }) {
+  const ideas = armado.tareas.filter((t) => t.tipo === "idea");
+  const hechas = ideas.filter((t) => armado.hechas[t.clave] !== undefined).length;
+  const pr = armado.progreso;
+  const fraccion = pr ? porcentajeDe(pr.tokens, TOKENS_POR_FORMATO[pr.formato], pr.segundos) / 100 : 0;
+  const porcentaje = ideas.length ? Math.min(99, Math.round(((hechas + fraccion) / ideas.length) * 100)) : 0;
+
+  const etapa = pr?.etapa ?? "";
+  const reintento = etapa.endsWith("(reintento)") ? " (segundo intento)" : "";
+  const base = etapa.replace(" (reintento)", "");
+  const paso: string =
+    base === "corrigiendo"
+      ? "Corrigiendo para cumplir las reglas del rubro"
+      : base === "buscando otro ángulo"
+        ? "Buscando otro ángulo para no repetir una pieza anterior"
+        : base === "redactando"
+          ? "La IA está redactando la pieza"
+          : "Conectando con la IA";
+  const pasos: Paso[] = pr
+    ? [
+        { texto: "Leímos tu perfil y tu propuesta", estado: "hecho" },
+        { texto: paso + reintento, estado: "activo" },
+        { texto: "Revisar que cumpla las reglas y no repita", estado: "espera" },
+      ]
+    : [
+        { texto: `Textos de las publicaciones: ${hechas} de ${ideas.length}`, estado: "hecho" },
+        { texto: "Armando las historias que acompañan a tus publicaciones", estado: "activo" },
+      ];
+
+  return (
+    <div className="mb-4">
+      <PanelProgreso
+        compacto
+        titulo={pr ? `Escribiendo la pieza ${Math.min(hechas + 1, ideas.length)} de ${ideas.length}: «${pr.tema}»` : "Terminando tu mes"}
+        porcentaje={porcentaje}
+        segundos={pr?.segundos ?? 0}
+        pasos={pasos}
+      />
+    </div>
+  );
+}

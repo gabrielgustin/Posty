@@ -5,7 +5,7 @@ import type { Recuerdo } from "@/lib/memoria";
 import { encuadrar, type Idea } from "@/lib/propuesta";
 import { FORMATOS } from "@/lib/tipos";
 import { OFICIO } from "./generarTexto";
-import { iaDisponible, motivoDeError, pedirJSON } from "./openrouter";
+import { iaDisponible, motivoDeError, pedirJSON, type Avance } from "./openrouter";
 import { describirMemoria, describirPerfil, reglasDe } from "./perfil";
 import type { Mensaje, Perfil } from "./tipos";
 
@@ -128,7 +128,7 @@ function deEjemplo(p: PedidoPropuesta): RespuestaPropuesta {
 }
 
 // "conIA" en falso: demostración sin sesión; se responde con la propuesta base, sin costo.
-export async function planificar(p: PedidoPropuesta, conIA = true): Promise<RespuestaPropuesta> {
+export async function planificar(p: PedidoPropuesta, conIA = true, alAvanzar?: (avance: Avance) => void): Promise<RespuestaPropuesta> {
   if (!conIA || !iaDisponible()) return deEjemplo(p);
   try {
     const { dato: salida, uso } = await pedirJSON({
@@ -136,6 +136,9 @@ export async function planificar(p: PedidoPropuesta, conIA = true): Promise<Resp
       mensajes: [{ role: "user", content: pedido(p) }],
       esquema: EsquemaPropuesta,
       nombre: "propuesta",
+      maxTokens: 5000,
+      etapa: p.instruccion ? "ajustando la propuesta" : "pensando tus temas y fechas",
+      alAvanzar,
     });
     if (!salida) {
       return {

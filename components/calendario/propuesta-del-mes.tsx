@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Boton, CAMPO, Icono } from "@/components/ui";
 import type { ContextoMes } from "@/lib/contexto-mes";
 import { fechaCorta, semanasDelMes } from "@/lib/fechas";
-import { consultarIA, pedirPropuesta } from "@/lib/ia/cliente";
+import { PanelProgreso, porcentajeDe } from "@/components/progreso-ia";
+import { consultarIA, pedirPropuesta, type AvanceIA } from "@/lib/ia/cliente";
 import type { Mensaje } from "@/lib/ia/tipos";
 import type { Recuerdo } from "@/lib/memoria";
 import type { Hueco } from "@/lib/planificador";
@@ -74,6 +75,8 @@ export function PropuestaDelMes(props: Propiedades) {
   const [sugerencias, setSugerencias] = useState<string[]>(nueva ? [] : SUGERENCIAS_INICIALES);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState<"todo" | string | null>(nueva ? "todo" : null);
+  // Lo que la IA va avanzando mientras arma o ajusta la propuesta.
+  const [avance, setAvance] = useState<AvanceIA | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const [ia, setIa] = useState<boolean | null>(null);
   const finCharla = useRef<HTMLDivElement>(null);
@@ -109,9 +112,11 @@ export function PropuestaDelMes(props: Propiedades) {
     onCambio(previa.ideas, previa.ajustes);
   }
 
-  async function pedir(instruccion: string | undefined, foco: "todo" | string = "todo") {
+  // `primera`: el pedido de la propuesta inicial al abrir la ventana. Esa ventana nace "pensando", así que
+  // sin este permiso el pedido se descartaba solo y la pantalla se quedaba esperando para siempre.
+  async function pedir(instruccion: string | undefined, foco: "todo" | string = "todo", primera = false) {
     const limpio = instruccion?.trim();
-    if (pensando || (instruccion !== undefined && !limpio)) return;
+    if ((pensando && !primera) || (instruccion !== undefined && !limpio)) return;
     const n = ++pedido.current;
     const previa = charla.filter((m) => !m.error);
     if (limpio) setCharla((c) => [...c, { rol: "usuario", texto: limpio }]);
@@ -128,13 +133,15 @@ export function PropuestaDelMes(props: Propiedades) {
         charla: limpio ? previa.map(({ rol, texto }) => ({ rol, texto })) : undefined,
         contextoMes: contexto,
         memoria,
-      });
+      }, (a) => n === pedido.current && setAvance(a));
+      if (n === pedido.current) setAvance(null);
       if (n !== pedido.current) return;
       if (JSON.stringify(r.ideas) !== JSON.stringify(ideas)) aplicar(r.ideas, { resaltar: Boolean(limpio), deshacible: Boolean(limpio) });
       setCharla((c) => [...c, { rol: "asistente", texto: r.aviso ?? r.mensaje, error: Boolean(r.aviso) }]);
       setSugerencias(r.sugerencias.length ? r.sugerencias : limpio ? [] : SUGERENCIAS_INICIALES);
     } catch (e) {
       if (n !== pedido.current) return;
+      setAvance(null);
       setCharla((c) => [
         ...c,
         { rol: "asistente", texto: e instanceof Error ? e.message : "Uy, algo falló. Probá de nuevo.", error: true },
@@ -151,7 +158,7 @@ export function PropuestaDelMes(props: Propiedades) {
       if (!vigente) return;
       setIa(hay);
       if (nueva) {
-        if (hay) void pedir(undefined);
+        if (hay) void pedir(undefined, "todo", true);
         else {
           setPensando(null);
           setCharla([
@@ -264,7 +271,22 @@ export function PropuestaDelMes(props: Propiedades) {
 
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-5" aria-busy={ocupada}>
           {pensando === "todo" && charla.length === 0 ? (
-            <Esqueleto filas={Math.max(3, ideas.length)} />
+            <div className="space-y-4">
+              <PanelProgreso
+                titulo="Armando tu propuesta del mes"
+                porcentaje={porcentajeDe(avance?.tokens ?? 0, 120 + 170 * ideas.length, avance?.segundos ?? 0)}
+                segundos={avance?.segundos ?? 0}
+                pasos={[
+                  { texto: "Leímos tu perfil y lo que nos contaste", estado: "hecho" },
+                  {
+                    texto: avance && avance.tokens > 0 ? "La IA está escribiendo tus temas y fechas" : "Conectando con la IA",
+                    estado: "activo",
+                  },
+                  { texto: "Ordenar el calendario del mes", estado: "espera" },
+                ]}
+              />
+              <Esqueleto filas={Math.max(2, Math.min(3, ideas.length))} />
+            </div>
           ) : ideas.length === 0 ? (
             <div className="grid min-h-60 place-items-center rounded-2xl border border-dashed border-linea p-6 text-center">
               <div>
@@ -392,6 +414,7 @@ export function PropuestaDelMes(props: Propiedades) {
                       ))}
                     </span>
                     {pensando === "todo" ? (charla.length === 0 ? "Armando tu propuesta" : "Ajustando la propuesta") : "Buscando otra idea"}
+                    {avance ? ` · ${porcentajeDe(avance.tokens, 120 + 170 * ideas.length, avance.segundos)} % · ${avance.segundos} s` : ""}
                   </p>
                 )}
                 <div ref={finCharla} />

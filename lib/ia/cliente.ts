@@ -22,8 +22,107 @@ async function enviar<T>(ruta: string, cuerpo: unknown, error: string): Promise<
   return respuesta.json();
 }
 
-export function pedirContenido(estudio: Estudio, datos: Omit<Solicitud, "estudio">): Promise<Resultado> {
-  return enviar("/api/generar", { ...datos, estudio: perfilDe(estudio) }, "Uy, algo falló. Probá de nuevo.");
+// Lo que la IA va avanzando: etapa y tokens escritos (aproximado), y los segundos desde que se pidió.
+export interface AvanceIA {
+  etapa: string;
+  tokens: number;
+  segundos: number;
+}
+
+const SIN_NOTICIAS_MS = 25_000; // el servidor avisa cada pocos segundos que sigue vivo
+const ESPERA_TOTAL_MS = 100_000;
+
+// Igual que `enviar`, pero pidiendo la respuesta en flujo: avisa cuánto lleva escrito la IA y corta con un
+// mensaje claro si el servidor deja de dar señales o tarda demasiado.
+async function enviarConProgreso<T>(
+  ruta: string,
+  cuerpo: unknown,
+  alAvanzar: (avance: AvanceIA) => void,
+  error: string,
+): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (hayBaseDeDatos) {
+    const { data } = await supabase().auth.getSession();
+    if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+  }
+  const inicio = Date.now();
+  const control = new AbortController();
+  let motivo = "";
+  let ultimaNoticia = Date.now();
+  const vigilante = setInterval(() => {
+    if (Date.now() - ultimaNoticia > SIN_NOTICIAS_MS) motivo = "La conexión con la IA se cortó. Probá de nuevo.";
+    else if (Date.now() - inicio > ESPERA_TOTAL_MS) motivo = "La IA tardó demasiado en responder. Probá de nuevo.";
+    if (motivo) control.abort();
+  }, 1000);
+  let etapa = "conectando";
+  let tokens = 0;
+  const avisar = () => alAvanzar({ etapa, tokens, segundos: Math.round((Date.now() - inicio) / 1000) });
+  const reloj = setInterval(avisar, 1000);
+
+  try {
+    const respuesta = await fetch(ruta, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ ...(cuerpo as object), progreso: true }),
+      signal: control.signal,
+    });
+    if (!respuesta.ok) {
+      const detalle = (await respuesta.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(detalle?.error || error);
+    }
+    if (!(respuesta.headers.get("content-type") ?? "").includes("ndjson") || !respuesta.body) {
+      return (await respuesta.json()) as T;
+    }
+    const lector = respuesta.body.getReader();
+    const decodificador = new TextDecoder();
+    let resto = "";
+    // Si el vigilante corta, la lectura se abandona aunque el navegador no la interrumpa por sí solo.
+    const cortada = new Promise<never>((_, rechazar) =>
+      control.signal.addEventListener("abort", () => {
+        void lector.cancel().catch(() => {});
+        rechazar(new Error(motivo));
+      }),
+    );
+    cortada.catch(() => {});
+    for (;;) {
+      const { done, value } = await Promise.race([lector.read(), cortada]);
+      if (done) break;
+      ultimaNoticia = Date.now();
+      resto += decodificador.decode(value, { stream: true });
+      const lineas = resto.split("\n");
+      resto = lineas.pop() ?? "";
+      for (const linea of lineas) {
+        if (!linea.trim()) continue;
+        const evento = JSON.parse(linea) as { e: string; etapa?: string; tokens?: number; r?: T; mensaje?: string };
+        if (evento.e === "p") {
+          etapa = evento.etapa ?? etapa;
+          tokens = evento.tokens ?? tokens;
+          avisar();
+        } else if (evento.e === "fin") {
+          return evento.r as T;
+        } else if (evento.e === "error") {
+          throw new Error(evento.mensaje || error);
+        }
+      }
+    }
+    throw new Error(error);
+  } catch (e) {
+    if (motivo) throw new Error(motivo);
+    throw e instanceof Error ? e : new Error(error);
+  } finally {
+    clearInterval(vigilante);
+    clearInterval(reloj);
+  }
+}
+
+export function pedirContenido(
+  estudio: Estudio,
+  datos: Omit<Solicitud, "estudio">,
+  alAvanzar?: (avance: AvanceIA) => void,
+): Promise<Resultado> {
+  const cuerpo = { ...datos, estudio: perfilDe(estudio) };
+  const error = "Uy, algo falló. Probá de nuevo.";
+  return alAvanzar ? enviarConProgreso("/api/generar", cuerpo, alAvanzar, error) : enviar("/api/generar", cuerpo, error);
 }
 
 // "¿Querés cambiar algo?": devuelve un patch para previsualizar o una aclaración. No guarda nada.
@@ -53,12 +152,14 @@ export function conversarCon(
   );
 }
 
-export function pedirPropuesta(estudio: Estudio, datos: Omit<PedidoPropuesta, "estudio">): Promise<RespuestaPropuesta> {
-  return enviar(
-    "/api/planificar",
-    { ...datos, estudio: perfilDe(estudio) },
-    "No pudimos armar la propuesta. Probá de nuevo en un momento.",
-  );
+export function pedirPropuesta(
+  estudio: Estudio,
+  datos: Omit<PedidoPropuesta, "estudio">,
+  alAvanzar?: (avance: AvanceIA) => void,
+): Promise<RespuestaPropuesta> {
+  const cuerpo = { ...datos, estudio: perfilDe(estudio) };
+  const error = "No pudimos armar la propuesta. Probá de nuevo en un momento.";
+  return alAvanzar ? enviarConProgreso("/api/planificar", cuerpo, alAvanzar, error) : enviar("/api/planificar", cuerpo, error);
 }
 
 export async function consultarIA(): Promise<boolean> {

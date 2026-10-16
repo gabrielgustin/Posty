@@ -79,6 +79,72 @@ async function llamar(cuerpo: unknown): Promise<Respuesta> {
   return (await respuesta.json()) as Respuesta;
 }
 
+// Avance de una respuesta que se está escribiendo: cuántos tokens lleva (aproximado) y en qué etapa va.
+export interface Avance {
+  etapa: string;
+  tokens: number;
+}
+
+// Igual que `llamar`, pero pidiendo la respuesta en flujo para poder mostrar cuánto lleva escrito.
+// Junta los pedazos y devuelve lo mismo que una respuesta completa.
+async function llamarEnFlujo(cuerpo: Record<string, unknown>, alLeer: (caracteres: number) => void): Promise<Respuesta> {
+  const respuesta = await fetch(URL_API, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://www.posty.com.ar",
+      "X-Title": "Posty",
+    },
+    body: JSON.stringify({ ...cuerpo, stream: true }),
+    signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
+  });
+  if (!respuesta.ok || !respuesta.body) {
+    const detalle = (await respuesta.json().catch(() => null)) as Respuesta | null;
+    console.error("[openrouter]", respuesta.status, detalle?.error?.message);
+    throw new ErrorIA(mensajeDeEstado(respuesta.status), respuesta.status);
+  }
+
+  let contenido = "";
+  let rechazo = "";
+  let fin: string | undefined;
+  let usage: Respuesta["usage"];
+  const lector = respuesta.body.getReader();
+  const decodificador = new TextDecoder();
+  let resto = "";
+
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    resto += decodificador.decode(value, { stream: true });
+    const lineas = resto.split("\n");
+    resto = lineas.pop() ?? "";
+    for (const linea of lineas) {
+      // Las líneas que empiezan con ":" son avisos de que el proveedor sigue trabajando.
+      if (!linea.startsWith("data:")) continue;
+      const dato = linea.slice(5).trim();
+      if (!dato || dato === "[DONE]") continue;
+      let trozo: (Respuesta & { choices?: { delta?: { content?: string; refusal?: string }; finish_reason?: string }[] }) | null = null;
+      try {
+        trozo = JSON.parse(dato);
+      } catch {
+        continue;
+      }
+      if (trozo?.error) {
+        console.error("[openrouter] flujo", trozo.error.message);
+        throw new ErrorIA("La IA se cortó mientras escribía.");
+      }
+      const delta = trozo?.choices?.[0]?.delta;
+      if (delta?.content) contenido += delta.content;
+      if (delta?.refusal) rechazo += delta.refusal;
+      if (trozo?.choices?.[0]?.finish_reason) fin = trozo.choices[0].finish_reason;
+      if (trozo?.usage) usage = trozo.usage;
+      if (delta?.content) alLeer(contenido.length);
+    }
+  }
+  return { choices: [{ message: { content: contenido, refusal: rechazo || null }, finish_reason: fin }], usage };
+}
+
 export type ResultadoJSON<T> = { dato: T | null; uso: Uso };
 
 // Pide una respuesta que cumpla un esquema. Si el modelo devuelve algo que no valida, reintenta una
@@ -89,8 +155,10 @@ export async function pedirJSON<E extends z.ZodType>({
   mensajes,
   esquema,
   nombre,
-  maxTokens = 8000,
+  maxTokens = 4000,
   modelo = MODELO,
+  etapa = "escribiendo",
+  alAvanzar,
 }: {
   sistema: string;
   mensajes: MensajeIA[];
@@ -98,13 +166,16 @@ export async function pedirJSON<E extends z.ZodType>({
   nombre: string;
   maxTokens?: number;
   modelo?: string;
+  // Con `alAvanzar` la respuesta se lee en flujo y se avisa cuánto lleva escrito.
+  etapa?: string;
+  alAvanzar?: (avance: Avance) => void;
 }): Promise<ResultadoJSON<z.infer<E>>> {
   const { $schema: _omitido, ...json } = z.toJSONSchema(esquema) as Record<string, unknown>;
   void _omitido;
   let uso = SIN_USO;
 
   for (let intento = 0; intento < 2; intento++) {
-    const r = await llamar({
+    const pedido = {
       model: modelo,
       max_tokens: maxTokens,
       messages: [{ role: "system", content: sistema }, ...mensajes],
@@ -112,7 +183,12 @@ export async function pedirJSON<E extends z.ZodType>({
       // Solo proveedores que respeten el esquema; y que informe el costo real de la llamada.
       provider: { require_parameters: true },
       usage: { include: true },
-    });
+    };
+    const etapaActual = intento === 0 ? etapa : `${etapa} (reintento)`;
+    alAvanzar?.({ etapa: etapaActual, tokens: 0 });
+    const r = alAvanzar
+      ? await llamarEnFlujo(pedido, (caracteres) => alAvanzar({ etapa: etapaActual, tokens: Math.round(caracteres / 3.2) }))
+      : await llamar(pedido);
     uso = sumarUso(uso, {
       costoUsd: r.usage?.cost ?? 0,
       tokensEntrada: r.usage?.prompt_tokens ?? 0,
