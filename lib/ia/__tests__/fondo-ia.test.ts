@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aprobada, costoFondo, EsquemaRevision, promptDeFondo, TAMANOS } from "../fondo-ia";
 import { pedirJSON } from "../openrouter";
 import { z } from "zod";
@@ -74,5 +74,31 @@ describe("lector de flujo de openrouter", () => {
     expect(r.dato).toEqual({ a: 1 });
     expect(r.uso.costoUsd).toBeCloseTo(0.002);
     expect(r.uso.tokensSalida).toBe(5);
+  });
+});
+
+describe("pedirJSON con intentos", () => {
+  const rota = () => new Response(JSON.stringify({ choices: [{ message: { content: "{roto" }, finish_reason: "stop" }] }), { status: 200 });
+  const pedido = (intentos?: number) =>
+    pedirJSON({ sistema: "s", mensajes: [{ role: "user", content: "hola" }], esquema: z.object({ a: z.number() }), nombre: "x", intentos });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+  beforeEach(() => vi.stubEnv("OPENROUTER_API_KEY", "x"));
+
+  it("por defecto reintenta una vez", async () => {
+    const f = vi.fn(async () => rota());
+    vi.stubGlobal("fetch", f);
+    expect((await pedido()).dato).toBeNull();
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("con intentos = 1 pide una sola vez", async () => {
+    const f = vi.fn(async () => rota());
+    vi.stubGlobal("fetch", f);
+    expect((await pedido(1)).dato).toBeNull();
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });

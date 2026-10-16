@@ -1,7 +1,7 @@
 import type { FondoDiseno } from "@/lib/diseno/esquema";
 import { variantePorId } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
-import { acotarParams, FONDOS } from "./registro";
+import { acotarParams, fondoPorId, FONDOS } from "./registro";
 import { hash } from "./svg";
 import type { Categoria, DefinicionFondo, Params } from "./tipos";
 
@@ -33,9 +33,24 @@ const azarDe = (texto: string) => hash(texto) / 4294967296;
 
 const PORCATEGORIA = new Map(FONDOS.map((f) => [f.id, f.categoria]));
 
-function puntaje(def: DefinicionFondo, semilla: string, estudio: Pick<Estudio, "tipografia" | "rubro">, usados: string[]) {
+// Lo que la persona pidió al armar el mes: un estilo concreto o el color liso de la marca.
+export interface PreferenciaFondo {
+  categoria?: Categoria;
+  liso?: boolean;
+}
+
+export const ID_LISO = "color-liso";
+
+function puntaje(
+  def: DefinicionFondo,
+  semilla: string,
+  estudio: Pick<Estudio, "tipografia" | "rubro">,
+  usados: string[],
+  preferida?: Categoria,
+) {
   const ultimo = usados.at(-1);
-  const afinidad = categoriasDe(estudio).indexOf(def.categoria);
+  // Con una categoría preferida todos los candidatos son de ella: manda sobre la afinidad por tipografía.
+  const afinidad = preferida ? 0 : categoriasDe(estudio).indexOf(def.categoria);
   let p = afinidad === -1 ? 0 : [2, 1.5, 1][afinidad];
   if (def.rubros?.includes(estudio.rubro)) p += 1.5;
   p -= 3 * usados.filter((id) => id === def.id).length;
@@ -61,16 +76,28 @@ function variar(def: DefinicionFondo, semilla: string): Params {
 // Elige el fondo de código de una pieza nueva: coherente con la marca (su tipografía y su rubro), distinto
 // del de la pieza anterior y castigando los que ya se usaron en el mes. `usadosDelMes` va en el orden
 // del feed (por fecha). Para la misma pieza y los mismos usados, devuelve siempre lo mismo.
+// Con `preferencia.categoria` se elige solo dentro de ese estilo (sigue variando y sin repetir el último);
+// con `preferencia.liso` va el color liso de la marca, alternando primario y secundario.
 export function elegirFondo(
   pieza: Pick<Pieza, "id" | "formato">,
   estudio: Pick<Estudio, "id" | "tipografia" | "rubro">,
   usadosDelMes: string[],
+  preferencia?: PreferenciaFondo,
 ): FondoCodigo {
   const semilla = `${estudio.id}:${pieza.id}`;
+  if (preferencia?.liso) {
+    const def = fondoPorId(ID_LISO)!;
+    const previos = usadosDelMes.filter((id) => id === ID_LISO).length;
+    return { tipo: "codigo", id: def.id, variante: previos % 2 === 0 ? "primario" : "secundario", params: variar(def, semilla) };
+  }
   const ultimo = usadosDelMes.at(-1);
-  const candidatos = FONDOS.filter((f) => f.id !== ultimo);
-  const def = candidatos
-    .map((f) => ({ f, p: puntaje(f, semilla, estudio, usadosDelMes) }))
+  const elegibles = FONDOS.filter((f) => !f.manual);
+  const deLaCategoria = preferencia?.categoria ? elegibles.filter((f) => f.categoria === preferencia.categoria) : elegibles;
+  const base = deLaCategoria.length > 0 ? deLaCategoria : elegibles;
+  const preferida = base === deLaCategoria ? preferencia?.categoria : undefined;
+  const candidatos = base.filter((f) => f.id !== ultimo);
+  const def = (candidatos.length > 0 ? candidatos : base)
+    .map((f) => ({ f, p: puntaje(f, semilla, estudio, usadosDelMes, preferida) }))
     .sort((a, b) => b.p - a.p || a.f.id.localeCompare(b.f.id))[0].f;
   return {
     tipo: "codigo",

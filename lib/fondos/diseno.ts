@@ -6,7 +6,7 @@ import { esOscuro } from "@/lib/marca";
 import type { FondoIA as FondoIAServidor } from "@/lib/medios";
 import type { Contenido, Estudio, Pieza } from "@/lib/tipos";
 import { ajustarSobreFondo, rangoDeLuz, zonaDeTexto } from "./contraste";
-import { elegirFondo } from "./elegir";
+import { elegirFondo, type PreferenciaFondo } from "./elegir";
 import { lienzoDe, svgDeFondo } from "./registro";
 
 type FondoCodigo = Extract<FondoDiseno, { tipo: "codigo" }>;
@@ -46,9 +46,14 @@ export async function rasterizar(svg: string, ancho: number, alto: number): Prom
 
 // Diseño de una pieza nueva sin foto propia: elige el fondo de código, lo mide y ajusta el texto.
 // Solo en el navegador. Si algo falla, la pieza queda sin diseño y se dibuja como siempre.
-export async function disenoNuevo(pieza: ConDiseno, estudio: Estudio, usadosDelMes: string[]): Promise<DisenoPieza | undefined> {
+export async function disenoNuevo(
+  pieza: ConDiseno,
+  estudio: Estudio,
+  usadosDelMes: string[],
+  preferencia?: PreferenciaFondo,
+): Promise<DisenoPieza | undefined> {
   try {
-    const fondo = elegirFondo(pieza, estudio, usadosDelMes);
+    const fondo = elegirFondo(pieza, estudio, usadosDelMes, preferencia);
     const lienzo = lienzoDe(pieza.formato);
     const svg = svgDeFondo(fondo, estudio, lienzo, "medir");
     if (!svg) return undefined;

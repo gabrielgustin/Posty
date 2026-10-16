@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { useEstudio } from "@/components/proveedor-datos";
 import type { ContextoMes } from "@/lib/contexto-mes";
 import { pedirContenido } from "@/lib/ia/cliente";
-import { disenoNuevo, fondosDelMes } from "@/lib/fondos/diseno";
-import { ordenarFotosIA } from "@/lib/medios";
+import { contenidoConFondoIA, disenoNuevo, fondosDelMes } from "@/lib/fondos/diseno";
+import type { PreferenciaFondo } from "@/lib/fondos/elegir";
+import type { Categoria } from "@/lib/fondos/tipos";
+import { crearFondoIA, ordenarFotosIA } from "@/lib/medios";
 import { memoriaDe } from "@/lib/memoria";
 import { horarioSugerido } from "@/lib/piezas";
 import { historiaDelPlan, type HistoriaPlan, type Idea } from "@/lib/propuesta";
 import { nuevoId } from "@/lib/texto";
-import { PLANES, type Formato, type Pieza } from "@/lib/tipos";
+import { PLANES, type Formato, type ModoPlacas, type Pieza } from "@/lib/tipos";
 
 // Paso 3 de "Completar el mes": arma una por una las piezas de la propuesta aprobada (primero las
 // publicaciones y el reel con el enfoque acordado, después las historias que las acompañan). Vive en el
@@ -37,24 +39,38 @@ export interface Armado {
   progreso: ProgresoPieza | null;
   enCurso: boolean;
   error: string | null;
+  // Avisos que no frenan el armado (por ejemplo, fondos con IA que no salieron).
+  aviso: string | null;
 }
 
-const VACIO: Armado = { tareas: [], hechas: {}, progreso: null, enCurso: false, error: null };
+const VACIO: Armado = { tareas: [], hechas: {}, progreso: null, enCurso: false, error: null, aviso: null };
 
 export interface Opciones {
   usarFotos: boolean;
+  // Cómo van las placas (paso "¿Cómo querés tus placas?"). Sin valor, fondos de diseño que elige Posty.
+  modo?: ModoPlacas;
+  categoria?: Categoria;
+  // Modo ahorro de IA: se manda al servidor en cada pedido de texto.
+  ahorro?: boolean;
 }
+
+// Los fondos con IA solo van en las publicaciones (post, carrusel y reel), no en las historias.
+const esPublicacion = (formato: Formato) => formato !== "historia";
 
 interface Corrida extends Opciones {
   contexto: ContextoMes | undefined;
 }
 
-export function useArmadoDelMes() {
+export function useArmadoDelMes(alAvisar?: (aviso: string) => void) {
   const { estudio, piezas, guardarPieza } = useEstudio();
   const [armado, setArmado] = useState<Armado>(VACIO);
   const corrida = useRef<Corrida | null>(null);
   // Copia viva de lo armado, para que el bucle no dependa del render.
   const estado = useRef<Armado>(VACIO);
+  const alAvisarVivo = useRef(alAvisar);
+  useEffect(() => {
+    alAvisarVivo.current = alAvisar;
+  }, [alAvisar]);
   const piezasVivas = useRef(piezas);
   useEffect(() => {
     piezasVivas.current = piezas;
@@ -71,7 +87,46 @@ export function useArmadoDelMes() {
     if (!actual || !datos || estado.current.enCurso) return;
     actualizar({ enCurso: true, error: null });
     const locales = [...piezasVivas.current];
-    const fotos = datos.usarFotos && PLANES[actual.plan].fotosPropias ? (actual.fotos ?? []) : [];
+    const modo = datos.modo ?? (datos.usarFotos ? "fotos" : "diseno");
+    const fotos = modo === "fotos" && PLANES[actual.plan].fotosPropias ? (actual.fotos ?? []) : [];
+    const preferencia: PreferenciaFondo | undefined =
+      modo === "liso" ? { liso: true } : modo === "diseno" && datos.categoria ? { categoria: datos.categoria } : undefined;
+    const conIA = modo === "ia" && PLANES[actual.plan].fotosPropias;
+    const memoriaMax = datos.ahorro ? 20 : 80;
+    // Fondos con IA: se piden de a uno, en cola, mientras el texto de las demás piezas sigue armándose.
+    let cola: Promise<void> = Promise.resolve();
+    let sinIA = false; // tope alcanzado o servicio no disponible: no se insiste
+    let fallidos = 0;
+    let avisoTope: string | null = null;
+
+    function fondoConIA(pieza: Pieza) {
+      cola = cola.then(async () => {
+        if (sinIA) return;
+        try {
+          const r = await crearFondoIA(actual!.id, pieza.id, pieza.formato, pieza.tema, {
+            rubro: actual!.rubro ?? "",
+            colores: [actual!.colores.primario, actual!.colores.secundario, actual!.colores.acento],
+          });
+          if (!r.ok) {
+            if (r.motivo === "tope" || r.motivo === "no-disponible") {
+              sinIA = true;
+              avisoTope = r.motivo === "tope" ? "Llegaste al tope de fondos con IA de este mes." : "Los fondos con IA no están disponibles ahora.";
+            }
+            fallidos++;
+            return;
+          }
+          // Se parte de la pieza como está ahora (la persona pudo tocarla mientras tanto).
+          const viva = piezasVivas.current.find((p) => p.id === pieza.id) ?? pieza;
+          const contenido = await contenidoConFondoIA(viva, actual!, r.fondo);
+          const conFondo = { ...viva, contenido };
+          guardarPieza(conFondo, "editada", "Fondo creado con IA");
+          const i = locales.findIndex((p) => p.id === pieza.id);
+          if (i >= 0) locales[i] = conFondo;
+        } catch {
+          fallidos++;
+        }
+      });
+    }
     const usos = new Map<string, number>();
     const ultimas: string[] = [];
     let siguienteFoto = locales.filter((p) => p.contenido.imagen).length;
@@ -124,7 +179,8 @@ export function useArmadoDelMes() {
               formato: idea.formato,
               area: idea.area,
               enfoque: idea.enfoque || undefined,
-              memoria: memoriaDe(locales),
+              memoria: memoriaDe(locales).slice(0, memoriaMax),
+              ahorro: datos.ahorro || undefined,
               contextoMes: datos.contexto,
             },
             (a) => actualizar({ progreso: { tema: idea.tema, formato: idea.formato, etapa: a.etapa, tokens: a.tokens, segundos: a.segundos } }),
@@ -155,12 +211,13 @@ export function useArmadoDelMes() {
         }
         // Sin foto propia, la pieza lleva un fondo de código elegido para el mes, con el texto ajustado a él.
         if (nueva && !nueva.contenido.imagen) {
-          const diseno = await disenoNuevo(nueva, actual, fondosDelMes(locales, nueva.fecha));
+          const diseno = await disenoNuevo(nueva, actual, fondosDelMes(locales, nueva.fecha), preferencia);
           if (diseno) nueva = { ...nueva, contenido: { ...nueva.contenido, diseno } };
         }
         if (nueva) {
           guardarPieza(nueva, "planificada");
           locales.push(nueva);
+          if (conIA && esPublicacion(nueva.formato) && !nueva.contenido.imagen) fondoConIA(nueva);
         }
         // Una historia sin publicación de base se da por resuelta para no trabar el resto.
         actualizar({ hechas: { ...estado.current.hechas, [tarea.clave]: nueva?.id ?? "" } });
@@ -176,7 +233,18 @@ export function useArmadoDelMes() {
       return;
     }
 
-    actualizar({ enCurso: false });
+    // Los fondos con IA se terminan de pedir antes de dar el armado por cerrado.
+    await cola;
+    const partes: string[] = [];
+    if (avisoTope) partes.push(avisoTope);
+    if (fallidos > 0) {
+      partes.push(
+        `${fallidos} ${fallidos === 1 ? "publicación quedó" : "publicaciones quedaron"} con su fondo de diseño porque no pudimos crear el fondo con IA.`,
+      );
+    }
+    const aviso = partes.length > 0 ? partes.join(" ") : null;
+    actualizar({ enCurso: false, aviso });
+    if (aviso) alAvisarVivo.current?.(aviso);
   }
 
   function iniciar(ideas: Idea[], historias: HistoriaPlan[], contexto: ContextoMes | undefined, opciones: Opciones) {

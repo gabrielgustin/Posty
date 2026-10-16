@@ -169,7 +169,7 @@ function usoDe(usage: Respuesta["usage"]): Uso {
 export type ResultadoJSON<T> = { dato: T | null; uso: Uso };
 
 // Pide una respuesta que cumpla un esquema. Si el modelo devuelve algo que no valida, reintenta una
-// vez; si vuelve a fallar, devuelve dato en null (quien llama decide el respaldo). Un rechazo del
+// vez (salvo que se pida `intentos: 1`); si vuelve a fallar, devuelve dato en null (quien llama decide el respaldo). Un rechazo del
 // modelo también devuelve null.
 export async function pedirJSON<E extends z.ZodType>({
   sistema,
@@ -180,6 +180,7 @@ export async function pedirJSON<E extends z.ZodType>({
   modelo = MODELO,
   etapa = "escribiendo",
   alAvanzar,
+  intentos = 2,
 }: {
   sistema: string;
   mensajes: MensajeIA[];
@@ -190,12 +191,14 @@ export async function pedirJSON<E extends z.ZodType>({
   // Con `alAvanzar` la respuesta se lee en flujo y se avisa cuánto lleva escrito.
   etapa?: string;
   alAvanzar?: (avance: Avance) => void;
+  // Cuántas veces se pide si la respuesta no valida (2 por defecto; 1 en el modo ahorro).
+  intentos?: number;
 }): Promise<ResultadoJSON<z.infer<E>>> {
   const { $schema: _omitido, ...json } = z.toJSONSchema(esquema) as Record<string, unknown>;
   void _omitido;
   let uso = SIN_USO;
 
-  for (let intento = 0; intento < 2; intento++) {
+  for (let intento = 0; intento < Math.max(1, intentos); intento++) {
     const pedido = {
       model: modelo,
       max_tokens: maxTokens,

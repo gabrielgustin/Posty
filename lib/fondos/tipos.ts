@@ -49,6 +49,8 @@ export interface DefinicionFondo {
   categoria: Categoria;
   // Rubros (de RUBROS en lib/tipos) para los que este fondo encaja especialmente bien.
   rubros?: string[];
+  // true: no entra en la elección automática; solo se usa si la persona lo pide (por ejemplo, el color liso).
+  manual?: boolean;
   // Variante preferida. Sin valor, la elige quien usa el fondo.
   variante?: Variante;
   params: Record<NombreParam, RangoParam>;

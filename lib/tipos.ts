@@ -1,4 +1,5 @@
 import type { DisenoPieza } from "@/lib/diseno/esquema";
+import type { Categoria } from "@/lib/fondos/tipos";
 
 export type Formato = "post" | "carrusel" | "historia" | "reel";
 export type Estado = "pendiente" | "aprobada" | "cambios" | "descartada" | "publicada";
@@ -37,6 +38,17 @@ export interface Referencia {
   ejemplo?: string; // texto de una publicación, pegado por la marca
 }
 
+// "diseno": fondos de código (gratis); "fotos": fotos propias de la marca; "liso": color liso de la marca;
+// "ia": fondos creados con IA para las publicaciones (plan Imparable).
+export type ModoPlacas = "diseno" | "fotos" | "liso" | "ia";
+export interface EstiloPlacas {
+  modo: ModoPlacas;
+  // Solo con "diseno": un estilo concreto. Sin valor, Posty elige según la tipografía de la marca.
+  categoria?: Categoria;
+  // Modo ahorro de IA: gasta menos al redactar (sin comparar con piezas anteriores ni segunda redacción).
+  ahorro?: boolean;
+}
+
 export interface Estudio {
   id: string;
   slug: string;
@@ -73,6 +85,9 @@ export interface Estudio {
   hashtagsFijos: string[];
   // Opcional: las cuentas creadas antes de esta función no lo tienen.
   referencias?: Referencia[];
+  // Cómo prefiere la marca sus placas al completar el mes (se recuerda para el mes siguiente).
+  // Va dentro del perfil de la cuenta, así que no necesita cambios en la base.
+  estiloPlacas?: EstiloPlacas;
   aclaracion: string;
   contacto: { whatsapp: string; web: string; email: string; direccion: string; horario: string };
 }

@@ -24,6 +24,7 @@ function esSolicitud(dato: unknown): dato is Solicitud {
     typeof s.estudio.rubro === "string" &&
     Array.isArray(s.estudio.temasProhibidos) &&
     (s.comentario === undefined || (typeof s.comentario === "string" && s.comentario.length <= 600)) &&
+    (s.ahorro === undefined || typeof s.ahorro === "boolean") &&
     (s.enfoque === undefined || (typeof s.enfoque === "string" && s.enfoque.length <= MAX_ENFOQUE))
   );
 }

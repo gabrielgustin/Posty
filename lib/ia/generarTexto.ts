@@ -93,6 +93,7 @@ async function redactar(
     sistema: sistema(s),
     mensajes: [{ role: "user", content: pedido(s, alertas, repite) }],
     esquema: EsquemaPieza,
+    intentos: s.ahorro ? 1 : 2,
     nombre: "pieza",
     maxTokens: 3500,
     etapa: alertas ? "corrigiendo" : repite ? "buscando otro ángulo" : "redactando",
@@ -103,7 +104,11 @@ async function redactar(
 
 // Devuelve el contenido de una pieza. Usa la IA si hay OPENROUTER_API_KEY en el entorno; si no hay
 // clave o la llamada falla, devuelve un texto de ejemplo para que la demo nunca se quede sin respuesta.
-export async function generarTexto(s: Solicitud, alAvanzar?: (avance: Avance) => void): Promise<Resultado> {
+// Con ahorro se manda menos memoria; sin ahorro, lo de siempre.
+export const MEMORIA_AHORRO = 20;
+
+export async function generarTexto(pedida: Solicitud, alAvanzar?: (avance: Avance) => void): Promise<Resultado> {
+  const s = pedida.ahorro ? { ...pedida, memoria: (pedida.memoria ?? []).slice(0, MEMORIA_AHORRO) } : pedida;
   if (!iaDisponible()) return contenidoDeEjemplo(s);
 
   try {
@@ -116,7 +121,8 @@ export async function generarTexto(s: Solicitud, alAvanzar?: (avance: Avance) =>
       contenido = segunda.contenido ?? contenido;
     }
     // Si cuenta lo mismo que algo ya publicado (por significado, no por palabras), se pide otro ángulo una vez.
-    if (contenido && alertas.length === 0 && (s.memoria?.length ?? 0) > 0) {
+    // En el modo ahorro no se compara ni se redacta de nuevo por repetida.
+    if (!s.ahorro && contenido && alertas.length === 0 && (s.memoria?.length ?? 0) > 0) {
       try {
         const m = await masParecida(`${contenido.titulo}. ${contenido.bajada}`, s.memoria ?? []);
         uso = sumarUso(uso, m.uso);

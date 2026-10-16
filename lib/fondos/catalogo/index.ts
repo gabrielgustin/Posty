@@ -6,6 +6,7 @@ import bloquesColor from "./bloques-color";
 import burbujas from "./burbujas";
 import circulosConcentricos from "./circulos-concentricos";
 import colinas from "./colinas";
+import colorLiso from "./color-liso";
 import conicoBrillo from "./conico-brillo";
 import cuadricula from "./cuadricula";
 import curvasDeNivel from "./curvas-de-nivel";
@@ -43,6 +44,7 @@ export const CATALOGO = [
   burbujas,
   circulosConcentricos,
   colinas,
+  colorLiso,
   conicoBrillo,
   cuadricula,
   curvasDeNivel,

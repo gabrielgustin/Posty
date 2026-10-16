@@ -3,7 +3,7 @@ import type { Recuerdo } from "@/lib/memoria";
 import type { Contenido, Estudio, Formato } from "@/lib/tipos";
 
 // Perfil de la marca que recibe el generador (sin el logo, que no aporta al texto).
-export type Perfil = Omit<Estudio, "logo" | "colores" | "tipografia" | "tipografiaTexto">;
+export type Perfil = Omit<Estudio, "logo" | "colores" | "tipografia" | "tipografiaTexto" | "estiloPlacas">;
 
 export function perfilDe(estudio: Estudio): Perfil {
   const perfil: Partial<Estudio> = { ...estudio };
@@ -11,6 +11,7 @@ export function perfilDe(estudio: Estudio): Perfil {
   delete perfil.colores;
   delete perfil.tipografia;
   delete perfil.tipografiaTexto;
+  delete perfil.estiloPlacas;
   return perfil as Perfil;
 }
 
@@ -28,6 +29,9 @@ export interface Solicitud {
   contextoMes?: ContextoMes;
   // Enfoque acordado en la propuesta del mes: qué va a contar la pieza y desde qué ángulo.
   enfoque?: string;
+  // Modo ahorro de IA: no compara con piezas anteriores, redacta una sola vez y manda menos memoria.
+  // El chequeo de cumplimiento del rubro se hace siempre.
+  ahorro?: boolean;
 }
 
 // "claude": escrito por la IA. "ejemplo": texto prearmado para ese tema.

@@ -25,6 +25,7 @@ import { PanelPieza } from "./panel-pieza";
 import { consultarCapacidades } from "@/lib/medios";
 import { useArmadoDelMes, type Opciones } from "./armado";
 import { PiezasDelMes } from "./piezas-del-mes";
+import { ComoPlacas } from "./como-placas";
 import { PropuestaDelMes } from "./propuesta-del-mes";
 import { PrimerosPasos } from "./primeros-pasos";
 
@@ -83,7 +84,7 @@ export function Calendario() {
 }
 
 function Mes() {
-  const { estudio, piezas, historial, guardarPieza } = useEstudio();
+  const { estudio, piezas, historial, guardarPieza, guardarEstudio, real } = useEstudio();
   const [{ anio, mes }, setMes] = useState(() => mesInicial(piezas));
   const [formato, setFormato] = useState<Formato | null>(null);
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -94,7 +95,9 @@ function Mes() {
   // Propuesta del mes abierta. "nueva": recién salida de "Contanos del mes", falta pedírsela a la IA.
   const [propuesta, setPropuesta] = useState<(Propuesta & { nueva: boolean }) | null>(null);
   // Paso 3: las piezas de la propuesta aprobada se arman acá y se revisan en la ventana.
-  const { armado, iniciar, reintentar, cerrar: cerrarArmado } = useArmadoDelMes();
+  const { armado, iniciar, reintentar, cerrar: cerrarArmado } = useArmadoDelMes((aviso) => setAvisoPlan(aviso));
+  // Propuesta aprobada que espera la elección de "¿Cómo querés tus placas?" antes de armarse.
+  const [placas, setPlacas] = useState<{ ideas: Idea[]; historias: HistoriaPlan[]; ctx: ContextoMes; usarFotos: boolean; mes: string } | null>(null);
   const [viendoPiezas, setViendoPiezas] = useState(false);
   // Si el servidor tiene conectado el servicio de imágenes y video.
   const [medios, setMedios] = useState(false);
@@ -164,7 +167,8 @@ function Mes() {
         setAvisoPlan("Cargá temas en el perfil de la marca para poder planificar el mes.");
         return;
       }
-      armar([], planDeHistorias(huecos, basesExistentes), ctx, opciones);
+      setAvisoPlan(null);
+      setPlacas({ ideas: [], historias: planDeHistorias(huecos, basesExistentes), ctx, usarFotos: opciones.usarFotos, mes: prefijo });
       return;
     }
     const nueva: Propuesta = { mes: prefijo, ideas, ...opciones };
@@ -454,9 +458,44 @@ function Mes() {
             setContando(true);
           }}
           onAprobar={(ideas, historias) => {
-            guardarPropuesta(estudio.id, null, propuesta.mes);
+            // La propuesta queda guardada hasta que se confirma cómo van las placas.
+            guardarPropuesta(estudio.id, { mes: propuesta.mes, ideas, usarFotos: propuesta.usarFotos, historias: propuesta.historias }, propuesta.mes);
             setPropuesta(null);
-            armar(ideas, historias, leerContexto(estudio.id, prefijo), { usarFotos: propuesta.usarFotos });
+            setPlacas({ ideas, historias, ctx: leerContexto(estudio.id, prefijo), usarFotos: propuesta.usarFotos, mes: propuesta.mes });
+          }}
+        />
+      )}
+
+      {placas && (
+        <ComoPlacas
+          estudio={estudio}
+          real={real}
+          medios={medios}
+          publicaciones={placas.ideas.filter((i) => i.formato !== "historia").length}
+          piezas={placas.ideas.length + placas.historias.length}
+          usarFotos={placas.usarFotos}
+          onCerrar={() => setPlacas(null)}
+          onVolver={() => {
+            const guardada = leerPropuesta(estudio.id, placas.mes);
+            setPlacas(null);
+            if (guardada) setPropuesta({ ...guardada, nueva: false });
+            else {
+              setContexto(leerContexto(estudio.id, prefijo));
+              setContando(true);
+            }
+          }}
+          onArmar={(estilo) => {
+            // Se recuerda para el mes siguiente.
+            guardarEstudio({ ...estudio, estiloPlacas: estilo });
+            guardarPropuesta(estudio.id, null, placas.mes);
+            const { ideas, historias, ctx } = placas;
+            setPlacas(null);
+            armar(ideas, historias, ctx, {
+              usarFotos: estilo.modo === "fotos",
+              modo: estilo.modo,
+              categoria: estilo.categoria,
+              ahorro: estilo.ahorro,
+            });
           }}
         />
       )}
