@@ -16,7 +16,7 @@ export function Barra() {
         href="#garantias"
         className="block bg-[var(--sol)] px-4 py-2 text-center text-[13px] font-semibold text-tinta md:text-sm"
       >
-        Tu primer mes es <strong className="font-extrabold underline decoration-2 underline-offset-4">gratis</strong> · Cancelás cuando quieras
+        Tu primer mes es <strong className="font-extrabold">gratis</strong> · Cancelás cuando quieras
       </a>
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-5 md:gap-8 md:px-8">
         <a href="#inicio" className="shrink-0" aria-label={`${NOMBRE}, ir al inicio`}>
