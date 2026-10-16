@@ -23,7 +23,7 @@ export const CONDICIONES = {
   pago:
     "La cuota mensual se cobra por débito automático con Mercado Pago, sin extras ni sorpresas: pagás el precio de tu plan. La suscripción se realiza mediante Mercado Pago, por lo que es 100% segura.",
   mesGratis:
-    "Probá Posty un mes entero, con tu plan completo y sin pagar nada hoy. Pasado el mes, la suscripción sigue con débito automático por Mercado Pago. Si no querés continuar, pedís la baja desde tu perfil antes de que termine y no se te cobra nada.",
+    "Empezá hoy y probá Posty un mes entero, sin pagar nada. Cuando termine el mes, la suscripción sigue sola con débito automático por Mercado Pago. Si decidís no continuar, pedí la baja desde tu perfil antes de que termine y no se te cobra nada.",
   instagram:
     "No, nunca. Posty no se conecta a tu cuenta de Instagram ni te pide tu usuario o tu contraseña: te entrega cada pieza lista y la subís vos, desde tu celular o tu computadora.",
   fotos:
