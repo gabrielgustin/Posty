@@ -7,7 +7,8 @@ export function pendientes(e: Estudio) {
     [!!e.descripcion.trim(), "Contar qué hace el negocio", "negocio"],
     [e.areas.length > 0, "Cargar áreas o servicios", "negocio"],
     [e.diferenciales.length > 0, "Sumar diferenciales", "negocio"],
-    [e.logo.tipo === "imagen", "Subir el logo", "negocio"],
+    // Logo subido (imagen con dirección) o símbolo elegido en el perfil: los dos cuentan como logo.
+    [e.logo?.tipo === "imagen" ? !!e.logo.src?.trim() : !!e.logo?.tipo, "Subir el logo", "negocio"],
     [e.voz.palabrasSi.length > 0, "Palabras propias de la marca", "voz"],
     [e.voz.palabrasNo.length > 0, "Palabras a evitar", "voz"],
     [!!e.voz.llamado.trim(), "Definir el llamado a la acción", "voz"],
@@ -15,7 +16,6 @@ export function pendientes(e: Estudio) {
     [e.objetivos.length > 0, "Elegir objetivos", "publico"],
     [e.pilares.length > 0, "Definir pilares de contenido", "contenido"],
     [e.temasPermitidos.length >= 5, "Cargar al menos 5 temas", "contenido"],
-    [(e.referencias ?? []).length > 0, "Sumar cuentas de referencia", "referencias"],
     [e.temasProhibidos.length > 0, "Indicar temas prohibidos", "contenido"],
     [!!(e.contacto.whatsapp || e.contacto.email), "Sumar un WhatsApp o un mail", "contacto"],
     [!!e.contacto.web.trim(), "Sumar la web", "contacto"],

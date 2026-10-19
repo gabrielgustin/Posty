@@ -13,8 +13,8 @@ import { WHATSAPP } from "@/components/landing/contenido";
 import { descargar } from "@/lib/descarga";
 import { TIPOGRAFIAS } from "@/lib/marca";
 import { pendientes } from "@/lib/perfil";
+import { usuarioDeInstagram } from "@/lib/referencias";
 import { pautasActivas, quitarPauta } from "@/lib/ia/pautas";
-import { MAX_EJEMPLO, MAX_NOTA, MAX_REFERENCIAS, usuarioDeInstagram } from "@/lib/referencias";
 import {
   areasSugeridas,
   diferencialesSugeridos,
@@ -24,7 +24,7 @@ import {
   prolijo,
   revisarEntrada,
 } from "@/lib/sugerencias";
-import { PLANES, RUBROS, type Emojis, type Estudio, type Plan, type Referencia, type Trato, type Voz } from "@/lib/tipos";
+import { PLANES, RUBROS, type Emojis, type Estudio, type Plan, type Trato, type Voz } from "@/lib/tipos";
 
 function pedidoDeCambio(estudio: Estudio, plan: string) {
   const mensaje = `Hola, quiero cambiar el plan de ${estudio.nombre} (${estudio.slug}) a ${plan}.`;
@@ -37,7 +37,6 @@ const SECCIONES = [
   ["fotos", "Tus fotos"],
   ["voz", "Voz y estilo"],
   ["publico", "Público"],
-  ["referencias", "Referencias"],
   ["contenido", "Contenido"],
   ["contacto", "Contacto"],
   ["plan", "Plan"],
@@ -216,120 +215,6 @@ function Seccion({ id, titulo, ayuda, children }: { id?: string; titulo: string;
   );
 }
 
-// Cuentas de Instagram que el cliente toma como referencia. No se leen de Instagram:
-// la marca cuenta qué le gusta de cada una y, si quiere, pega un texto de ejemplo.
-function Referencias({
-  valores,
-  onCambio,
-  propio,
-}: {
-  valores: Referencia[];
-  onCambio(valores: Referencia[]): void;
-  propio: string;
-}) {
-  const [texto, setTexto] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  function agregar() {
-    const usuario = usuarioDeInstagram(texto);
-    if (!usuario) return setError("No parece un usuario de Instagram. Escribilo como @usuario o pegá el link del perfil.");
-    if (usuario === propio.toLowerCase()) return setError("Esa es la cuenta de tu propia marca.");
-    if (valores.some((v) => v.usuario === usuario)) return setError("Esa cuenta ya está en la lista.");
-    if (valores.length >= MAX_REFERENCIAS) return setError(`Podés cargar hasta ${MAX_REFERENCIAS} cuentas.`);
-    onCambio([...valores, { usuario }]);
-    setTexto("");
-    setError(null);
-  }
-
-  const cambiar = (usuario: string, cambios: Partial<Referencia>) =>
-    onCambio(valores.map((v) => (v.usuario === usuario ? { ...v, ...cambios } : v)));
-
-  return (
-    <div>
-      <p className="rounded-xl bg-realce px-4 py-3 text-sm leading-relaxed">
-        Hoy no leemos esas cuentas de forma automática. Contanos qué te gusta de cada una y, si querés, pegá el texto de
-        una publicación: lo usamos como referencia de estilo y de temas, sin copiarlo.
-      </p>
-
-      {valores.length > 0 && (
-        <ul className="mt-4 flex flex-col gap-3">
-          {valores.map((r) => (
-            <li key={r.usuario} className="rounded-xl border border-linea p-4">
-              <div className="flex items-center justify-between gap-3">
-                <a
-                  href={`https://www.instagram.com/${r.usuario}/`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="truncate text-sm font-semibold text-coral-profundo underline-offset-4 hover:underline"
-                >
-                  @{r.usuario}
-                </a>
-                <button
-                  type="button"
-                  aria-label={`Quitar @${r.usuario}`}
-                  onClick={() => onCambio(valores.filter((v) => v.usuario !== r.usuario))}
-                  className="grid size-8 shrink-0 place-items-center rounded-lg text-suave hover:bg-realce hover:text-tinta"
-                >
-                  <Icono nombre="cerrar" className="size-4" />
-                </button>
-              </div>
-              <label className="mt-3 block">
-                <span className="mb-1 block text-xs text-suave">¿Qué te gusta de esta cuenta?</span>
-                <textarea
-                  rows={2}
-                  maxLength={MAX_NOTA}
-                  className={CAMPO}
-                  value={r.nota ?? ""}
-                  onChange={(e) => cambiar(r.usuario, { nota: e.target.value })}
-                  placeholder="Por ejemplo: explica trámites en pocas láminas y con humor."
-                />
-              </label>
-              <label className="mt-3 block">
-                <span className="mb-1 block text-xs text-suave">Un texto suyo que te haya gustado (opcional)</span>
-                <textarea
-                  rows={3}
-                  maxLength={MAX_EJEMPLO}
-                  className={CAMPO}
-                  value={r.ejemplo ?? ""}
-                  onChange={(e) => cambiar(r.usuario, { ejemplo: e.target.value })}
-                  placeholder="Pegá acá el texto de una publicación."
-                />
-              </label>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="mt-4 flex gap-2">
-        <div className="relative flex-1">
-          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-suave">@</span>
-          <input
-            value={texto}
-            onChange={(e) => {
-              setTexto(e.target.value);
-              setError(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                agregar();
-              }
-            }}
-            placeholder="usuario o link del perfil"
-            aria-label="Cuenta de Instagram de referencia"
-            className={`${CAMPO} pl-8`}
-          />
-        </div>
-        <Boton onClick={agregar} disabled={!texto.trim()}>
-          <Icono nombre="mas" className="size-4" />
-          <span className="hidden sm:inline">Agregar</span>
-        </Boton>
-      </div>
-      {error && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
-    </div>
-  );
-}
-
 function Campo({ etiqueta, ayuda, children }: { etiqueta: string; ayuda?: string; children: React.ReactNode }) {
   return (
     <label className="block">
@@ -349,6 +234,7 @@ function Lista({
   sugerencias = [],
   tono = "neutro",
   claro = false,
+  recuadro = false,
 }: {
   etiqueta?: string;
   ayuda?: string;
@@ -359,6 +245,8 @@ function Lista({
   tono?: "neutro" | "prohibido";
   // Con `claro`, lo escrito se revisa y se deja prolijo para que el generador lo entienda.
   claro?: boolean;
+  // Frases largas: recuadro de esquinas casi rectas en lugar de píldora.
+  recuadro?: boolean;
 }) {
   const [texto, setTexto] = useState("");
   const [aviso, setAviso] = useState<string | null>(null);
@@ -387,8 +275,8 @@ function Lista({
           {valores.map((valor) => (
             <li
               key={valor}
-              className={`inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-sm ${
-                tono === "prohibido" ? "bg-red-100 text-red-900 dark:bg-red-400/15 dark:text-red-200" : "bg-realce text-tinta"
+              className={`inline-flex items-center gap-1 ${recuadro ? "rounded-md px-3 py-2 text-sm font-medium leading-snug" : "rounded-full py-1 pl-3 pr-1 text-sm"} ${
+                tono === "prohibido" ? "bg-red-100 text-red-900 dark:bg-red-400/15 dark:text-red-200" : (recuadro ? "border border-linea bg-realce text-tinta" : "bg-realce text-tinta")
               }`}
             >
               {valor}
@@ -828,6 +716,7 @@ export function Perfil() {
               sugerencias={palabrasNoSugeridas(estudio)}
             />
             <Lista
+              recuadro
               etiqueta="Frases de la marca"
               ayuda="Lema, promesa o frases que repetís seguido."
               valores={estudio.voz.frases}
@@ -938,18 +827,6 @@ export function Perfil() {
                 </Boton>
               </div>
             </div>
-          </Seccion>
-
-          <Seccion
-            id="referencias"
-            titulo="Cuentas de referencia"
-            ayuda="Perfiles de Instagram que te inspiran: de tu rubro, de otros rubros o de tu competencia."
-          >
-            <Referencias
-              valores={estudio.referencias ?? []}
-              onCambio={(referencias) => cambiar({ referencias })}
-              propio={estudio.usuario}
-            />
           </Seccion>
 
           {pautasActivas(estudio.pautas).length > 0 && (

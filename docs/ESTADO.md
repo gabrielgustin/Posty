@@ -30,7 +30,8 @@
 Cuentas existentes en la base: `cambel` (Imparable, cuenta de prueba "Red Jurídica") y `posty` (propia). Las dos están en estado `activa`.
 
 ## 3. Lo que ya está hecho
-- **Panel de clientes** (`/<cuenta>/…`): Calendario, Aprobar, Entrega, Historial, Perfil, Generador (con sugerencias iniciales sin IA).
+- **Panel de clientes** (`/<cuenta>/…`): Calendario, Aprobación, Entrega, Historial, Perfil y **Corrector AI** (URL `/generador`: solo corrige piezas ya creadas; no crea piezas nuevas).
+- **Regla de flujo**: el Calendario solo crea piezas y las manda a Aprobación; **solo se aprueba desde Aprobación** (que también abre "Editar diseño"). Ayuda está deshabilitada ("Pronto").
 - **"Completar el mes"** en 3 pasos: Tu mes → Propuesta (editable, con historias) → **"¿Cómo querés tus placas?"** (fondos de diseño por estilo, tus fotos, color liso o fondos con IA) → Piezas una por una con progreso en vivo, pieza fija y entera con scroll independiente.
 - **Modo ahorro de IA**: sin comparar con piezas anteriores, una sola redacción (el chequeo de cumplimiento siempre corre).
 - **Placas** (etapas 1–5 hechas): documento de diseño y contraste, 35+ fondos de código, **editor manual** (portada libre, deshacer/rehacer, volver a la original), "¿Querés cambiar algo?" con patches y antes/después, **fondo con IA** (etapa 5, `/api/fondos`; **todavía sin probar en producción**).

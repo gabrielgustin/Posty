@@ -15,7 +15,7 @@ import { PLANES, porRevisar, type Estudio } from "@/lib/tipos";
 const SECCIONES = [
   { ruta: "perfil", nombre: "Perfil de la marca", corto: "Perfil", icono: "perfil" },
   { ruta: "calendario", nombre: "Calendario", corto: "Calendario", icono: "calendario" },
-  { ruta: "generador", nombre: "Generador", corto: "Generar", icono: "generar" },
+  { ruta: "generador", nombre: "Corrector AI", corto: "Corregir", icono: "generar" },
   { ruta: "aprobacion", nombre: "Aprobación", corto: "Aprobar", icono: "aprobar" },
   { ruta: "entrega", nombre: "Entrega", corto: "Entrega", icono: "entrega" },
   { ruta: "historial", nombre: "Historial", corto: "Historial", icono: "historial" },
@@ -141,17 +141,14 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
                 Agregar marca ({cupo.usadas} de {cupo.incluidas})
               </button>
             )}
-            {WHATSAPP && (
-              <a
-                href={enlaceAyuda(estudio.nombre)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex w-full items-center gap-3 rounded-lg p-2 text-sm text-suave hover:bg-realce hover:text-tinta"
-              >
-                <Icono nombre="comentario" className="size-4" />
-                Ayuda
-              </a>
-            )}
+            <span
+              aria-disabled="true"
+              className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg p-2 text-sm text-suave opacity-70"
+            >
+              <Icono nombre="comentario" className="size-4" />
+              Ayuda
+              <span className="ml-auto rounded-full bg-realce px-2 py-0.5 text-[10px] font-medium">Pronto</span>
+            </span>
             <button
               type="button"
               onClick={() => void cerrarSesionCompleta()}
@@ -205,11 +202,6 @@ function BotonTema() {
 }
 
 // Lo que ve el cliente cuando el dueño de Posty suspendió su cuenta.
-// Enlace de soporte por WhatsApp, con la cuenta en el mensaje.
-function enlaceAyuda(nombre: string) {
-  const mensaje = `Hola, necesito ayuda con mi cuenta ${nombre} en Posty.`;
-  return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
-}
 
 function enlaceSumarMarcas(incluidas: number) {
   const mensaje = `Hola, tengo el plan Multimarcas con ${incluidas} marcas y quiero sumar más.`;
@@ -337,17 +329,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
               Volver a Administración
             </Link>
           )}
-          {WHATSAPP && (
-            <a
-              href={enlaceAyuda(estudio.nombre)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-suave transition hover:bg-realce hover:text-tinta"
-            >
-              <Icono nombre="comentario" />
-              Ayuda
-            </a>
-          )}
+          <span
+            aria-disabled="true"
+            className="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-suave opacity-70"
+          >
+            <Icono nombre="comentario" />
+            Ayuda
+            <span className="ml-auto rounded-full bg-realce px-2 py-0.5 text-[10px] font-medium">Pronto</span>
+          </span>
           <button
             type="button"
             onClick={() => void cerrarSesionCompleta()}

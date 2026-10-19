@@ -9,15 +9,13 @@ import { Miniatura } from "@/components/piezas/miniatura";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
-import { efemeridesDe } from "@/lib/contexto-mes";
-import { aISO, fechaCorta, hoyISO } from "@/lib/fechas";
+import { fechaCorta } from "@/lib/fechas";
 import { imagenParaGuia } from "@/lib/fotos";
 import { consultarIA, conversarCon } from "@/lib/ia/cliente";
 import { MAX_IMAGENES_GUIA, type Borrador, type Mensaje, type Origen } from "@/lib/ia/tipos";
 import { memoriaDe, sobreElMismoTema } from "@/lib/memoria";
 import { guionDe, horarioSugerido } from "@/lib/piezas";
-import { nuevoId } from "@/lib/texto";
-import { FORMATOS, PLANES, type Estudio, type Pieza } from "@/lib/tipos";
+import { FORMATOS, PLANES, type Pieza } from "@/lib/tipos";
 
 interface Burbuja extends Mensaje {
   sugerencias?: string[];
@@ -25,74 +23,93 @@ interface Burbuja extends Mensaje {
   conPieza?: boolean;
 }
 
-// Primer día hábil, desde mañana, en el que la marca no tiene nada planificado.
-function proximoDiaLibre(piezas: Pieza[]) {
-  const ocupados = new Set(piezas.filter((p) => p.estado !== "descartada").map((p) => p.fecha));
-  const dia = new Date(hoyISO() + "T00:00:00Z");
-  for (let i = 0; i < 60; i++) {
-    dia.setUTCDate(dia.getUTCDate() + 1);
-    const iso = aISO(dia.getUTCFullYear(), dia.getUTCMonth(), dia.getUTCDate());
-    if (dia.getUTCDay() !== 0 && dia.getUTCDay() !== 6 && !ocupados.has(iso)) return iso;
-  }
-  return hoyISO();
-}
-
 const NOTA_ORIGEN: Partial<Record<Origen, string>> = {
   ejemplo: "Texto de ejemplo prearmado para este tema.",
   generico: "Texto de ejemplo general. Con la IA conectada se redacta a medida.",
 };
 
-// Ideas para arrancar sin escribir: salen del perfil de la marca (áreas, temas, rubro) y de las fechas
-// del mes, combinadas con un formato. No usan IA.
-function ideasIniciales(marca: Estudio, memoria: ReturnType<typeof memoriaDe>): string[] {
-  const mes = new Date().getMonth();
-  const fecha = efemeridesDe(mes)[0]?.replace(/\s*\(.*\)\s*$/, "").trim();
-  const temas = marca.temasPermitidos.filter((t) => sobreElMismoTema(t, memoria).length === 0);
-  const areas = marca.areas.filter(Boolean);
-  const ideas = [
-    areas[0] && `Un carrusel sobre ${areas[0]}`,
-    fecha && `Una historia para ${fecha}`,
-    temas[0] && `Un post sobre ${temas[0]}`,
-    areas[1] && `Un carrusel sobre ${areas[1]}`,
-    marca.rubro && `Un post para presentar mi trabajo en ${marca.rubro.toLowerCase()}`,
-    "Una historia con una pregunta para mi comunidad",
-    "Un carrusel con las dudas más frecuentes",
-  ];
-  return ideas.filter((x): x is string => Boolean(x)).slice(0, 6);
+const CORRECCIONES = ["Hacelo más corto", "Más cercano", "Cambiá el título", "Otro enfoque", "Cambiá el cierre"];
+
+// Elegir qué pieza corregir: solo las que todavía no se publicaron ni se descartaron.
+function ElegirPieza() {
+  const { estudio, piezas } = useEstudio();
+  const marca = estudio!;
+  const lista = piezas
+    .filter((p) => p.estado !== "publicada" && p.estado !== "descartada")
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return (
+    <>
+      <Encabezado
+        titulo="Corrector AI"
+        descripcion="Elegí una pieza para corregirla. Conversás con el asistente, pedís los cambios y la pieza vuelve a Aprobación."
+      />
+      {lista.length === 0 ? (
+        <Tarjeta className="p-6 text-center">
+          <p className="text-sm font-medium">No hay piezas para corregir</p>
+          <p className="mt-1 text-sm text-suave">Las piezas se crean desde el calendario. Cuando haya alguna sin publicar, la vas a ver acá.</p>
+          <Link
+            href={`/${marca.slug}/calendario`}
+            className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-medium text-tinta"
+          >
+            Ir al calendario
+          </Link>
+        </Tarjeta>
+      ) : (
+        <>
+          <p className="mb-3 text-sm font-medium">Elegí una pieza para corregirla</p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {lista.map((p) => (
+              <li key={p.id}>
+                <Link
+                  href={`/${marca.slug}/generador?pieza=${p.id}`}
+                  className="flex items-center gap-3 rounded-2xl border border-linea bg-panel p-3 transition hover:bg-realce"
+                >
+                  <span className="w-16 shrink-0">
+                    <Miniatura estudio={marca} pieza={p} className="rounded-lg" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">{p.tema}</span>
+                    <span className="block text-xs text-suave">
+                      {FORMATOS[p.formato]} · {fechaCorta(p.fecha)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
 }
 
 export function Generador() {
   const { listo, estudio, piezas } = useEstudio();
   const pedida = useSearchParams().get("pieza");
   if (!listo || !estudio) return null;
-  const editando = piezas.find((p) => p.id === pedida && p.estado !== "publicada") ?? null;
-  return <Taller key={`${estudio.id}-${editando?.id ?? "nueva"}`} editando={editando} />;
+  const editando = piezas.find((p) => p.id === pedida && p.estado !== "publicada" && p.estado !== "descartada") ?? null;
+  if (!editando) return <ElegirPieza />;
+  return <Taller key={`${estudio.id}-${editando.id}`} editando={editando} />;
 }
 
-function Taller({ editando }: { editando: Pieza | null }) {
+function Taller({ editando }: { editando: Pieza }) {
   const { estudio, piezas, guardarPieza } = useEstudio();
   const marca = estudio!;
-  const usted = marca.voz.trato === "usted";
-  const memoria = useMemo(() => memoriaDe(piezas, editando?.id), [piezas, editando?.id]);
+  const memoria = useMemo(() => memoriaDe(piezas, editando.id), [piezas, editando.id]);
 
-  const saludo = (): Burbuja =>
-    editando
-      ? {
-          rol: "asistente",
-          texto: `Estás editando “${editando.tema}” (${FORMATOS[editando.formato].toLowerCase()} del ${fechaCorta(editando.fecha)}). Decime qué querés cambiar y lo ajusto.`,
-          sugerencias: ["Hacelo más corto", "Otro título", "Otra versión"],
-        }
-      : {
-          rol: "asistente",
-          texto: usted
-            ? "Hola. Soy su asistente de contenido. Cuénteme qué desea publicar y lo armamos juntos: puede indicarme el tema, el formato o simplemente una idea."
-            : "Hola. Soy tu asistente de contenido. Contame qué querés publicar y lo armamos juntos: podés decirme el tema, el formato o solo una idea.",
-        };
+  const saludo = (): Burbuja => ({
+    rol: "asistente",
+    texto: `Vamos a corregir “${editando.tema}” (${FORMATOS[editando.formato].toLowerCase()} del ${fechaCorta(editando.fecha)}). Decime qué querés cambiar y lo ajusto.`,
+    sugerencias: CORRECCIONES,
+  });
 
   const [mensajes, setMensajes] = useState<Burbuja[]>(() => [saludo()]);
-  const [borrador, setBorrador] = useState<Borrador | null>(() =>
-    editando ? { tema: editando.tema, formato: editando.formato, area: editando.area, contenido: editando.contenido } : null,
-  );
+  const [borrador, setBorrador] = useState<Borrador | null>(() => ({
+    tema: editando.tema,
+    formato: editando.formato,
+    area: editando.area,
+    contenido: editando.contenido,
+  }));
   const [origen, setOrigen] = useState<Origen | null>(null);
   const [texto, setTexto] = useState("");
   const [adjuntas, setAdjuntas] = useState<string[]>([]);
@@ -100,12 +117,11 @@ function Taller({ editando }: { editando: Pieza | null }) {
   const entradaImagen = useRef<HTMLInputElement>(null);
   const puedeGuiar = PLANES[marca.plan].fotosPropias;
   const [pensando, setPensando] = useState(false);
-  const [fecha, setFecha] = useState(() => editando?.fecha ?? proximoDiaLibre(piezas));
-  const [horaElegida, setHoraElegida] = useState<string | null>(editando?.hora ?? null);
+  const [fecha, setFecha] = useState(() => editando.fecha);
+  const [horaElegida, setHoraElegida] = useState<string | null>(editando.hora ?? null);
   const [guardada, setGuardada] = useState<string | null>(null);
   const [vista, setVista] = useState<"chat" | "pieza">("chat");
   const [ia, setIa] = useState<boolean | null>(null);
-  const [idNueva] = useState(() => nuevoId("p"));
   const fin = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -165,13 +181,13 @@ function Taller({ editando }: { editando: Pieza | null }) {
   const sugerido = borrador ? horarioSugerido(borrador.formato, fecha) : null;
   const hora = horaElegida ?? sugerido?.hora ?? "10:00";
   const pieza: Pieza | null = borrador && {
-    id: editando?.id ?? idNueva,
+    id: editando.id,
     estudioId: marca.id,
     ...borrador,
     fecha,
     hora,
     estado: "pendiente",
-    version: editando ? editando.version + 1 : 1,
+    version: editando.version + 1,
     actualizada: new Date().toISOString(),
   };
   const alertas = pieza ? revisar(pieza.contenido, marca.rubro) : [];
@@ -181,19 +197,10 @@ function Taller({ editando }: { editando: Pieza | null }) {
   function guardar() {
     if (!pieza) return;
     // Si la pieza ya tenía una foto elegida, se conserva aunque el texto se haya rehecho.
-    const foto = editando?.contenido.imagen;
+    const foto = editando.contenido.imagen;
     const aGuardar = foto && !pieza.contenido.imagen ? { ...pieza, contenido: { ...pieza.contenido, imagen: foto } } : pieza;
-    guardarPieza(aGuardar, editando ? "editada" : "generada", editando ? "Editada con el asistente" : undefined);
+    guardarPieza(aGuardar, "editada", "Corregida con el asistente");
     setGuardada(pieza.id);
-  }
-
-  function empezarOtra() {
-    setMensajes([saludo()]);
-    setBorrador(null);
-    setGuardada(null);
-    setHoraElegida(null);
-    setFecha(proximoDiaLibre(piezas));
-    setVista("chat");
   }
 
   const ultimo = mensajes.at(-1);
@@ -201,8 +208,8 @@ function Taller({ editando }: { editando: Pieza | null }) {
   return (
     <>
       <Encabezado
-        titulo="Generador"
-        descripcion="Conversá con el asistente para armar una pieza: pedile un tema, mirá la propuesta y ajustala hasta que quede como querés."
+        titulo="Corrector AI"
+        descripcion={`Corrigiendo “${editando.tema}”. Pedí los cambios en la conversación y, cuando quede bien, mandala a Aprobación.`}
       >
         {ia !== null && (
           <span className="inline-flex items-center gap-2 rounded-full border border-linea bg-panel px-3 py-1.5 text-xs text-suave">
@@ -282,20 +289,6 @@ function Taller({ editando }: { editando: Pieza | null }) {
                     />
                   ))}
                 </p>
-              )}
-              {!editando && mensajes.length === 1 && !pensando && (
-                <div className="flex flex-wrap gap-2" aria-label="Ideas para empezar">
-                  {ideasIniciales(marca, memoria).map((idea) => (
-                    <button
-                      key={idea}
-                      type="button"
-                      onClick={() => enviar(idea)}
-                      className="rounded-full border border-linea bg-panel px-3 py-1.5 text-left text-sm transition hover:bg-realce"
-                    >
-                      {idea}
-                    </button>
-                  ))}
-                </div>
               )}
               <div ref={fin} />
             </div>
@@ -377,7 +370,7 @@ function Taller({ editando }: { editando: Pieza | null }) {
                     enviar(texto);
                   }
                 }}
-                placeholder={borrador ? "Pedí un cambio o empezá otra pieza…" : "Por ejemplo: un carrusel sobre cómo se tramita una sucesión"}
+                placeholder="Pedí un cambio. Por ejemplo: hacelo más corto"
                 aria-label="Mensaje para el asistente"
                 className={`${CAMPO} max-h-32 min-h-11 resize-none`}
               />
@@ -462,8 +455,8 @@ function Taller({ editando }: { editando: Pieza | null }) {
 
               {guardada ? (
                 <div className="rounded-2xl border border-emerald-600/25 bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-400/10 dark:text-emerald-200">
-                  <p className="font-semibold">{editando ? "¡Listo! Cambios guardados" : "¡Listo! Enviada a aprobación"}</p>
-                  <p className="mt-0.5 opacity-80">Quedó en el calendario como pendiente de aprobación.</p>
+                  <p className="font-semibold">¡Listo! Cambios guardados</p>
+                  <p className="mt-0.5 opacity-80">La pieza quedó pendiente de revisión en Aprobación.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link
                       href={`/${marca.slug}/aprobacion?pieza=${guardada}`}
@@ -471,21 +464,17 @@ function Taller({ editando }: { editando: Pieza | null }) {
                     >
                       Ir a aprobación
                     </Link>
-                    {editando ? (
-                      <Link
-                        href={`/${marca.slug}/calendario`}
-                        className="inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-medium text-tinta"
-                      >
-                        Volver al calendario
-                      </Link>
-                    ) : (
-                      <Boton onClick={empezarOtra}>Crear otra pieza</Boton>
-                    )}
+                    <Link
+                      href={`/${marca.slug}/generador`}
+                      className="inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-medium text-tinta"
+                    >
+                      Corregir otra pieza
+                    </Link>
                   </div>
                 </div>
               ) : (
                 <Boton variante="primario" className="w-full" disabled={pensando || !fecha} onClick={guardar}>
-                  {editando ? "Guardar cambios y enviar a aprobación" : "Enviar a aprobación"}
+                  Guardar y enviar a Aprobación
                 </Boton>
               )}
             </div>

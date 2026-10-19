@@ -109,7 +109,7 @@ export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; 
           {porRevisar(pieza) && (
             <Link href={`/${estudio.slug}/aprobacion?pieza=${pieza.id}`} className={`${ENLACE} border border-linea hover:bg-realce`}>
               <Icono nombre="aprobar" className="size-4" />
-              Revisar y aprobar
+              Ver en Aprobación
             </Link>
           )}
           {pieza.estado === "aprobada" && (

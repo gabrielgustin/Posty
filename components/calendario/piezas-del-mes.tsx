@@ -18,7 +18,7 @@ import {
 } from "@/components/progreso-ia";
 import { Boton, CAMPO, Icono } from "@/components/ui";
 import { hayBloqueo, revisar } from "@/lib/cumplimiento";
-import { copiar, descargarTodo, descripcionDe } from "@/lib/exportar";
+import { copiar, descripcionDe } from "@/lib/exportar";
 import { fechaCorta } from "@/lib/fechas";
 import { FORMATOS, porRevisar, type Pieza } from "@/lib/tipos";
 import { TOKENS_POR_FORMATO, type Armado } from "./armado";
@@ -26,7 +26,7 @@ import { MediosDeLaPieza } from "./medios-de-la-pieza";
 import { VentanaDelMes } from "./ventana-del-mes";
 
 // Paso 3 de "Completar el mes": las piezas van apareciendo una por una a medida que se arman.
-// Cada una se puede aprobar o ajustar con un pedido. Al final se descarga todo, listo para publicar.
+// Cada una se puede ajustar con un pedido; se aprueban en Aprobación.
 
 // Pedidos rápidos: cambian la información, el tono o la forma, nunca el tema (ya está pensado en el mes).
 const AJUSTES = [
@@ -55,7 +55,7 @@ export function PiezasDelMes({
   onCerrar(): void;
   onTerminar(): void;
 }) {
-  const { estudio, piezas, guardarPieza, anotar } = useEstudio();
+  const { estudio, piezas, guardarPieza } = useEstudio();
   const [elegida, setElegida] = useState<string | null>(null);
   // Lo que se está escribiendo para una pieza; al pasar a otra pieza se descarta solo.
   const [borrador, setBorrador] = useState<{
@@ -72,8 +72,6 @@ export function PiezasDelMes({
   const cambio = useCambio();
   const rehaciendo = cambio.trabajando ? (borrador.id ?? "") : null;
   const [aviso, setAviso] = useState<string | null>(null);
-  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
-  const [bajando, setBajando] = useState<string | null>(null);
 
   // Las tareas en orden, con la pieza que ya se armó (si se armó).
   const filas = useMemo(
@@ -92,7 +90,6 @@ export function PiezasDelMes({
   const total = filas.filter((f) => !(f.lista && !f.pieza)).length;
   const terminado = !armado.enCurso && filas.every((f) => f.lista);
   const porAprobar = listas.filter((p) => porRevisar(p));
-  const aprobadas = listas.filter((p) => p.estado === "aprobada");
 
   // Mientras no se elija otra, se muestra la primera pieza por revisar (o la última armada).
   const actual =
@@ -110,7 +107,7 @@ export function PiezasDelMes({
   const propio = borrador.id === (actual?.id ?? null);
   const pedido = propio ? borrador.texto : "";
   const confirmarTema = propio && borrador.tema;
-  const error = (propio ? borrador.error : null) ?? errorGeneral;
+  const error = propio ? borrador.error : null;
   const escribir = (cambio: Partial<typeof borrador>) =>
     setBorrador((b) => ({
       ...(b.id === (actual?.id ?? null)
@@ -134,28 +131,6 @@ export function PiezasDelMes({
       (p) => listas.indexOf(p) > listas.indexOf(despuesDe),
     );
     setElegida((posterior ?? resto[0])?.id ?? despuesDe.id);
-  }
-
-  function aprobar(pieza: Pieza) {
-    if (hayBloqueo(revisar(pieza.contenido, estudio!.rubro))) return;
-    guardarPieza({ ...pieza, estado: "aprobada" }, "aprobada");
-    setAviso(`Aprobaste “${pieza.tema}”.`);
-    siguientePorRevisar(pieza);
-  }
-
-  function aprobarTodas() {
-    const sinAlertas = porAprobar.filter(
-      (p) => !hayBloqueo(revisar(p.contenido, estudio!.rubro)),
-    );
-    sinAlertas.forEach((p) =>
-      guardarPieza({ ...p, estado: "aprobada" }, "aprobada"),
-    );
-    const quedan = porAprobar.length - sinAlertas.length;
-    setAviso(
-      quedan > 0
-        ? `Aprobaste ${sinAlertas.length}. ${quedan === 1 ? "Queda 1 pieza" : `Quedan ${quedan} piezas`} con algo para corregir.`
-        : `Aprobaste ${sinAlertas.length} ${sinAlertas.length === 1 ? "pieza" : "piezas"}.`,
-    );
   }
 
   async function pedirCambio(texto: string, forzar = false) {
@@ -190,91 +165,30 @@ export function PiezasDelMes({
     siguientePorRevisar(pieza);
   }
 
-  async function bajarTodo() {
-    setBajando(`Preparando 1 de ${aprobadas.length}…`);
-    setErrorGeneral(null);
-    try {
-      await descargarTodo(estudio!, aprobadas, (hechas) =>
-        setBajando(
-          hechas < aprobadas.length
-            ? `Preparando ${hechas + 1} de ${aprobadas.length}…`
-            : "Armando el ZIP…",
-        ),
-      );
-      aprobadas.forEach((p) => anotar(p, "descargada", "Descarga del mes"));
-    } catch (e) {
-      setErrorGeneral(
-        e instanceof Error
-          ? e.message
-          : "Uy, algo falló al armar el ZIP. Probá de nuevo.",
-      );
-    } finally {
-      setBajando(null);
-    }
-  }
-
   const usted = estudio.voz.trato === "usted";
-  const listoTodo = terminado && porAprobar.length === 0 && listas.length > 0;
 
   return (
     <VentanaDelMes
       paso={3}
       ancha
-      titulo={
-        listoTodo
-          ? "¡Tu mes está listo!"
-          : terminado
-            ? "Revisá tus piezas"
-            : `Armando tus piezas: ${listas.length} de ${total}`
-      }
-      descripcion={
-        listoTodo
-          ? `Aprobaste ${aprobadas.length} ${aprobadas.length === 1 ? "pieza" : "piezas"}. Descargalas y publicalas en las fechas del calendario.`
-          : "Mirá cada pieza a medida que sale: aprobala o pedí un cambio. Podés cerrar la ventana, se siguen armando."
-      }
+      titulo={terminado ? "Revisá tus piezas" : `Armando tus piezas: ${listas.length} de ${total}`}
+      descripcion="Mirá cada pieza a medida que sale y pedí un cambio si hace falta. Después las aprobás en Aprobación. Podés cerrar la ventana, se siguen armando."
       onCerrar={onCerrar}
       etiquetaCerrar={armado.enCurso ? "Cerrar (se siguen armando)" : "Cerrar"}
       pie={
-        listoTodo ? (
-          <>
-            <Link
-              href={`/${estudio.slug}/entrega`}
-              onClick={onTerminar}
-              className="inline-flex min-h-10 items-center justify-center rounded-xl px-4 font-titulo text-sm font-bold text-suave hover:bg-realce hover:text-tinta"
-            >
-              Ir a Entrega
-            </Link>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Boton onClick={onTerminar}>Ver el calendario</Boton>
-              <Boton
-                variante="primario"
-                className="min-h-12 sm:min-w-60"
-                disabled={!!bajando || aprobadas.length === 0}
-                onClick={bajarTodo}
-              >
-                <Icono nombre="subir" className="size-4 rotate-180" />
-                {bajando ?? `Descargar todo (${aprobadas.length})`}
-              </Boton>
-            </div>
-          </>
-        ) : (
-          <>
-            <span className="text-sm text-suave">
-              {aprobadas.length > 0 &&
-                `${aprobadas.length} ${aprobadas.length === 1 ? "aprobada" : "aprobadas"} · `}
-              {porAprobar.length} por revisar
-            </span>
-            <Boton
-              variante="primario"
-              className="min-h-12 sm:min-w-60"
-              disabled={porAprobar.length === 0 || !!rehaciendo}
-              onClick={aprobarTodas}
-            >
-              <Icono nombre="check" className="size-4" />
-              {armado.enCurso ? "Aprobar las que ya salieron" : "Aprobar todas"}
-            </Boton>
-          </>
-        )
+        <>
+          <span className="text-sm text-suave">
+            {listas.length} {listas.length === 1 ? "pieza lista" : "piezas listas"}
+          </span>
+          <Link
+            href={`/${estudio.slug}/aprobacion`}
+            onClick={onTerminar}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-coral px-5 font-titulo text-sm font-bold text-sobre-coral hover:brightness-95 sm:min-w-60"
+          >
+            <Icono nombre="aprobar" className="size-4" />
+            Ir a Aprobación ({listas.length})
+          </Link>
+        </>
       }
     >
       <div className="h-1 bg-realce" aria-hidden="true">
@@ -467,21 +381,6 @@ export function PiezasDelMes({
                   </div>
 
                   {alertas.length > 0 && <Cumplimiento alertas={alertas} />}
-
-                  {actual.estado !== "aprobada" &&
-                    actual.estado !== "descartada" && (
-                      <Boton
-                        variante="primario"
-                        className="min-h-12 w-full"
-                        disabled={bloquea || !!rehaciendo}
-                        onClick={() => aprobar(actual)}
-                      >
-                        <Icono nombre="check" className="size-4" />
-                        {bloquea
-                          ? "Corregí lo marcado para aprobarla"
-                          : "Me gusta, aprobar"}
-                      </Boton>
-                    )}
 
                   {actual.estado !== "descartada" && (
                     <div className="rounded-2xl border border-linea p-3.5">

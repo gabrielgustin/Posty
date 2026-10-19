@@ -128,9 +128,9 @@ ${describirPerfil(perfilDe(perfil.estudio))}`;
     mensajes: [{ role: "user", content: pedido }],
     esquema: EsquemaJuez,
     nombre: "evaluacion",
-    maxTokens: 4000,
+    maxTokens: 8000,
     modelo: MODELO_JUEZ,
-    intentos: 1,
+    intentos: 2,
     etapa: "evaluando",
   });
   alGastar(uso);
