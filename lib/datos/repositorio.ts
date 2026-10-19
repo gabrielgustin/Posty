@@ -18,4 +18,7 @@ export interface Repositorio {
   // Suma una marca al plan Multimarcas de `origenId`. La base copia plan, marcas contratadas y reel de la
   // cuenta de origen y controla el cupo. Devuelve la dirección de la marca nueva.
   agregarMarca(origenId: string, marca: Estudio): Promise<string>;
+  // Anota que la persona entró a la cuenta (la base lo limita a una vez por hora y solo cuenta si es
+  // miembro). Nunca lanza: si la base todavía no tiene la función, no pasa nada.
+  marcarActividad(cuentaId: string): Promise<void>;
 }

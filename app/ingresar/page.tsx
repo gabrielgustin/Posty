@@ -15,7 +15,7 @@ export default function Ingresar() {
   return (
     <main className="landing grid min-h-dvh place-items-center px-5 py-10">
       <div className="w-full max-w-sm">
-        <Link href="/" aria-label="Posty, volver al inicio" className="inline-block">
+        <Link href="/" aria-label="Posty, volver al inicio" className="toque inline-flex">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/marca/logo/posty-logo-horizontal.svg" alt="Posty" className="h-9 w-auto" />
         </Link>
@@ -29,7 +29,7 @@ export default function Ingresar() {
         </div>
 
         <p className="mt-6 text-center text-sm text-suave">
-          <Link href="/" className="underline underline-offset-4 transition hover:text-tinta">
+          <Link href="/" className="toque underline underline-offset-4 transition hover:text-tinta">
             Volver al inicio
           </Link>
         </p>

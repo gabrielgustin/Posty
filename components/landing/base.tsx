@@ -20,12 +20,12 @@ const BOTON = {
 };
 
 const TAMANIO = {
-  normal: "min-h-12 px-6 text-lg",
-  chico: "min-h-10 px-4 text-sm",
+  normal: "min-h-12 px-6 py-2 text-lg",
+  chico: "min-h-11 px-3 py-1.5 text-sm min-[400px]:px-4",
 };
 
 export function clasesBoton(variante: keyof typeof BOTON = "primario", tamanio: keyof typeof TAMANIO = "normal") {
-  return `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full transition ${BOTON[variante]} ${TAMANIO[tamanio]}`;
+  return `inline-flex items-center justify-center gap-2 max-w-full text-balance rounded-full text-center leading-tight transition ${BOTON[variante]} ${TAMANIO[tamanio]}`;
 }
 
 // Botón que inicia la suscripción: lleva a la inscripción de la app (/alta), con el plan elegido.

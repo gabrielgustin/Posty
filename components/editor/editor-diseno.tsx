@@ -243,7 +243,7 @@ function Editor({
           </Boton>
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,42dvh)_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_400px] md:grid-rows-1">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,42dvh)_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_400px] md:grid-rows-1">
           <div className="flex min-h-0 flex-col items-center justify-center gap-3 bg-realce p-3 md:p-6">
             <div className="flex min-h-0 w-full flex-1 items-center justify-center">
               <div

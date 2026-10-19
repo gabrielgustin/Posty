@@ -79,7 +79,7 @@ export function VentanaDelMes({
                   <li key={nombre} className="flex items-center gap-1.5" aria-current={estado === "actual" ? "step" : undefined}>
                     {i > 0 && <span className={`h-px w-4 sm:w-8 ${n <= paso ? "bg-tinta/40" : "bg-linea"}`} />}
                     <span
-                      className={`grid size-5 shrink-0 place-items-center rounded-full text-[11px] ${
+                      className={`grid size-5 shrink-0 place-items-center rounded-full text-xs ${
                         estado === "falta" ? "border border-linea text-suave" : "bg-tinta text-fondo"
                       }`}
                     >

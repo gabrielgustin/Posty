@@ -1,4 +1,5 @@
 import { autorizarIA } from "@/lib/ia/acceso";
+import { protegerRuta } from "@/lib/ia/errores";
 import { leerJSON, LIMITES } from "@/lib/ia/cuerpo";
 import { acotarJSON, acotarMemoria } from "@/lib/ia/entrada";
 import { perfilDe } from "@/lib/ia/tipos";
@@ -49,7 +50,7 @@ function esPedido(dato: unknown): dato is PedidoPropuesta {
   );
 }
 
-export async function POST(request: Request) {
+async function manejar(request: Request): Promise<Response> {
   const lectura = await leerJSON(request, LIMITES.planificar);
   if (!lectura.ok) return lectura.respuesta;
   const cuerpo = lectura.dato;
@@ -88,3 +89,5 @@ export async function POST(request: Request) {
   // Con `progreso`, la respuesta va en flujo para que la pantalla muestre cuánto lleva escrito.
   return (cuerpo as { progreso?: unknown }).progreso === true ? respuestaEnFlujo(correr) : Response.json(await correr());
 }
+
+export const POST = protegerRuta(manejar);

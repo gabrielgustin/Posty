@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { EditorDiseno } from "@/components/editor/editor-diseno";
@@ -52,6 +52,24 @@ function Bandeja() {
   const trabajando = cambio.trabajando;
   const [aviso, setAviso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // La barra de acciones flota abajo en el celular; si apilada tapa más del 30 % de la pantalla
+  // (letra del sistema agrandada), pasa a ser parte de la página, debajo de la pieza.
+  const barraRef = useRef<HTMLDivElement>(null);
+  const [suelta, setSuelta] = useState(false);
+  useEffect(() => {
+    const medir = () => {
+      const el = barraRef.current;
+      if (!el || suelta) return;
+      if (getComputedStyle(el).position === "fixed" && el.offsetHeight > window.innerHeight * 0.3) setSuelta(true);
+    };
+    const alCambiar = () => {
+      setSuelta(false);
+      medir();
+    };
+    medir();
+    window.addEventListener("resize", alCambiar);
+    return () => window.removeEventListener("resize", alCambiar);
+  });
 
   const pendientes = useMemo(() => piezas.filter(porRevisar), [piezas]);
   const lista = verTodas ? piezas : pendientes;
@@ -137,7 +155,7 @@ function Bandeja() {
             setVerTodas(o.todas);
             elegir(null);
           }}
-          className={`min-h-9 rounded-lg px-3.5 transition ${verTodas === o.todas ? "bg-tinta text-fondo" : "text-suave hover:text-tinta"}`}
+          className={`min-h-11 md:min-h-9 rounded-lg px-3.5 transition ${verTodas === o.todas ? "bg-tinta text-fondo" : "text-suave hover:text-tinta"}`}
         >
           {o.nombre}
         </button>
@@ -326,7 +344,7 @@ function Bandeja() {
                     <button
                       type="button"
                       onClick={() => setEditandoDiseno(true)}
-                      className="inline-flex items-center gap-2 self-start text-sm text-suave underline underline-offset-4 hover:text-tinta"
+                      className="toque inline-flex items-center gap-2 self-start text-sm text-suave underline underline-offset-4 hover:text-tinta"
                     >
                       <Icono nombre="editar" className="size-4" />
                       Editar diseño
@@ -336,7 +354,7 @@ function Bandeja() {
                 {revisable && modo === null && (
                   <Link
                     href={`/${estudio.slug}/generador?pieza=${pieza.id}`}
-                    className="inline-flex items-center gap-2 self-start text-sm text-suave underline underline-offset-4 hover:text-tinta"
+                    className="toque inline-flex items-center gap-2 self-start text-sm text-suave underline underline-offset-4 hover:text-tinta"
                   >
                     <Icono nombre="editar" className="size-4" />
                     Ajustarla conversando con el asistente
@@ -344,10 +362,12 @@ function Bandeja() {
                 )}
 
                 {revisable && modo === null && (
-                  <div className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 grid grid-cols-3 gap-2 rounded-2xl border border-linea bg-panel/95 p-2 shadow-lg shadow-black/10 backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+                  <div ref={barraRef} className={`${suelta ? "" : "fixed "}inset-x-3 bottom-[calc(var(--nav-h,4.25rem)+0.5rem)] z-20 rounded-2xl border border-linea bg-panel/95 p-2 shadow-lg shadow-black/10 backdrop-blur max-[480px]:[@media(max-height:560px)]:static max-[480px]:[@media(max-height:560px)]:shadow-none md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:shadow-none`}>
+                    <div className="@container">
+                    <div className="flex flex-wrap gap-2">
                     <Boton
                       onClick={() => setModo("descartar")}
-                      className="px-2"
+                      className="min-w-fit flex-1 !px-3"
                     >
                       Descartar
                     </Boton>
@@ -360,7 +380,7 @@ function Bandeja() {
                             : "",
                         );
                       }}
-                      className="px-2"
+                      className="min-w-fit flex-1 !px-3"
                     >
                       Pedir cambios
                     </Boton>
@@ -373,11 +393,13 @@ function Bandeja() {
                           ? "No se puede aprobar hasta corregir las alertas"
                           : undefined
                       }
-                      className="px-2"
+                      className="order-first min-w-fit basis-full !px-3 @md:order-none @md:basis-0 @md:flex-1"
                     >
                       <Icono nombre="check" className="size-4" />
                       Aprobar
                     </Boton>
+                    </div>
+                    </div>
                   </div>
                 )}
 
@@ -409,7 +431,7 @@ function Bandeja() {
                             key={p}
                             type="button"
                             onClick={() => setComentario(p)}
-                            className="rounded-full border border-linea px-3 py-1.5 text-sm hover:bg-realce"
+                            className="min-h-11 rounded-full border md:min-h-0 border-linea px-3 py-1.5 text-sm hover:bg-realce"
                           >
                             {p}
                           </button>

@@ -41,6 +41,7 @@ export function acotarMemoria(dato: unknown): Recuerdo[] {
       formato: texto(x.formato, 20),
       fecha: texto(x.fecha, 10),
     };
+    if (typeof x.angulo === "string" && x.angulo) recuerdo.angulo = x.angulo.slice(0, 200);
     const e = x.ejemplo as Record<string, unknown> | undefined;
     if (e && typeof e === "object") recuerdo.ejemplo = { bajada: texto(e.bajada, 160), texto: texto(e.texto, 300) };
     salida.push(recuerdo);

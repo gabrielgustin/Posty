@@ -78,7 +78,7 @@ function Carrusel({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
           type="button"
           onClick={() => ir(actual - 1)}
           aria-label="Lámina anterior"
-          className="absolute left-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-black shadow"
+          className="absolute left-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-black shadow after:absolute after:-inset-2 after:content-['']"
         >
           <Icono nombre="izquierda" className="size-4" />
         </button>
@@ -88,7 +88,7 @@ function Carrusel({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
           type="button"
           onClick={() => ir(actual + 1)}
           aria-label="Lámina siguiente"
-          className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-black shadow"
+          className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-black shadow after:absolute after:-inset-2 after:content-['']"
         >
           <Icono nombre="derecha" className="size-4" />
         </button>
@@ -246,11 +246,11 @@ function Pie({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
       <button
         type="button"
         onClick={() => setAbierto(!abierto)}
-        className="text-suave"
+        className="relative text-suave after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
       >
         {abierto ? "ver menos" : "… más"}
       </button>
-      <p className="mt-1.5 text-[11px] uppercase tracking-wide text-suave">
+      <p className="mt-1.5 text-xs uppercase tracking-wide text-suave">
         Programada · {fechaCorta(pieza.fecha)} · {pieza.hora} h
       </p>
     </div>

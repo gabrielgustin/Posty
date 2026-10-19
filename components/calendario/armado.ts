@@ -179,6 +179,7 @@ export function useArmadoDelMes(alAvisar?: (aviso: string) => void) {
               formato: idea.formato,
               area: idea.area,
               enfoque: idea.enfoque || undefined,
+              mes: idea.fecha.slice(0, 7),
               memoria: memoriaDe(locales).slice(0, memoriaMax),
               ahorro: datos.ahorro || undefined,
               contextoMes: datos.contexto,
@@ -191,7 +192,7 @@ export function useArmadoDelMes(alAvisar?: (aviso: string) => void) {
             ...base(idea.fecha, idea.formato),
             area: idea.area,
             tema: idea.tema,
-            contenido: imagen ? { ...r.contenido, imagen } : r.contenido,
+            contenido: { ...r.contenido, ...(imagen ? { imagen } : {}), ...(r.meta ? { meta: r.meta } : {}) },
           };
         } else {
           const { historia } = tarea;

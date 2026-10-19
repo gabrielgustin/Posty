@@ -284,7 +284,7 @@ function Lista({
                 type="button"
                 aria-label={`Quitar ${valor}`}
                 onClick={() => onCambio(valores.filter((v) => v !== valor))}
-                className="grid size-6 place-items-center rounded-full opacity-60 hover:bg-black/10 hover:opacity-100"
+                className="relative grid size-6 place-items-center rounded-full opacity-60 after:absolute after:-inset-2 after:content-[''] hover:bg-black/10 hover:opacity-100"
               >
                 <Icono nombre="cerrar" className="size-3.5" />
               </button>
@@ -321,7 +321,7 @@ function Lista({
               key={s}
               type="button"
               onClick={() => agregar(s)}
-              className="inline-flex items-center gap-1 rounded-full border border-dashed border-linea px-3 py-1 text-sm text-suave hover:border-tinta/40 hover:text-tinta"
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-linea px-3 py-1 text-sm min-h-11 text-suave hover:border-tinta/40 hover:text-tinta"
             >
               <Icono nombre="mas" className="size-3.5" />
               {s}
@@ -473,7 +473,7 @@ export function Perfil() {
               <a
                 key={f.texto}
                 href={`#${f.seccion}`}
-                className="inline-flex items-center gap-1 rounded-full border border-linea px-3 py-1 text-sm hover:bg-realce"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-linea px-3 py-1 text-sm hover:bg-realce"
               >
                 {f.texto}
                 <Icono nombre="flecha" className="size-3.5 text-suave" />
@@ -485,13 +485,13 @@ export function Perfil() {
 
       <nav
         aria-label="Secciones del perfil"
-        className="sin-barra sticky top-[61px] z-20 -mx-4 mb-4 flex gap-1.5 overflow-x-auto bg-fondo/95 px-4 py-2.5 backdrop-blur md:top-0 md:-mx-10 md:px-10"
+        className="z-20 -mx-4 mb-4 flex flex-wrap gap-1.5 bg-fondo/95 px-4 py-2.5 backdrop-blur md:sticky md:top-0 md:-mx-10 md:px-10"
       >
         {SECCIONES.map(([id, nombre]) => (
           <a
             key={id}
             href={`#${id}`}
-            className="shrink-0 rounded-full border border-linea bg-panel px-3.5 py-1.5 text-sm font-medium text-suave hover:text-tinta"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-linea bg-panel px-3.5 py-1.5 text-sm font-medium text-suave hover:text-tinta"
           >
             {nombre}
           </a>
@@ -540,7 +540,7 @@ export function Perfil() {
                     href={`https://www.instagram.com/${estudio.usuario}/`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-coral-profundo underline-offset-4 hover:underline"
+                    className="toque mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-coral-profundo underline-offset-4 hover:underline"
                   >
                     Ver mi perfil en Instagram
                     <Icono nombre="flecha" className="size-3.5" />
@@ -579,7 +579,7 @@ export function Perfil() {
               <span className="mb-1.5 block text-sm font-medium">Logo</span>
               <div className="flex flex-wrap items-center gap-4">
                 <div
-                  className="flex h-20 min-w-48 items-center justify-center rounded-xl px-5"
+                  className="flex h-20 min-w-[min(12rem,100%)] items-center justify-center rounded-xl px-5"
                   style={{ background: estudio.colores.primario }}
                 >
                   <LogoEstudio estudio={estudio} alto={36} color="#fff" />
@@ -620,7 +620,7 @@ export function Perfil() {
           <Seccion id="marca" titulo="Marca" ayuda="Los colores y las tipografías que llevan todas tus piezas.">
             <div>
               <span className="mb-1.5 block text-sm font-medium">Colores</span>
-              <div className="grid gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-2">
                 {COLORES.map(({ clave, nombre, ayuda }) => (
                   <label
                     key={clave}
@@ -637,11 +637,11 @@ export function Perfil() {
                         className="absolute inset-0 size-full cursor-pointer opacity-0"
                       />
                     </span>
-                    <span className="min-w-0">
+                    <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium">
                         {nombre} <span className="font-normal uppercase text-suave">{estudio.colores[clave]}</span>
                       </span>
-                      <span className="block truncate text-xs text-suave">{ayuda}</span>
+                      <span className="block text-xs text-suave">{ayuda}</span>
                     </span>
                   </label>
                 ))}
@@ -678,7 +678,7 @@ export function Perfil() {
                     step={1}
                     value={estudio.voz[escala.clave]}
                     onChange={(e) => voz({ [escala.clave]: Number(e.target.value) })}
-                    className="w-full accent-[var(--tinta)]"
+                    className="h-10 w-full accent-[var(--tinta)]"
                   />
                   <span className="mt-1 flex justify-between text-xs text-suave">
                     <span>{escala.bajo}</span>
@@ -741,7 +741,7 @@ export function Perfil() {
                     key={l}
                     type="button"
                     onClick={() => voz({ llamado: l })}
-                    className="rounded-full border border-dashed border-linea px-3 py-1 text-sm text-suave hover:border-tinta/40 hover:text-tinta"
+                    className="rounded-full border border-dashed border-linea px-3 py-1 text-sm min-h-11 text-suave hover:border-tinta/40 hover:text-tinta"
                   >
                     {l}
                   </button>
@@ -749,7 +749,7 @@ export function Perfil() {
                 <button
                   type="button"
                   onClick={() => setVerMasLlamados((v) => !v)}
-                  className="rounded-full px-3 py-1 text-sm font-semibold text-coral-profundo hover:underline"
+                  className="min-h-11 rounded-full px-3 py-1 text-sm font-semibold text-coral-profundo hover:underline"
                 >
                   {verMasLlamados ? "Ver menos" : "Ver más ideas"}
                 </button>
@@ -797,7 +797,7 @@ export function Perfil() {
                       onClick={() =>
                         cambiar({ objetivos: activo ? estudio.objetivos.filter((x) => x !== o) : [...estudio.objetivos, o] })
                       }
-                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition ${
+                      className={`inline-flex min-h-11 md:min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition ${
                         activo ? "border-tinta bg-tinta text-fondo" : "border-linea bg-panel text-suave hover:text-tinta"
                       }`}
                     >

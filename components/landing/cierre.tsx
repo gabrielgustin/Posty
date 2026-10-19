@@ -11,26 +11,26 @@ export function Pie() {
           <img src="/marca/logo/posty-logo-horizontal.svg" alt={NOMBRE} className="h-8 w-auto" />
           <p className="mt-3">Tu contenido de Instagram, sin vueltas.</p>
         </div>
-        <nav className="flex flex-wrap gap-x-6 gap-y-2">
+        <nav className="flex flex-wrap gap-x-6 gap-y-0">
           {SECCIONES.map((s) => (
-            <a key={s.ancla} href={s.ancla} className="transition hover:text-tinta">
+            <a key={s.ancla} href={s.ancla} className="toque transition hover:text-tinta">
               {s.nombre}
             </a>
           ))}
           {DEMO && (
-            <Link href={DEMO} className="transition hover:text-tinta">
+            <Link href={DEMO} className="toque transition hover:text-tinta">
               Ver la demo
             </Link>
           )}
           {WHATSAPP && (
-            <a href={enlaceWhatsApp()} target="_blank" rel="noopener noreferrer" className="transition hover:text-tinta">
+            <a href={enlaceWhatsApp()} target="_blank" rel="noopener noreferrer" className="toque transition hover:text-tinta">
               Consultas
             </a>
           )}
-          <Link href="/terminos" className="transition hover:text-tinta">
+          <Link href="/terminos" className="toque transition hover:text-tinta">
             Términos
           </Link>
-          <Link href="/privacidad" className="transition hover:text-tinta">
+          <Link href="/privacidad" className="toque transition hover:text-tinta">
             Privacidad
           </Link>
         </nav>

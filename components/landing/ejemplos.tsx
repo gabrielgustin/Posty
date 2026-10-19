@@ -70,7 +70,7 @@ export function Ejemplos() {
       titulo="Se adapta a tu marca, sea cual sea tu rubro"
       bajada={`Estas cuatro marcas son inventadas. Las piezas salen de las mismas plantillas de ${NOMBRE}: cambian el logo, los colores, la tipografía y la forma de hablar.`}
     >
-      <div role="tablist" aria-label="Rubros de ejemplo" className="sin-barra -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0">
+      <div role="tablist" aria-label="Rubros de ejemplo" className="flex flex-wrap gap-2">
         {EJEMPLOS.map((e, i) => (
           <button
             key={e.marca.id}

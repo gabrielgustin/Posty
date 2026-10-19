@@ -37,7 +37,7 @@ interface Propiedades {
   onCerrar(): void;
 }
 
-const CHIP = "min-h-10 rounded-full border px-3.5 text-sm font-medium transition";
+const CHIP = "min-h-11 rounded-full border px-3.5 text-sm font-medium transition";
 const CHIP_ACTIVO = "border-tinta bg-tinta text-fondo";
 
 function Chips({ opciones, elegidas, onAlternar }: { opciones: string[]; elegidas: string[]; onAlternar(opcion: string): void }) {
@@ -74,7 +74,7 @@ function Sumables({ opciones, texto, onAlternar }: { opciones: string[]; texto: 
             type="button"
             aria-pressed={activa}
             onClick={() => onAlternar(o)}
-            className={`min-h-9 rounded-full border px-3 text-[13px] font-medium transition ${
+            className={`min-h-11 md:min-h-9 rounded-full border px-3 text-[13px] font-medium transition ${
               activa ? CHIP_ACTIVO : "border-dashed border-linea bg-panel hover:bg-realce"
             }`}
           >

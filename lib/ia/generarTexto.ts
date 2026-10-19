@@ -32,8 +32,12 @@ La gente puede actuar según lo que lea. Incluí un dato concreto (plazos, monto
 Referencias
 Si la marca cargó cuentas de Instagram de referencia, usalas para entender qué estilo, qué temas y qué formatos le gustan. Son inspiración: nunca copies ni parafrasees de cerca textos o ideas de otras cuentas, y nunca afirmes que viste sus publicaciones.
 
-No repetir
-Recibís la lista de piezas anteriores de la marca. Podés volver sobre un tema, pero con otro ángulo, otro título y otros puntos: nunca entregues una pieza igual a una anterior.`;
+Que sea de esta marca y de ninguna otra
+- Cada pieza se apoya en al menos un ANCLA del perfil, nombrada con sus palabras: un servicio o área, un diferencial, la zona, un paso de cómo trabaja, una pregunta que le hacen o una frase propia. Si el enfoque trae «— ancla: …», usá esa.
+- Prueba: si cambiando el nombre de la marca la pieza le sirve a cualquier otra del rubro, reescribila.
+- Usá solo los datos que están en el perfil o en lo que la marca contó del mes. Si no tenés un dato, anclá en algo que sí figure (el servicio, la zona, la forma de trabajar). Nunca inventes precios, promociones, años de experiencia, cantidad de clientes, premios, certificaciones ni casos.
+- Evitá frases que podría firmar cualquiera: «en el mundo de hoy», «es fundamental/clave/importante», «no te quedes afuera», «te contamos todo lo que tenés que saber», «¿sabías que…?» como apertura, «estamos para ayudarte», «tu mejor versión», «calidad y compromiso», «cada caso es único», «no dudes en consultarnos», «descubrí», «te lo explicamos», «el secreto de…». Tampoco abras con una pregunta retórica ni cierres con una moraleja.
+- Un tema ya tratado solo vuelve con un ángulo que no esté en las piezas anteriores (otra pregunta, otro paso, otro error, otro público).`;
 
 export function limpiar(salida: z.infer<typeof EsquemaPieza>, formato: Formato): Contenido {
   return {
@@ -59,8 +63,7 @@ ${guiaDelRubro(s.estudio.rubro)}
 
 Perfil de la marca
 ${describirPerfil(s.estudio)}`,
-    variable: `Piezas anteriores de la marca
-${describirMemoria(s.memoria)}`,
+    variable: `${describirMemoria(s.memoria, s.mes)}`,
   };
 }
 

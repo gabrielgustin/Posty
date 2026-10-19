@@ -55,12 +55,20 @@ export function describirPerfil(p: Perfil) {
     .join("\n");
 }
 
-export function describirMemoria(memoria: Recuerdo[] = []) {
+export function describirMemoria(memoria: Recuerdo[] = [], mes?: string) {
   if (memoria.length === 0) return "Todavía no hay piezas anteriores.";
-  return memoria
-    .slice(0, 60)
-    .map((r) => `- ${r.fecha} · ${r.formato} · tema: ${r.tema} · título: ${r.titulo}`)
-    .join("\n");
+  const delMes = mes ? memoria.filter((r) => r.fecha.startsWith(mes)) : [];
+  const anteriores = mes ? memoria.filter((r) => !r.fecha.startsWith(mes)) : memoria;
+  const bloques: string[] = [];
+  if (delMes.length > 0) {
+    const filas = delMes.map((r) => `- ${r.fecha} · ${r.formato} · ${r.tema} · ${r.titulo}${r.angulo ? ` · ${r.angulo}` : ""}`);
+    bloques.push(`Ya escrito para este mes (no repitas título, ángulo, ancla ni puntos):\n${filas.join("\n")}`);
+  }
+  if (anteriores.length > 0) {
+    const filas = anteriores.slice(0, 40).map((r) => `- ${r.fecha} · ${r.formato} · tema: ${r.tema} · título: ${r.titulo}`);
+    bloques.push(`${mes ? "Piezas anteriores (solo títulos)" : "Piezas anteriores de la marca"}:\n${filas.join("\n")}`);
+  }
+  return bloques.join("\n\n");
 }
 
 // "Así le gusta a la marca": piezas que ya aprobó, recortadas, para imitar el estilo y no el contenido.
@@ -104,7 +112,7 @@ export function reglasDe(rubro: string) {
 export const FORMATO_DE_PIEZA = `Formato de cada pieza
 - titulo: hasta 60 caracteres. bajada: hasta 70. cierre: hasta 70.
 - Elegí el tipo de pieza que pide el tema; no todo es una lista:
-  · educa (consejo, explicación, errores comunes, preguntas frecuentes): post con 3 o 4 puntos.
+  · educa (consejo, explicación; los errores que la marca ve en su trabajo, las preguntas que le hacen a ella, cómo lo hace ella): post con 3 o 4 puntos.
   · producto o lanzamiento (algo nuevo, un servicio, un plato, una colección): post con 0 a 2 puntos; el protagonista es el título y la bajada.
   · promo o novedad (solo con datos del perfil o de lo que la marca cuenta del mes): post con 0 a 2 puntos.
   · detrás de escena o equipo: post con 0 a 2 puntos, tono cercano.

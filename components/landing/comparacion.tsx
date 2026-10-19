@@ -40,7 +40,7 @@ export function Comparacion() {
       titulo="¿Quién hace qué cada mes?"
       bajada={`${NOMBRE} hace el mismo trabajo que un community manager, con una cuota mucho más accesible.`}
     >
-      <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
+      <div className="mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2">
         {OPCIONES.map((opcion, n) => {
           return (
             <Revelar

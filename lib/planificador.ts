@@ -104,7 +104,7 @@ export function recortarTitulo(texto: string, max = MAX_TITULO_HISTORIA) {
   const espacio = corte.lastIndexOf(" ");
   const base = espacio >= Math.floor(max / 2) ? corte.slice(0, espacio) : limpio.slice(0, max);
   // Sin puntuación ni palabras sueltas al final («…cómo prepararlo en»).
-  return base.replace(/([\s,;:.\-–—¿?¡!]|\b(de|en|la|el|los|las|y|o|a|con|para|un|una|que|del|al|tu|su|por|se|entre|sin)\b)+$/i, "").trim();
+  return base.replace(/([\s,;:.\-–—¿?¡!]|\b(de|en|la|el|los|las|y|o|a|con|para|un|una|que|del|al|tu|su|por|se|entre|sin|sobre|desde|hacia|ante|tras|como|cuando|si|ni|mi|nuestro|nuestra|nuestros|nuestras|este|esta|esto|estos|estas|sus|lo|le|me|te|nos|hasta|durante|mediante)\b)+$/i, "").trim();
 }
 
 // El aviso de «salió una publicación nueva» no repite siempre el mismo título.

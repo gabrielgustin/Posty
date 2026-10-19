@@ -1,4 +1,5 @@
 import { autorizarIA } from "@/lib/ia/acceso";
+import { anotarError, protegerRuta } from "@/lib/ia/errores";
 import { leerJSON, LIMITES } from "@/lib/ia/cuerpo";
 import { iaDisponible, MODELO_EMBEDDINGS } from "@/lib/ia/openrouter";
 import { ordenarFotos } from "@/lib/ia/similitud";
@@ -17,7 +18,7 @@ function fotoDeLaCuenta(url: string, cuentaId: string) {
   return url.startsWith(`${base.replace(/\/+$/, "")}/storage/v1/object/public/fotos/${cuentaId}/`);
 }
 
-export async function POST(request: Request) {
+async function manejar(request: Request): Promise<Response> {
   const lectura = await leerJSON(request, LIMITES.fotos);
   if (!lectura.ok) return lectura.respuesta;
   const c = lectura.dato as Record<string, unknown> | null;
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
       await acceso.registrar(uso);
       return Response.json({ descripcion });
     } catch (e) {
+      anotarError(e);
       console.error("[fotos] describir", e);
       await acceso.registrar(); // el cupo ya estaba reservado: se cierra
       return Response.json({ descripcion: "" });
@@ -57,6 +59,7 @@ export async function POST(request: Request) {
       await acceso.registrar(uso, undefined, MODELO_EMBEDDINGS);
       return Response.json({ orden });
     } catch (e) {
+      anotarError(e);
       console.error("[fotos] elegir", e);
       await acceso.registrar();
       return neutro;
@@ -65,3 +68,5 @@ export async function POST(request: Request) {
 
   return Response.json({ error: "Acción desconocida." }, { status: 400 });
 }
+
+export const POST = protegerRuta(manejar);

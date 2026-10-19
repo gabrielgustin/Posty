@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
+import { esDueno } from "@/lib/admin/es-dueno";
 import { repositorio, usaCuentaReal } from "@/lib/datos";
 import { nuevoId } from "@/lib/texto";
 import type { Accion, Estudio, Evento, Pieza } from "@/lib/tipos";
@@ -25,6 +26,29 @@ interface Datos {
   restaurar(): Promise<void>;
 }
 
+// Anota la entrada a cada cuenta propia (para saber qué cuentas se usan), una vez por pestaña y por hora.
+// No corre en la demostración ni cuando el dueño de Posty mira la cuenta de un cliente. Todo es silencioso.
+function marcarEntrada(cuentas: string[]) {
+  void (async () => {
+    try {
+      if (await esDueno()) return;
+      for (const id of cuentas) {
+        const clave = `posty:actividad:${id}`;
+        try {
+          const ultima = Number(sessionStorage.getItem(clave));
+          if (ultima && Date.now() - ultima < 3_600_000) continue;
+          sessionStorage.setItem(clave, String(Date.now()));
+        } catch {
+          // Sin almacenamiento de pestaña igual se intenta: la base ya limita a una vez por hora.
+        }
+        await repositorio.marcarActividad(id);
+      }
+    } catch {
+      // nada
+    }
+  })();
+}
+
 const Contexto = createContext<Datos | null>(null);
 
 export function ProveedorDatos({ children }: { children: React.ReactNode }) {
@@ -44,6 +68,7 @@ export function ProveedorDatos({ children }: { children: React.ReactNode }) {
       ]).then(
         ([e, p, h, r]) => {
           setReal(r);
+          if (r) marcarEntrada(e.map((x) => x.id));
           setEstudios(e);
           setPiezas(p);
           setHistorial(h);

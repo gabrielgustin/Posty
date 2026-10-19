@@ -123,7 +123,7 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
         </ol>
       )}
       <p className="mt-1.5 text-sky-700 dark:text-sky-400">{hashtags.join(" ")}</p>
-      <button type="button" onClick={() => setAbierto(!abierto)} className="mt-1 text-suave underline underline-offset-4">
+      <button type="button" onClick={() => setAbierto(!abierto)} className="toque mt-1 text-suave underline underline-offset-4">
         {abierto ? "Ver menos" : vertical ? "Ver texto completo y guion" : "Ver texto completo"}
       </button>
     </div>
@@ -131,12 +131,12 @@ function Ficha({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
 
   return (
     <Tarjeta className="p-4 md:p-5">
-      <div className="flex gap-4 md:gap-5">
+      <div className="flex flex-wrap gap-4 md:flex-nowrap md:gap-5">
         <div className={`shrink-0 ${vertical ? "w-24 md:w-32" : "w-28 md:w-40"}`}>
           <Miniatura estudio={estudio} pieza={pieza} className="rounded-xl border border-linea" />
-          {animable && <ControlMovimiento className="mt-2 !min-h-9 w-full !px-2 !text-xs" />}
+          {animable && <ControlMovimiento className="mt-2 !min-h-11 md:min-h-9 w-full !px-2 !text-xs" />}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(12rem,100%)] flex-1 md:min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {!publicada && <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${momento.color}`}>{momento.texto}</span>}
             <EtiquetaFormato formato={pieza.formato} />
@@ -325,7 +325,7 @@ export function Entrega() {
               type="button"
               aria-pressed={verPublicadas === o.publicadas}
               onClick={() => setVerPublicadas(o.publicadas)}
-              className={`min-h-9 rounded-lg px-3.5 transition ${verPublicadas === o.publicadas ? "bg-tinta text-fondo" : "text-suave hover:text-tinta"}`}
+              className={`min-h-11 md:min-h-9 rounded-lg px-3.5 transition ${verPublicadas === o.publicadas ? "bg-tinta text-fondo" : "text-suave hover:text-tinta"}`}
             >
               {o.nombre}
             </button>
@@ -339,7 +339,7 @@ export function Entrega() {
             <ol className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
               {PASOS.map((paso, i) => (
                 <li key={paso} className="flex items-center gap-2">
-                  <span className="grid size-5 place-items-center rounded-full bg-realce text-[11px] font-semibold tabular-nums">{i + 1}</span>
+                  <span className="grid size-5 place-items-center rounded-full bg-realce text-xs font-semibold tabular-nums">{i + 1}</span>
                   {paso}
                 </li>
               ))}

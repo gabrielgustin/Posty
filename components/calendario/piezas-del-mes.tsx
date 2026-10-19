@@ -202,7 +202,7 @@ export function PiezasDelMes({
         {/* Tira de piezas: arriba en el celular, a la izquierda en pantallas grandes. */}
         <nav
           aria-label="Piezas del mes"
-          className="sin-barra flex shrink-0 gap-2 overflow-x-auto border-b border-linea p-2 sm:p-3 lg:w-56 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r"
+          className="flex shrink-0 flex-wrap gap-2 border-b border-linea p-2 sm:p-3 lg:w-56 lg:flex-col lg:flex-nowrap lg:overflow-y-auto lg:border-b-0 lg:border-r"
         >
           {filas.map(({ tarea, pieza, lista }) => {
             if (lista && !pieza) return null;
@@ -238,7 +238,7 @@ export function PiezasDelMes({
                     </span>
                   )}
                 </span>
-                <span className="min-w-0 px-0.5 text-[11px] leading-tight max-sm:hidden">
+                <span className="min-w-0 px-0.5 text-xs leading-tight max-sm:hidden">
                   <span className="flex items-center gap-1 text-suave">
                     <Icono nombre={formato} className="size-3 shrink-0" />
                     <span className="truncate">
@@ -404,7 +404,7 @@ export function PiezasDelMes({
                             type="button"
                             disabled={!!rehaciendo}
                             onClick={() => void pedirCambio(a)}
-                            className="rounded-full border border-linea px-3 py-1.5 text-[13px] hover:bg-realce disabled:opacity-40"
+                            className="min-h-11 rounded-full border md:min-h-0 border-linea px-3 py-1.5 text-[13px] hover:bg-realce disabled:opacity-40"
                           >
                             {a}
                           </button>

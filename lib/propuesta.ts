@@ -1,5 +1,5 @@
 import { temasDelContexto, type ContextoMes } from "@/lib/contexto-mes";
-import { memoriaDe } from "@/lib/memoria";
+import { memoriaDe, sobreElMismoTema, type Recuerdo } from "@/lib/memoria";
 import { areaPorTurno, areaSugerida } from "@/lib/piezas";
 import { tipoDeRubro } from "@/lib/rubros";
 import { historiaDerivada, temasEnOrden, type Hueco } from "@/lib/planificador";
@@ -92,25 +92,58 @@ export const MAX_TEMA = 120;
 export const MAX_ENFOQUE = 240;
 export const MAX_INSTRUCCION = 600;
 
-// Primera versión sin IA: los temas propios del mes primero, después los del perfil menos usados.
-export function propuestaBase(estudio: Estudio, piezas: Pieza[], huecos: Hueco[], ctx: ContextoMes | undefined): Idea[] {
+const DIAS_SIN_REPETIR = 60;
+const ANGULOS = ["Cómo lo hacemos", "Lo que más nos preguntan", "Un error que vemos seguido", "Detrás de escena", "Mitos y verdades"];
+
+// Temas que se pueden tomar para el mes sin dar la vuelta a la lista: los propios del mes, los del perfil que no
+// salieron en los últimos 60 días y, si todavía faltan, combinaciones «área · diferencial» (y «área · ángulo»).
+function temasParaElMes(estudio: Estudio, memoria: Recuerdo[], ctx: ContextoMes | undefined, desde: string, cuantos: number) {
   const propios = temasDelContexto(ctx);
-  const vistos = new Set(propios.map((t) => t.toLowerCase()));
-  const temas = [...propios, ...temasEnOrden(estudio, memoriaDe(piezas)).filter((t) => !vistos.has(t.toLowerCase()))];
+  const salida: string[] = [];
+  const vistos = new Set<string>();
+  const sumar = (t: string) => {
+    const k = t.trim().toLowerCase();
+    if (k.length >= 3 && !vistos.has(k)) {
+      vistos.add(k);
+      salida.push(t.trim());
+    }
+  };
+  propios.forEach(sumar);
+  const limite = new Date(Date.parse(desde) - DIAS_SIN_REPETIR * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const recientes = memoria.filter((r) => r.fecha >= limite);
+  temasEnOrden(estudio, memoria)
+    .filter((t) => sobreElMismoTema(t, recientes).length === 0)
+    .forEach(sumar);
+  const areas = estudio.areas.length > 0 ? estudio.areas : [estudio.nombre];
+  const difs = estudio.diferenciales.filter((d) => d.trim());
+  for (let n = 0; salida.length < cuantos && n < areas.length * difs.length; n++) {
+    sumar(`${areas[n % areas.length]} · ${difs[Math.floor(n / areas.length) % difs.length]}`);
+  }
+  for (let n = 0; salida.length < cuantos && n < areas.length * ANGULOS.length; n++) {
+    sumar(`${areas[n % areas.length]} · ${ANGULOS[Math.floor(n / areas.length) % ANGULOS.length].toLowerCase()}`);
+  }
+  return salida;
+}
+
+// Primera versión sin IA: los temas propios del mes primero, después los del perfil que no salieron hace poco y,
+// si faltan, combinaciones área × diferencial. Nunca se repite un tema dentro del mes.
+export function propuestaBase(estudio: Estudio, piezas: Pieza[], huecos: Hueco[], ctx: ContextoMes | undefined): Idea[] {
+  const lugares = huecos.filter((h) => h.formato !== "historia");
+  if (lugares.length === 0) return [];
+  const temas = temasParaElMes(estudio, memoriaDe(piezas), ctx, lugares[0].fecha, lugares.length);
   if (temas.length === 0) return [];
-  return huecos
-    .filter((h) => h.formato !== "historia")
-    .map((h, n) => {
-      const tema = temas[n % temas.length].slice(0, MAX_TEMA);
-      return {
-        id: `i${n + 1}`,
-        fecha: h.fecha,
-        formato: h.formato,
-        tema,
-        enfoque: "",
-        area: areaSugerida(tema, estudio.areas, estudio.rubro) ?? areaPorTurno(estudio.areas, n),
-      };
-    });
+  return lugares.map((h, n) => {
+    // Con menos temas que lugares (perfil casi vacío) se reparte lo que hay en vez de dejar el mes sin piezas.
+    const tema = temas[n % temas.length].slice(0, MAX_TEMA);
+    return {
+      id: `i${n + 1}`,
+      fecha: h.fecha,
+      formato: h.formato,
+      tema,
+      enfoque: "",
+      area: areaSugerida(tema, estudio.areas, estudio.rubro) ?? areaPorTurno(estudio.areas, n),
+    };
+  });
 }
 
 const texto = (valor: unknown, max: number) => (typeof valor === "string" ? valor.replace(/\s+/g, " ").trim().slice(0, max) : "");

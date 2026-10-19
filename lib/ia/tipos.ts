@@ -1,6 +1,6 @@
 import type { ContextoMes } from "@/lib/contexto-mes";
 import type { Recuerdo } from "@/lib/memoria";
-import type { Contenido, Estudio, Formato } from "@/lib/tipos";
+import type { Contenido, Estudio, Formato, MetaPieza } from "@/lib/tipos";
 import type { Uso } from "./openrouter";
 
 // Perfil de la marca que recibe el generador (sin el logo, que no aporta al texto).
@@ -28,6 +28,8 @@ export interface Solicitud {
   memoria?: Recuerdo[];
   // Lo que la marca contó antes de armar el mes (novedades, qué destacar, fechas).
   contextoMes?: ContextoMes;
+  // Mes que se está armando (AAAA-MM): separa lo ya escrito en este mes de las piezas anteriores.
+  mes?: string;
   // Enfoque acordado en la propuesta del mes: qué va a contar la pieza y desde qué ángulo.
   enfoque?: string;
   // Modo ahorro de IA: no compara con piezas anteriores, redacta una sola vez y manda menos memoria.
@@ -42,6 +44,8 @@ export type Origen = "claude" | "ejemplo" | "generico";
 export interface Resultado {
   contenido: Contenido;
   origen: Origen;
+  // Procedencia de la pieza (se guarda dentro de su contenido).
+  meta?: MetaPieza;
   aviso?: string;
   // Lo que gastó la llamada (costo real y tokens). Solo lo usa el servidor para registrar el uso; no sale al navegador.
   uso?: Uso;

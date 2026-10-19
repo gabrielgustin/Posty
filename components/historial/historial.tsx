@@ -88,20 +88,20 @@ export function Historial() {
           ] as [Accion, string][]
         ).map(([accion, nombre]) => (
           <div key={accion} className="rounded-2xl border border-linea bg-panel px-3 py-3 sm:px-4 sm:py-3.5">
-            <dt className="truncate text-[11px] text-suave sm:text-xs">{nombre}</dt>
+            <dt className="truncate text-xs text-suave">{nombre}</dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{contar(accion)}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="sin-barra mb-5 flex gap-2 overflow-x-auto">
+      <div className="mb-5 flex flex-wrap gap-2">
         {FILTROS.map((f) => (
           <button
             key={f.clave}
             type="button"
             aria-pressed={filtro === f.clave}
             onClick={() => setFiltro(f.clave)}
-            className={`min-h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium transition ${
+            className={`min-h-11 md:min-h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium transition ${
               filtro === f.clave ? "border-tinta bg-tinta text-fondo" : "border-linea bg-panel text-suave hover:text-tinta"
             }`}
           >

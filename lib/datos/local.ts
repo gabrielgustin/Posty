@@ -123,6 +123,9 @@ export const repositorioLocal: Repositorio = {
     escribir("estudios", [...lista, nueva]);
     return nueva.slug;
   },
+  async marcarActividad() {
+    // En la demostración no se registra nada.
+  },
   async restaurar() {
     for (const clave of ["estudios", "piezas", "historial"]) {
       try {

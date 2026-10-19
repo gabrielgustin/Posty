@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { anotarError, anotarInvalida } from "./errores";
 
 // Única puerta de salida hacia los modelos de texto: OpenRouter (API compatible con la de OpenAI).
 // Las rutas de /api y lib/ia hablan con esta capa y no con un proveedor puntual, así que cambiar de
@@ -26,6 +27,9 @@ export interface Uso {
   // Tokens de entrada leídos de la caché (más baratos) y escritos en ella, si el proveedor los informó.
   tokensCache?: number;
   tokensEscrituraCache?: number;
+  // Id de la respuesta en el proveedor y cuánto tardó la llamada (ms), para poder rastrearla después.
+  idProveedor?: string;
+  duracionMs?: number;
 }
 
 export const SIN_USO: Uso = { costoUsd: 0, tokensEntrada: 0, tokensSalida: 0 };
@@ -40,6 +44,8 @@ export const sumarUso = (a: Uso, b: Uso): Uso => ({
   tokensSalida: a.tokensSalida + b.tokensSalida,
   tokensCache: suma(a.tokensCache, b.tokensCache),
   tokensEscrituraCache: suma(a.tokensEscrituraCache, b.tokensEscrituraCache),
+  idProveedor: b.idProveedor ?? a.idProveedor,
+  duracionMs: suma(a.duracionMs, b.duracionMs),
 });
 
 // El mensaje de sistema puede ir en dos partes: lo estable y largo (se guarda en la caché del proveedor,
@@ -71,6 +77,7 @@ export class ErrorIA extends Error {
     readonly estado?: number,
   ) {
     super(message);
+    this.name = "ErrorIA";
   }
 }
 
@@ -88,6 +95,7 @@ function mensajeDeEstado(estado: number, motivo?: string) {
 }
 
 interface Respuesta {
+  id?: string;
   choices?: { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string }[];
   usage?: {
     prompt_tokens?: number;
@@ -148,6 +156,7 @@ async function llamarEnFlujo(cuerpo: Record<string, unknown>, alLeer: (caractere
   let rechazo = "";
   let fin: string | undefined;
   let usage: Respuesta["usage"];
+  let idProveedor: string | undefined;
   const lector = respuesta.body.getReader();
   const decodificador = new TextDecoder();
   let resto = "";
@@ -167,6 +176,7 @@ async function llamarEnFlujo(cuerpo: Record<string, unknown>, alLeer: (caractere
       console.error("[openrouter] flujo", trozo.error.message);
       throw new ErrorIA("La IA se cortó mientras escribía.");
     }
+    if (!idProveedor && typeof trozo?.id === "string") idProveedor = trozo.id;
     const delta = trozo?.choices?.[0]?.delta;
     if (delta?.content) contenido += delta.content;
     if (delta?.refusal) rechazo += delta.refusal;
@@ -185,7 +195,7 @@ async function llamarEnFlujo(cuerpo: Record<string, unknown>, alLeer: (caractere
   }
   resto += decodificador.decode();
   if (resto) procesar(resto);
-  return { choices: [{ message: { content: contenido, refusal: rechazo || null }, finish_reason: fin }], usage };
+  return { id: idProveedor, choices: [{ message: { content: contenido, refusal: rechazo || null }, finish_reason: fin }], usage };
 }
 
 // Precio de respaldo (USD por millón de tokens de Claude Haiku 5.5) para cuando OpenRouter no informa el costo.
@@ -241,6 +251,7 @@ export async function pedirJSON<E extends z.ZodType>({
   const { $schema: _omitido, ...json } = z.toJSONSchema(esquema) as Record<string, unknown>;
   void _omitido;
   let uso = SIN_USO;
+  let ultimoMs = 0;
 
   try {
     for (let intento = 0; intento < Math.max(1, intentos); intento++) {
@@ -255,12 +266,23 @@ export async function pedirJSON<E extends z.ZodType>({
       };
       const etapaActual = intento === 0 ? etapa : `${etapa} (reintento)`;
       alAvanzar?.({ etapa: etapaActual, tokens: 0 });
-      const r = alAvanzar
-        ? await llamarEnFlujo(pedido, (caracteres) => alAvanzar({ etapa: etapaActual, tokens: Math.round(caracteres / 3.2) }))
-        : await llamar(pedido);
-      uso = sumarUso(uso, usoDe(r.usage));
+      const inicio = Date.now();
+      let r: Respuesta;
+      try {
+        r = alAvanzar
+          ? await llamarEnFlujo(pedido, (caracteres) => alAvanzar({ etapa: etapaActual, tokens: Math.round(caracteres / 3.2) }))
+          : await llamar(pedido);
+      } catch (error) {
+        anotarError(error, { ms: Date.now() - inicio, modelo });
+        throw error;
+      }
+      ultimoMs = Date.now() - inicio;
+      uso = sumarUso(uso, { ...usoDe(r.usage), idProveedor: r.id, duracionMs: ultimoMs });
       const mensaje = r.choices?.[0]?.message;
-      if (mensaje?.refusal || r.choices?.[0]?.finish_reason === "content_filter") return { dato: null, uso };
+      if (mensaje?.refusal || r.choices?.[0]?.finish_reason === "content_filter") {
+        anotarInvalida(ultimoMs, modelo);
+        return { dato: null, uso };
+      }
       try {
         const validado = esquema.safeParse(JSON.parse(mensaje?.content ?? ""));
         if (validado.success) return { dato: validado.data, uso };
@@ -272,6 +294,7 @@ export async function pedirJSON<E extends z.ZodType>({
     if (error instanceof Error) (error as Error & { uso?: Uso }).uso = uso;
     throw error;
   }
+  anotarInvalida(ultimoMs, modelo);
   return { dato: null, uso };
 }
 
@@ -282,6 +305,16 @@ export const MODELO_EMBEDDINGS = process.env.OPENROUTER_MODELO_EMBEDDINGS || "vo
 
 export async function embeber(textos: string[]): Promise<{ vectores: number[][]; uso: Uso }> {
   if (textos.length === 0) return { vectores: [], uso: SIN_USO };
+  const inicio = Date.now();
+  try {
+    return await embeberSinRegistro(textos);
+  } catch (error) {
+    anotarError(error, { ms: Date.now() - inicio, modelo: MODELO_EMBEDDINGS });
+    throw error;
+  }
+}
+
+async function embeberSinRegistro(textos: string[]): Promise<{ vectores: number[][]; uso: Uso }> {
   const respuesta = await fetch("https://openrouter.ai/api/v1/embeddings", {
     method: "POST",
     headers: {

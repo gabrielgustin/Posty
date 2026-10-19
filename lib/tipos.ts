@@ -126,6 +126,15 @@ export interface Contenido {
   // Diseño de la placa (fondo, colores y posición de los textos). Las piezas viejas no lo tienen y se
   // dibujan con el diseño por defecto (lib/diseno/por-defecto.ts).
   diseno?: DisenoPieza;
+  // De dónde salió el texto: "ia" si lo redactó el modelo, "respaldo" si cayó al texto de ejemplo; qué
+  // versión de las instrucciones se usó y con qué modelo. Se conserva aunque la persona edite a mano.
+  meta?: MetaPieza;
+}
+
+export interface MetaPieza {
+  origen: "ia" | "respaldo";
+  instrucciones: string;
+  modelo: string;
 }
 
 // Una foto que la marca cargó en su galería (plan Imparable) para humanizar sus piezas.

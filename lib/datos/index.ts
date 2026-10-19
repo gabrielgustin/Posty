@@ -28,5 +28,6 @@ export const repositorio: Repositorio = {
   eliminarEstudio: async (id) => (await elegir()).eliminarEstudio(id),
   restaurar: async () => (await elegir()).restaurar(),
   agregarMarca: async (origenId, marca) => (await elegir()).agregarMarca(origenId, marca),
+  marcarActividad: async (cuentaId) => (await elegir()).marcarActividad(cuentaId),
 };
 export type { Repositorio };

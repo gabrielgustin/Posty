@@ -70,7 +70,15 @@ function cabeceras() {
   return { Authorization: `Key ${process.env.FAL_KEY}`, "Content-Type": "application/json" };
 }
 
-export class ErrorFal extends Error {}
+export class ErrorFal extends Error {
+  constructor(
+    message: string,
+    readonly estado?: number,
+  ) {
+    super(message);
+    this.name = "ErrorFal";
+  }
+}
 
 function motivo(estado: number) {
   if (estado === 401 || estado === 403) return "La clave de fal.ai no es válida o no tiene crédito.";
@@ -87,7 +95,7 @@ export async function enviarTrabajo(tipo: TipoMedio, entrada: Record<string, unk
   });
   if (!respuesta.ok) {
     console.error("[fal] envío", respuesta.status, await respuesta.text().catch(() => ""));
-    throw new ErrorFal(motivo(respuesta.status));
+    throw new ErrorFal(motivo(respuesta.status), respuesta.status);
   }
   const dato = (await respuesta.json()) as { status_url?: string; response_url?: string };
   const trabajo: Trabajo = {
@@ -107,7 +115,7 @@ export type EstadoTrabajo =
 
 export async function consultarTrabajo(trabajo: Trabajo): Promise<EstadoTrabajo> {
   const s = await fetch(trabajo.estado, { headers: cabeceras(), signal: AbortSignal.timeout(20_000) });
-  if (!s.ok) throw new ErrorFal(motivo(s.status));
+  if (!s.ok) throw new ErrorFal(motivo(s.status), s.status);
   const { status } = (await s.json()) as { status?: string };
   if (status === "IN_QUEUE") return { estado: "esperando" };
   if (status !== "COMPLETED") return { estado: "armando" };
@@ -139,7 +147,7 @@ export async function llamarDirecto(modelo: string, cuerpo: Record<string, unkno
   });
   if (!respuesta.ok) {
     console.error("[fal] directo", respuesta.status, await respuesta.text().catch(() => ""));
-    throw new ErrorFal(motivo(respuesta.status));
+    throw new ErrorFal(motivo(respuesta.status), respuesta.status);
   }
   const dato = (await respuesta.json().catch(() => null)) as Record<string, unknown> | null;
   if (!dato || typeof dato !== "object") throw new ErrorFal("El servicio de imágenes devolvió una respuesta inesperada.");

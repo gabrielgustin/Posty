@@ -40,6 +40,7 @@ export interface JuezPieza {
   titulo: string;
   formato: string;
   mes: number;
+  clase: PiezaEval["clase"];
   puntajes: Record<CriterioJuez, number>;
   motivos: Record<CriterioJuez, string>;
 }
@@ -146,12 +147,18 @@ ${describirPerfil(perfilDe(perfil.estudio))}`;
         titulo: original.pieza.contenido.titulo,
         formato: original.pieza.formato,
         mes: original.mes,
+        clase: original.clase,
         puntajes: Object.fromEntries(CRITERIOS.map((k) => [k, entre(r[k].puntaje)])) as Record<CriterioJuez, number>,
         motivos: Object.fromEntries(CRITERIOS.map((k) => [k, r[k].motivo.trim()])) as Record<CriterioJuez, string>,
       },
     ];
   });
   const prom = (k: CriterioJuez) => redondear(promedio(piezas.map((p) => p.puntajes[k])), 2);
+  // «Sin repetirse» por clase: el promedio viejo mezcla historias derivadas (que copian un punto de su publicación).
+  const promClase = (clase: PiezaEval["clase"]) => {
+    const lista = piezas.filter((p) => p.clase === clase);
+    return lista.length ? redondear(promedio(lista.map((p) => p.puntajes.sinRepetirse)), 2) : undefined;
+  };
   return {
     modelo: MODELO_JUEZ,
     piezas,
@@ -162,6 +169,8 @@ ${describirPerfil(perfilDe(perfil.estudio))}`;
       sinRepetirse: prom("sinRepetirse"),
       cumplimiento: prom("cumplimiento"),
       piezas: piezas.length,
+      sinRepetirsePublicaciones: promClase("idea"),
+      sinRepetirseHistorias: promClase("historia"),
     },
     costoUsd: uso.costoUsd,
   };

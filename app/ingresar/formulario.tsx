@@ -108,7 +108,7 @@ export function Formulario() {
         <input name="clave" type="password" autoComplete="current-password" required className={CAMPO} />
       </label>
       {hayBaseDeDatos && (
-        <Link href="/ingresar/recuperar" className="-mt-2 w-fit text-sm font-normal text-suave underline underline-offset-4 transition hover:text-tinta">
+        <Link href="/ingresar/recuperar" className="toque -mt-2 w-fit text-sm font-normal text-suave underline underline-offset-4 transition hover:text-tinta">
           ¿Olvidaste tu contraseña?
         </Link>
       )}

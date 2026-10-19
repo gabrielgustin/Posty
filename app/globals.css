@@ -53,6 +53,10 @@
 
 /* Poppins en títulos, botones y logo; Inter en el resto. */
 @layer base {
+  /* Los hijos de una grilla pueden achicarse: si no, un texto largo ensancha la columna y la página se sale de la pantalla. */
+  .grid > * {
+    min-width: 0;
+  }
   h1,
   h2,
   h3 {
@@ -60,9 +64,34 @@
   }
 }
 
+/* Zona tocable cómoda (44 px) en el celular, sin cambiar cómo se ve en escritorio. */
+@media (max-width: 767px) {
+  .toque {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* iOS Safari hace zoom al enfocar un campo con letra menor a 16 px. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 body {
   background: var(--fondo);
   color: var(--tinta);
+  /* Nombres, temas o hashtags largos no rompen el ancho en el celular. */
+  overflow-wrap: break-word;
+}
+
+/* Al enfocar un campo, el teclado y la barra inferior no lo tapan. */
+html {
+  scroll-padding-bottom: 7rem;
 }
 
 button,

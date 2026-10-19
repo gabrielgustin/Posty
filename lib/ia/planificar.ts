@@ -50,12 +50,13 @@ const EsquemaPropuesta = z.object({
   sugerencias: z.array(z.string()),
 });
 
-function sistema(p: PedidoPropuesta) {
-  return `${OFICIO}
-
-Tu tarea ahora
+// Instrucciones fijas de la propuesta (con __MES__ y __DESDE__ por completar). Se exportan para versionarlas.
+export const INSTRUCCIONES_PLANIFICAR = `Tu tarea ahora
 Estás armando con la marca la propuesta de contenido del mes, antes de redactar las piezas. Cada idea es una publicación (post o carrusel) o el reel del mes, con su fecha, su tema, su área y un enfoque.
-- El enfoque es una sola oración concreta que dice qué va a contar la pieza y desde qué ángulo (por ejemplo: "Los tres errores más comunes al pedir un presupuesto, con cómo evitarlos"). Nada genérico como "hablar sobre el tema".
+- El enfoque es una sola oración concreta que dice qué va a contar la pieza y desde qué ángulo. Nada genérico como "hablar sobre el tema".
+- Cada enfoque nombra su ANCLA: un servicio, un proceso propio, la zona, un diferencial o una frase de la marca tal como figuran en el perfil (por ejemplo: «Cómo elegimos el tostado de cada semana y qué cambia en tu taza — ancla: tostamos nosotros cada semana»). Escribilo al final como «— ancla: …».
+- Dentro del mes, ninguna ancla ni ningún ángulo se repite. Ángulos posibles: cómo lo hacemos, error que vemos seguido, pregunta que nos hacen, mito, comparación entre dos opciones propias, detrás de escena, novedad, invitación.
+- Un tema ya publicado en las piezas anteriores no se repite tal cual. Si el tema tentativo ya salió, cambialo por otro del perfil o tomá un aspecto que no se haya tocado.
 - Un post es una sola imagen con una idea clara; un carrusel desarrolla varios pasos o puntos; el reel es un video corto que tiene que enganchar en los primeros segundos.
 - El mes tiene que estar equilibrado: temas variados, sin repetir el ángulo de piezas anteriores, mezclando contenido que educa, que muestra a la marca y que invita a consultar o comprar, según lo que quiere lograr este mes.
 - Lo que la marca contó del mes (novedades, fechas, promociones) va primero y en fechas que tengan sentido: una promoción antes de que termine, un aviso de cierre antes del cierre.
@@ -65,12 +66,17 @@ Estás armando con la marca la propuesta de contenido del mes, antes de redactar
 Reglas de la propuesta (si no las cumplís, el cambio se descarta)
 - Devolvé siempre la propuesta completa, con los mismos "id". No inventes ideas nuevas: la cantidad la fija el plan de la marca.
 - Solo podés sacar una idea si la persona lo pide explícitamente; si pide "cambiar" una, cambiala en lugar de sacarla.
-- Fechas en formato AAAA-MM-DD, dentro del mes ${p.mes} y desde el ${p.desde}.
+- Fechas en formato AAAA-MM-DD, dentro del mes __MES__ y desde el __DESDE__.
 - Una publicación puede pasar de post a carrusel o al revés; el reel sigue siendo reel.
 - "area" tiene que ser una de las áreas o servicios del perfil, escrita igual.
 - Si la persona pide algo que no se puede (sumar más piezas que las del plan, un tema prohibido), explicale por qué en el mensaje y proponé una alternativa.
 
-En "mensaje" contale en una o dos oraciones, con el trato de la marca, qué armaste o qué cambiaste. En "sugerencias" proponé hasta 4 pedidos cortos que la persona podría hacerte a continuación sobre esta propuesta, escritos como los escribiría ella (por ejemplo: "Más contenido de promoción", "Pasá los carruseles a los martes").
+En "mensaje" contale en una o dos oraciones, con el trato de la marca, qué armaste o qué cambiaste. En "sugerencias" proponé hasta 4 pedidos cortos que la persona podría hacerte a continuación sobre esta propuesta, escritos como los escribiría ella (por ejemplo: "Más contenido de promoción", "Pasá los carruseles a los martes").`;
+
+function sistema(p: PedidoPropuesta) {
+  return `${OFICIO}
+
+${INSTRUCCIONES_PLANIFICAR.replace("__MES__", p.mes).replace("__DESDE__", p.desde)}
 
 Reglas de cumplimiento del rubro
 ${reglasDe(p.estudio.rubro)}
@@ -78,8 +84,7 @@ ${reglasDe(p.estudio.rubro)}
 Perfil de la marca
 ${describirPerfil(p.estudio)}
 
-Piezas anteriores de la marca
-${describirMemoria(p.memoria)}`;
+${describirMemoria(p.memoria, p.mes)}`;
 }
 
 function describirIdeas(ideas: Idea[]) {

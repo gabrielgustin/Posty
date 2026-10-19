@@ -140,6 +140,13 @@ export const repositorioSupabase: Repositorio = {
     );
     return slug as string;
   },
+  async marcarActividad(cuentaId) {
+    try {
+      await supabase().rpc("marcar_actividad", { p_cuenta: cuentaId });
+    } catch {
+      // Es solo un registro: no debe romper nada.
+    }
+  },
   async restaurar() {
     // Restaurar los datos de ejemplo no existe contra la base real.
   },

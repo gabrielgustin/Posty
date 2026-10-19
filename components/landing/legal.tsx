@@ -15,11 +15,11 @@ export function PaginaLegal({
     <div className="landing min-h-dvh">
       <header className="border-b border-linea">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
-          <Link href="/" aria-label={`${NOMBRE}, volver al inicio`}>
+          <Link href="/" aria-label={`${NOMBRE}, volver al inicio`} className="toque inline-flex">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/marca/logo/posty-logo-horizontal.svg" alt={NOMBRE} className="h-8 w-auto" />
           </Link>
-          <Link href="/" className="text-sm text-suave underline underline-offset-4 hover:text-tinta">
+          <Link href="/" className="toque text-sm text-suave underline underline-offset-4 hover:text-tinta">
             Volver al inicio
           </Link>
         </div>
@@ -30,11 +30,11 @@ export function PaginaLegal({
         <p className="mt-2 text-sm text-suave">Última actualización: {actualizado}</p>
         <div className="mt-8 flex flex-col gap-8 text-[16px] leading-relaxed">{children}</div>
 
-        <nav className="mt-14 flex flex-wrap gap-x-6 gap-y-2 border-t border-linea pt-6 text-sm text-suave">
-          <Link href="/terminos" className="underline underline-offset-4 hover:text-tinta">
+        <nav className="mt-14 flex flex-wrap gap-x-6 gap-y-0 border-t border-linea pt-6 text-sm text-suave">
+          <Link href="/terminos" className="toque underline underline-offset-4 hover:text-tinta">
             Términos y condiciones
           </Link>
-          <Link href="/privacidad" className="underline underline-offset-4 hover:text-tinta">
+          <Link href="/privacidad" className="toque underline underline-offset-4 hover:text-tinta">
             Política de privacidad
           </Link>
           {WHATSAPP && (
@@ -42,7 +42,7 @@ export function PaginaLegal({
               href={enlaceWhatsApp()}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-4 hover:text-tinta"
+              className="toque underline underline-offset-4 hover:text-tinta"
             >
               Consultas por WhatsApp
             </a>

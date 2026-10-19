@@ -422,13 +422,13 @@ export function PropuestaDelMes(props: Propiedades) {
               </div>
             )}
             {!ocupada && sugerencias.length > 0 && ultimo?.rol === "asistente" && (
-              <div className="sin-barra mb-2.5 flex gap-2 overflow-x-auto">
+              <div className="mb-2.5 flex flex-wrap gap-2">
                 {sugerencias.map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => void pedir(s)}
-                    className="shrink-0 rounded-full border border-linea bg-panel px-3 py-1.5 text-sm hover:bg-realce"
+                    className="min-h-11 shrink-0 rounded-full md:min-h-0 border border-linea bg-panel px-3 py-1.5 text-sm hover:bg-realce"
                   >
                     {s}
                   </button>
@@ -484,7 +484,7 @@ function FilaHistoria({
 }) {
   const tipos = (Object.keys(TIPOS_HISTORIA) as TipoHistoria[]).filter((t) => t !== "aviso" || historia.puedeAvisar);
   return (
-    <li className="ml-4 flex items-center gap-3 rounded-2xl border border-dashed border-linea bg-fondo/50 py-2 pl-3 pr-1.5 sm:ml-8">
+    <li className="ml-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-linea bg-fondo/50 py-2 pl-3 pr-1.5 sm:ml-8 sm:flex-nowrap">
       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-realce text-center leading-none">
         <span className="text-[13px] font-bold tabular-nums">{Number(historia.fecha.slice(8))}</span>
       </span>
@@ -493,14 +493,14 @@ function FilaHistoria({
           <Icono nombre="historia" className="size-3.5" />
           Historia
         </span>
-        <span className="block truncate text-sm leading-snug">{describirHistoria(historia, rubro)}</span>
+        <span className="line-clamp-2 break-words text-sm leading-snug sm:block sm:truncate">{describirHistoria(historia, rubro)}</span>
       </span>
       <select
         value={historia.tipo}
         disabled={bloqueada}
         onChange={(e) => onTipo(e.target.value as TipoHistoria)}
         aria-label={`Tipo de historia del ${fechaCorta(historia.fecha)}`}
-        className="max-w-36 shrink-0 rounded-lg border border-linea bg-panel px-2 py-1.5 text-xs disabled:opacity-40"
+        className="order-last mb-1 min-h-11 w-full min-w-0 rounded-lg sm:order-none sm:mb-0 sm:w-auto sm:max-w-36 sm:shrink-0 md:min-h-0 rounded-lg border border-linea bg-panel px-2 py-1.5 text-xs disabled:opacity-40"
       >
         {tipos.map((t) => (
           <option key={t} value={t}>
@@ -514,7 +514,7 @@ function FilaHistoria({
         disabled={bloqueada}
         aria-label={`Quitar la historia del ${fechaCorta(historia.fecha)}`}
         title="Quitar"
-        className="grid size-9 shrink-0 place-items-center rounded-lg text-suave hover:bg-realce hover:text-red-600 disabled:opacity-40"
+        className="grid size-11 md:size-9 shrink-0 place-items-center rounded-lg text-suave hover:bg-realce hover:text-red-600 disabled:opacity-40"
       >
         <Icono nombre="cerrar" className="size-4" />
       </button>
@@ -578,7 +578,7 @@ function FilaIdea({
       <div className="flex items-start gap-3 p-3">
         <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-realce text-center leading-none">
           <span>
-            <span className="block text-[10px] font-semibold uppercase text-suave">{dia}</span>
+            <span className="block text-xs font-semibold uppercase text-suave">{dia}</span>
             <span className="mt-0.5 block text-lg font-bold tabular-nums">{Number(idea.fecha.slice(8))}</span>
           </span>
         </div>
@@ -601,7 +601,7 @@ function FilaIdea({
               disabled={bloqueada}
               aria-label={`Otra idea para el ${fechaCorta(idea.fecha)}`}
               title="Otra idea"
-              className="grid size-9 place-items-center rounded-lg text-suave hover:bg-realce hover:text-tinta disabled:opacity-40"
+              className="grid size-11 md:size-9 place-items-center rounded-lg text-suave hover:bg-realce hover:text-tinta disabled:opacity-40"
             >
               <Icono nombre="rehacer" className="size-4" />
             </button>
@@ -612,7 +612,7 @@ function FilaIdea({
             disabled={bloqueada}
             aria-label={`Editar la idea del ${fechaCorta(idea.fecha)}`}
             title="Editar"
-            className="grid size-9 place-items-center rounded-lg text-suave hover:bg-realce hover:text-tinta disabled:opacity-40"
+            className="grid size-11 md:size-9 place-items-center rounded-lg text-suave hover:bg-realce hover:text-tinta disabled:opacity-40"
           >
             <Icono nombre="editar" className="size-4" />
           </button>
@@ -622,7 +622,7 @@ function FilaIdea({
             disabled={bloqueada}
             aria-label={`Quitar la idea del ${fechaCorta(idea.fecha)}`}
             title="Quitar"
-            className="grid size-9 place-items-center rounded-lg text-suave hover:bg-realce hover:text-red-600 disabled:opacity-40"
+            className="grid size-11 md:size-9 place-items-center rounded-lg text-suave hover:bg-realce hover:text-red-600 disabled:opacity-40"
           >
             <Icono nombre="cerrar" className="size-4" />
           </button>
@@ -701,7 +701,7 @@ function EditorIdea({
                 type="button"
                 aria-pressed={borrador.formato === f}
                 onClick={() => setBorrador({ ...borrador, formato: f })}
-                className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition ${
+                className={`inline-flex min-h-11 md:min-h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition ${
                   borrador.formato === f ? "bg-tinta text-fondo" : "text-suave hover:bg-realce hover:text-tinta"
                 }`}
               >

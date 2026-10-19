@@ -193,7 +193,7 @@ export function Encabezado({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-8 md:gap-4">
       <div>
         <h1 className="text-2xl font-bold tracking-tight md:text-[28px]">{titulo}</h1>
         <p className="mt-1.5 max-w-xl text-[15px] text-suave">{descripcion}</p>
@@ -222,7 +222,7 @@ export function Boton({
     <button
       type="button"
       {...props}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 font-titulo text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${BOTON[variante]} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-1.5 text-balance font-titulo leading-tight text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${BOTON[variante]} ${className}`}
     />
   );
 }

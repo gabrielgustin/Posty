@@ -38,8 +38,8 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
 
   return (
     <>
-      <div className="mt-5 flex min-h-12 items-baseline gap-2">
-        <span className="titulo text-4xl tracking-tight">{formatoPesos(precio)}</span>
+      <div className="mt-5 flex min-h-12 flex-wrap items-baseline gap-x-2">
+        <span className="titulo text-4xl tracking-tight [overflow-wrap:anywhere]">{formatoPesos(precio)}</span>
         <span className="titulo text-xl text-[var(--coral)]">/ mes</span>
       </div>
       <p className="mt-3 inline-flex self-start rounded-full bg-[var(--sol)] px-3 py-1 text-xs font-semibold text-tinta">
@@ -96,14 +96,14 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
           role="switch"
           aria-checked={reel}
           onClick={() => setReel((v) => !v)}
-          className={`mt-4 flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
+          className={`mt-4 flex w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border p-3 text-left transition ${
             reel ? "border-tinta bg-panel" : "border-tinta/25 bg-panel/60 hover:bg-panel"
           }`}
         >
           <span className="grid size-5 shrink-0 place-items-center">
             <Icono nombre="reel" className="size-4" />
           </span>
-          <span className="min-w-0 flex-1 text-[15px]">
+          <span className="min-w-[min(9rem,calc(100%-2.25rem))] flex-1 text-[15px]">
             <span className="block font-semibold leading-snug">Sumar 1 reel al mes</span>
             <span className="block text-xs text-suave">
               + {formatoPesos(PRECIO_REEL_POR_MARCA)} por marca

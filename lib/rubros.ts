@@ -67,7 +67,7 @@ const PROFESIONAL: DefinicionDeTipo = {
   ],
   guia: `Guía del rubro (servicio profesional)
 - Explicás temas con lenguaje claro y de forma general: nunca das un consejo para un caso puntual ni prometés un resultado.
-- Las piezas educativas (consejos, errores comunes, preguntas frecuentes, pasos de un trámite) son el centro; un detrás de escena o una presentación del equipo también sirven si no cuentan casos de clientes.
+- Las piezas educativas (consejos y explicaciones, con los errores que la marca ve en su trabajo, las preguntas que le hacen a ella y cómo lo hace ella) son el centro; un detrás de escena o una presentación del equipo también sirven si no cuentan casos de clientes.
 - El llamado a la acción es consultar, escribir o pedir una orientación.
 - Datos concretos (plazos, montos, leyes, alícuotas) solo si figuran en el perfil o estás seguro de que están vigentes; si no, explicá la idea sin el número.`,
   ambiente: "madera clara, papel y líneas sobrias, un ambiente de escritorio ordenado y luminoso",
@@ -355,7 +355,7 @@ const SERVICIOS: DefinicionDeTipo = {
   ],
   guia: `Guía del rubro (servicios y oficios)
 - Mostrás el trabajo: cómo se hace, qué materiales o herramientas se usan, qué errores conviene evitar, qué preguntar antes de contratar.
-- Alterná tipos de pieza: consejo o explicación, un trabajo o servicio destacado, detrás de escena del equipo, y preguntas frecuentes de contratación (plazos, presupuesto, zona, solo con datos del perfil).
+- Alterná tipos de pieza: consejo o explicación, un trabajo o servicio destacado, detrás de escena del equipo, y las preguntas que le hacen a la marca al contratar (plazos, presupuesto, zona, solo con datos del perfil).
 - Precios, plazos, garantías, zonas de trabajo y horarios solo si figuran en el perfil o en lo que la marca cuenta del mes; no los inventes.
 - Un servicio nuevo, una novedad o un detrás de escena no necesitan lista: pueden ser piezas de 0 a 2 puntos.
 - El llamado a la acción es pedir un presupuesto, consultar o contratar.`,

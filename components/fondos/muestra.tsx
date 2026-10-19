@@ -110,7 +110,7 @@ function Tarjeta({ estudio, formato, def }: { estudio: Estudio; formato: Formato
             Reel
           </button>
         ))}
-      <p className="text-[11px] text-neutral-500">
+      <p className="text-xs text-neutral-500">
         {estudio.nombre}
         {d && (d.oscurecer > 0 ? ` · capa ${Math.round(d.oscurecer * 100)} %` : "")}
         {d?.colores.texto ? ` · texto ${d.colores.texto}` : ""}

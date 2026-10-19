@@ -51,6 +51,7 @@ import {
   TEXTO_UMBRALES,
   textoParaVector,
   umbralesDe,
+  type Previo,
   type MetricasPerfil,
   type PiezaEval,
   type ResumenBase,
@@ -157,6 +158,7 @@ async function correrMes(c: Corrida, n: 1 | 2) {
       formato: idea.formato,
       area: idea.area,
       enfoque: idea.enfoque || undefined,
+      mes,
       memoria: memoriaDe(c.locales).slice(0, memoriaMax),
       ahorro: AHORRO || undefined,
       contextoMes: contexto,
@@ -258,6 +260,18 @@ async function evaluarPerfil(perfil: PerfilEval): Promise<ResultadoPerfil> {
 async function finalizarPerfil(res: ResultadoPerfil, juez: ResultadoJuez | null) {
   const { perfil, corrida } = res;
   res.juez = juez;
+  // Valores de la última corrida REAL de este perfil (se arrastran aunque en el medio se corra una simulada).
+  const anterior = leerSalida<{ modo?: string; juez?: ResultadoJuez | null; metricas?: { largos?: { violaciones?: number } } | null; piezas?: { costoUsd?: number }[]; previoReal?: Previo }>(`${perfil.id}.json`);
+  let previoReal: Previo | undefined = anterior?.previoReal;
+  if (anterior?.modo === "real" && anterior.juez && anterior.juez.promedios.piezas > 0) {
+    const costos = (anterior.piezas ?? []).map((p) => p.costoUsd ?? 0);
+    previoReal = {
+      unico: anterior.juez.promedios.unico,
+      cumplimiento: anterior.juez.promedios.cumplimiento,
+      largos: anterior.metricas?.largos?.violaciones ?? 0,
+      costoPorPieza: costos.length ? costos.reduce((a, b) => a + b, 0) / costos.length : 0,
+    };
+  }
   if (corrida.piezas.length > 0) {
     let v: number[][];
     try {
@@ -268,7 +282,8 @@ async function finalizarPerfil(res: ResultadoPerfil, juez: ResultadoJuez | null)
       v = corrida.piezas.map((p) => vectorFalso(textoParaVector(p)));
     }
     res.metricas = resumirPerfil(perfil, corrida.piezas, v);
-    res.umbrales = umbralesDe(perfil, res.metricas, juez && juez.promedios.piezas > 0 ? juez.promedios : null);
+    const costoPorPieza = corrida.piezas.length ? corrida.piezas.reduce((t, p) => t + p.costoUsd, 0) / corrida.piezas.length : 0;
+    res.umbrales = umbralesDe(perfil, res.metricas, juez && juez.promedios.piezas > 0 ? juez.promedios : null, previoReal, costoPorPieza);
   }
   escribirSalida(`${perfil.id}.json`, {
     perfil: perfil.id,
@@ -278,6 +293,7 @@ async function finalizarPerfil(res: ResultadoPerfil, juez: ResultadoJuez | null)
     error: res.error,
     metricas: res.metricas,
     umbrales: res.umbrales,
+    previoReal,
     juez,
     meses: corrida.rastro,
     piezas: corrida.piezas.map((p) => ({
@@ -359,6 +375,21 @@ function tablaResumen(resultados: ResultadoPerfil[]) {
   ].join("\n");
 }
 
+function tablaUnicidad(resultados: ResultadoPerfil[]) {
+  const filas = resultados.map((r) => {
+    const m = r.metricas;
+    if (!m) return `| ${cel(r.perfil.estudio.nombre)} | sin datos |`;
+    const p = r.juez && r.juez.promedios.piezas > 0 ? r.juez.promedios : null;
+    const dif = m.diferenciales.length ? m.diferenciales.map((d) => `${cel(d.diferencial.slice(0, 28))} ${d.mes1}/${d.mes2}`).join("; ") : "—";
+    return `| ${cel(r.perfil.estudio.nombre)} | ${p ? `${num(p.sinRepetirse)} · ${num(p.sinRepetirsePublicaciones)} · ${num(p.sinRepetirseHistorias)}` : "—"} | ${m.temasLiterales.cantidad}${m.temasLiterales.cantidad ? ` (${cel(m.temasLiterales.lista.slice(0, 3).join("; "))})` : ""} | ${m.datosNoRespaldados.length}${m.datosNoRespaldados.length ? ` (${cel(m.datosNoRespaldados.slice(0, 5).join(", "))})` : ""} | ${dif} |`;
+  });
+  return [
+    "| Perfil | Sin repetirse: todas · solo publicaciones · historias | Temas literales mes 1 → mes 2 | Datos no respaldados | Diferencial: piezas mes 1/mes 2 |",
+    "|---|---|---|---|---|",
+    ...filas,
+  ].join("\n");
+}
+
 function seccionPerfil(r: ResultadoPerfil) {
   const m = r.metricas;
   const l: string[] = [`### ${r.perfil.estudio.nombre} · ${r.perfil.estudio.rubro}`, ""];
@@ -400,6 +431,10 @@ function informe(resultados: ResultadoPerfil[], extra: { baseMensaje: string[]; 
     "Cómo leerla: «con alerta» = piezas a las que `revisar()` les deja alguna alerta en lo que recibe la persona (o sea, las que persisten tras la única corrección de `generarTexto`); «falsas» = alertas sobre frases que ese negocio usa con naturalidad. «Repetidos» cuenta pares con coseno ≥ 0,86 comparando publicaciones con publicaciones e historias con historias.",
     "",
   );
+  l.push("### Unicidad (Tanda 3B)", "", tablaUnicidad(resultados), "");
+  const conJuez = resultados.filter((r) => r.juez && r.juez.promedios.piezas > 0);
+  const suben = resultados.filter((r) => r.umbrales.some((u) => u.criterio === "Juez: único ≥ 3,2" && u.valor.includes(", sube")));
+  l.push(`- Único ≥ 3,2: ${conJuez.filter((r) => r.juez!.promedios.unico >= 3.2).length} de ${conJuez.length} perfiles con juez · único sube respecto de la corrida real anterior: ${suben.length} de ${conJuez.length} (meta ≥ 5 de 6).`, "");
 
   l.push("## Umbrales de aprobación", "", ...TEXTO_UMBRALES.map((t) => `- ${t}`), "");
   const criterios = [...new Set(resultados.flatMap((r) => r.umbrales.map((u) => u.criterio)))];

@@ -1,3 +1,4 @@
+import { anotarError } from "./errores";
 import type { Avance } from "./openrouter";
 
 // Respuesta en flujo (una línea de JSON por novedad) para los trabajos largos de la IA: la pantalla ve
@@ -25,6 +26,7 @@ export function respuestaEnFlujo<T>(trabajo: (avisar: (avance: Avance) => void) 
         const r = await trabajo((a) => enviar({ e: "p", etapa: a.etapa, tokens: a.tokens }));
         enviar({ e: "fin", r });
       } catch (error) {
+        anotarError(error);
         console.error("[flujo]", error);
         enviar({ e: "error", mensaje: "No pudimos terminar. Probá de nuevo en un momento." });
       } finally {

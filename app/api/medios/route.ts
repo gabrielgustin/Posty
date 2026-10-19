@@ -1,4 +1,5 @@
 import { autorizarIA, respuestaSinCupo } from "@/lib/ia/acceso";
+import { anotarError, protegerRuta } from "@/lib/ia/errores";
 import { leerJSON, LIMITES } from "@/lib/ia/cuerpo";
 import {
   archivoDe,
@@ -30,7 +31,7 @@ const IMAGEN_EMBEBIDA = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const fallo = (estado: number, error: string) => Response.json({ error }, { status: estado });
 const sinBase = () => fallo(503, "No pudimos comprobar tu uso del mes. Probá de nuevo.");
 
-export async function POST(request: Request) {
+async function manejar(request: Request): Promise<Response> {
   const lectura = await leerJSON(request, LIMITES.medios);
   if (!lectura.ok) return lectura.respuesta;
   const cuerpo = lectura.dato as Record<string, unknown> | null;
@@ -69,6 +70,7 @@ async function crear(request: Request, c: Record<string, unknown>) {
   }
   if (trabajo === null) return respuestaSinCupo(acceso, "video", topes.video);
 
+  const inicio = Date.now();
   try {
     const enviado = await enviarTrabajo("video", pedidoDeVideo({ imagenUrl: url as string, tema, segundos }));
     const pedido = pedidoDe(enviado);
@@ -77,6 +79,7 @@ async function crear(request: Request, c: Record<string, unknown>) {
     await acceso.marcarVideo(trabajo, "enviado", { pedidoFal: pedido, costoUsd: costoFal(enviado.segundos), modelo: MODELOS_FAL.video });
     return Response.json({ trabajo: enviado, usados: topes.video.usados + 1, tope: topes.video.tope });
   } catch (e) {
+    anotarError(e, { ms: Date.now() - inicio, modelo: MODELOS_FAL.video });
     // El cupo ya estaba tomado: el trabajo queda como fallido (cuenta igual en el mes).
     await acceso.marcarVideo(trabajo, "fallo").catch(() => {});
     return fallo(502, e instanceof ErrorFal ? e.message : "No pudimos pedir el video.");
@@ -135,6 +138,9 @@ async function estado(request: Request, c: Record<string, unknown>) {
     if (!(await acceso.marcarVideo(tomado.trabajo, "listo", { url: guardado }))) return falloAlGuardar("No pudimos guardar el video.");
     return Response.json({ estado: "listo", url: guardado });
   } catch (e) {
+    anotarError(e, { modelo: MODELOS_FAL.video });
     return fallo(502, e instanceof ErrorFal ? e.message : "No pudimos consultar el video.");
   }
 }
+
+export const POST = protegerRuta(manejar);

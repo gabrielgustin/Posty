@@ -65,7 +65,7 @@ function Ficha({
     >
       <span className={`mt-1 size-2 shrink-0 rounded-full ${COLOR_ESTADO[pieza.estado].punto}`} />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1 text-[11px] text-suave">
+        <span className="flex items-center gap-1 text-xs text-suave">
           <Icono nombre={pieza.formato} className="size-3.5" />
           {pieza.hora}
           {conAlerta && <Icono nombre="alerta" className="ml-auto size-3.5 text-red-600" />}
@@ -195,21 +195,21 @@ function Mes() {
         titulo="Calendario"
         descripcion="La planificación del mes según tu plan. Tocá una pieza para verla, cambiarla o reprogramarla."
       >
-        <div className="flex items-center gap-1 rounded-xl border border-linea bg-panel p-1">
+        <div className="flex max-w-full items-center gap-1 rounded-xl border border-linea bg-panel p-1">
           <button
             type="button"
             onClick={() => mover(-1)}
             aria-label="Mes anterior"
-            className="grid size-9 place-items-center rounded-lg text-suave hover:bg-realce hover:text-tinta"
+            className="grid size-11 md:size-9 place-items-center rounded-lg text-suave hover:bg-realce hover:text-tinta"
           >
             <Icono nombre="izquierda" className="size-4" />
           </button>
-          <span className="min-w-36 text-center text-sm font-semibold">{nombreMes(anio, mes)}</span>
+          <span className="min-w-0 flex-1 px-1 text-center text-sm font-semibold sm:min-w-36">{nombreMes(anio, mes)}</span>
           <button
             type="button"
             onClick={() => mover(1)}
             aria-label="Mes siguiente"
-            className="grid size-9 place-items-center rounded-lg text-suave hover:bg-realce hover:text-tinta"
+            className="grid size-11 md:size-9 place-items-center rounded-lg text-suave hover:bg-realce hover:text-tinta"
           >
             <Icono nombre="derecha" className="size-4" />
           </button>
@@ -274,7 +274,7 @@ function Mes() {
         )}
       </Tarjeta>
 
-      <dl className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+      <dl className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2 sm:grid-cols-4 sm:gap-3">
         {[
           { nombre: "Por revisar", punto: COLOR_ESTADO.pendiente.punto, cantidad: delMes.filter(porRevisar).length },
           { nombre: "Aprobadas", punto: COLOR_ESTADO.aprobada.punto, cantidad: delMes.filter((p) => p.estado === "aprobada").length },
@@ -282,7 +282,7 @@ function Mes() {
           { nombre: "Descartadas", punto: COLOR_ESTADO.descartada.punto, cantidad: delMes.filter((p) => p.estado === "descartada").length },
         ].map((r) => (
           <div key={r.nombre} className="rounded-2xl border border-linea bg-panel px-2.5 py-3 sm:px-4 sm:py-3.5">
-            <dt className="flex items-center gap-1.5 truncate text-[11px] text-suave sm:gap-2 sm:text-xs">
+            <dt className="flex items-center gap-1.5 text-xs text-suave sm:gap-2 sm:text-xs">
               <span className={`size-2 shrink-0 rounded-full ${r.punto}`} />
               {r.nombre}
             </dt>
@@ -291,7 +291,7 @@ function Mes() {
         ))}
       </dl>
 
-      <div className="sin-barra mb-4 flex gap-2 overflow-x-auto">
+      <div className="mb-4 flex flex-wrap gap-2">
         {([null, ...(Object.keys(FORMATOS) as Formato[])] as (Formato | null)[]).map((f) => {
           const activo = formato === f;
           return (
@@ -300,7 +300,7 @@ function Mes() {
               type="button"
               aria-pressed={activo}
               onClick={() => setFormato(f)}
-              className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition ${
+              className={`inline-flex min-h-11 md:min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition ${
                 activo ? "border-tinta bg-tinta text-fondo" : "border-linea bg-panel text-suave hover:text-tinta"
               }`}
             >
@@ -312,15 +312,18 @@ function Mes() {
       </div>
 
       <Tarjeta className="overflow-hidden">
-        <div className="grid grid-cols-7 border-b border-linea text-center text-xs font-medium text-suave">
+        <div className="@container border-b border-linea">
+        <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] text-center text-xs font-medium text-suave">
           {DIAS_SEMANA.map((d) => (
-            <div key={d} className="py-2.5">
-              {d}
+            <div key={d} className="py-2.5" aria-label={d}>
+              <span className="@[17rem]:hidden" aria-hidden="true">{d.slice(0, 1)}</span>
+              <span className="hidden @[17rem]:inline" aria-hidden="true">{d}</span>
             </div>
           ))}
         </div>
+        </div>
         {semanasDelMes(anio, mes).map((semana, i) => (
-          <div key={i} className="grid grid-cols-7 border-b border-linea last:border-b-0">
+          <div key={i} className="grid grid-cols-[repeat(7,minmax(0,1fr))] border-b border-linea last:border-b-0">
             {semana.map((fecha, j) => {
               if (!fecha) return <div key={j} className="border-r border-linea bg-fondo/50 last:border-r-0" />;
               const delDia = porDia.get(fecha) ?? [];
@@ -339,12 +342,12 @@ function Mes() {
                     soltar(e.dataTransfer.getData("text/plain"), fecha);
                   }}
                   onClick={() => setDia((d) => (d === fecha ? null : fecha))}
-                  className={`min-h-14 border-r border-linea p-1.5 transition last:border-r-0 md:min-h-32 md:p-2 ${
+                  className={`min-h-14 border-r border-linea px-0.5 py-1.5 transition last:border-r-0 md:min-h-32 md:p-2 ${
                     destino === fecha ? "bg-realce" : ""
                   } ${dia === fecha ? "max-md:bg-realce" : ""}`}
                 >
                   <span
-                    className={`mx-auto grid size-6 place-items-center rounded-full text-xs tabular-nums md:mx-0 ${
+                    className={`mx-auto grid aspect-square w-6 max-w-full place-items-center rounded-full text-xs tabular-nums md:mx-0 ${
                       esHoy ? "bg-tinta font-semibold text-fondo" : "text-suave"
                     }`}
                   >
@@ -394,7 +397,7 @@ function Mes() {
                 >
                   <span className="w-11 shrink-0 text-center">
                     <span className="block text-lg font-semibold leading-none tabular-nums">{Number(p.fecha.slice(8))}</span>
-                    <span className="mt-1 block text-[11px] text-suave">{p.hora}</span>
+                    <span className="mt-1 block text-xs text-suave">{p.hora}</span>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{p.tema}</span>

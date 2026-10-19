@@ -1,4 +1,5 @@
 import { autorizarIA } from "@/lib/ia/acceso";
+import { protegerRuta } from "@/lib/ia/errores";
 import { ajustarPieza, esPedidoAjuste } from "@/lib/ia/ajustar";
 import { leerJSON, LIMITES } from "@/lib/ia/cuerpo";
 import { acotarJSON } from "@/lib/ia/entrada";
@@ -7,7 +8,7 @@ import { perfilDe } from "@/lib/ia/tipos";
 // "¿Querés cambiar algo?": devuelve un patch validado sobre el diseño y los textos de la pieza, o una
 // aclaración. Misma autorización, topes y registro de costo que /api/generar. No guarda nada: la pieza
 // se guarda en el navegador solo si la persona acepta el cambio.
-export async function POST(request: Request) {
+async function manejar(request: Request): Promise<Response> {
   const lectura = await leerJSON(request, LIMITES.ajustar);
   if (!lectura.ok) return lectura.respuesta;
   const cuerpo = lectura.dato;
@@ -23,3 +24,5 @@ export async function POST(request: Request) {
   await acceso.registrar(uso, cuerpo.pieza.formato);
   return Response.json(respuesta);
 }
+
+export const POST = protegerRuta(manejar);

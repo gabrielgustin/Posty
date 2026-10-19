@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { COSTO_USD } from "@/lib/admin/metricas";
 import type { Estudio, EstadoCuenta, Formato, Plan } from "@/lib/tipos";
 import { estudioDeCuenta } from "./entrada";
+import { fijarAnotador, type TipoError } from "./errores";
 import { iaDisponible, MODELO } from "./generarTexto";
 import type { Uso } from "./openrouter";
 
@@ -44,6 +45,26 @@ export function traducirMotivo(motivo: string | null | undefined): { estado: num
   }
 }
 
+// Cierra el pedido en la base. Con la migración nueva se anotan también la duración y el id del proveedor;
+// si la base todavía tiene la función vieja (sin esos dos parámetros) se reintenta una vez como siempre.
+type LlamadaRpc = (funcion: string, args: Record<string, unknown>) => PromiseLike<{ error: { code?: string; message: string } | null }>;
+
+export const faltaLaFuncion = (error: { code?: string; message?: string } | null | undefined) =>
+  Boolean(error) && (error!.code === "PGRST202" || error!.code === "42883" || /could not find the function/i.test(error!.message ?? ""));
+
+export async function cerrarPedidoEnBase(
+  rpc: LlamadaRpc,
+  basicos: Record<string, unknown>,
+  extra: { duracionMs?: number; idProveedor?: string },
+): Promise<{ message: string } | null> {
+  const nuevo = { ...basicos, p_duracion_ms: extra.duracionMs ?? null, p_id_proveedor: extra.idProveedor ?? null };
+  const r = await rpc("cerrar_pedido", nuevo);
+  if (!r.error) return null;
+  if (!faltaLaFuncion(r.error)) return r.error;
+  const viejo = await rpc("cerrar_pedido", basicos);
+  return viejo.error;
+}
+
 type FilaVideo = { trabajo: number; estado: string; url: string | null };
 
 type Aprobado = {
@@ -61,6 +82,8 @@ type Aprobado = {
   // estimación por formato. Solo hace algo si el pedido reservó cupo (cobra "texto" o "foto").
   // `modelo` es el que se anota (por defecto, el de texto).
   registrar: (uso?: Uso, formato?: Formato, modelo?: string) => Promise<void>;
+  // Anota un error de esta ruta (sin esperar y sin lanzar jamás). La ruta es el nombre de la operación.
+  registrarError: (tipo: TipoError, estado?: number, ms?: number, modelo?: string) => void;
   // Sube un archivo a la carpeta de la cuenta y devuelve su dirección pública.
   subir: (nombre: string, bytes: ArrayBuffer, tipo: string) => Promise<string | null>;
   // Tope y usados del mes por categoría, tal como los calcula la base (null si no se pudo leer).
@@ -121,6 +144,7 @@ export async function autorizarIA(
       estudio: null,
       perfil: null,
       registrar: async () => {},
+      registrarError: () => {},
       subir: async () => null,
       topes: async () => null,
       reservarFondoIA: async () => null,
@@ -173,6 +197,28 @@ export async function autorizarIA(
     }
   };
 
+  // Sin esperar: anotar un error no debe demorar la respuesta ni romperla, ni siquiera si la migración falta.
+  const registrarError = (tipo: TipoError, estado?: number, ms?: number, modelo?: string) => {
+    try {
+      void Promise.resolve(
+        base.rpc("registrar_error_ia", {
+          p_cuenta: cuentaId,
+          p_ruta: operacion,
+          p_tipo: tipo,
+          p_estado: estado ?? null,
+          p_ms: ms === undefined ? null : Math.round(ms),
+          p_modelo: modelo ?? null,
+        }),
+      ).then(
+        () => {},
+        () => {},
+      );
+    } catch {
+      // nada
+    }
+  };
+  fijarAnotador(registrarError);
+
   return {
     ok: true,
     sesion: true,
@@ -185,16 +231,17 @@ export async function autorizarIA(
       const id = reserva;
       reserva = null; // se cierra una sola vez
       const conIA = iaDisponible();
-      const r = await base.rpc("cerrar_pedido", {
+      const error = await cerrarPedidoEnBase((fn, args) => base.rpc(fn, args), {
         p_id: id,
         p_modelo: conIA ? (modelo ?? MODELO) : "demo",
         p_costo: conIA ? (uso?.costoUsd ?? COSTO_USD[formato ?? "post"]) : 0,
         p_tokens_entrada: Math.round(uso?.tokensEntrada ?? 0),
         p_tokens_salida: Math.round(uso?.tokensSalida ?? 0),
         p_tokens_cache: Math.round(uso?.tokensCache ?? 0),
-      });
-      if (r.error) console.error("[acceso] cerrar_pedido", r.error.message);
+      }, { duracionMs: uso?.duracionMs === undefined ? undefined : Math.round(uso.duracionMs), idProveedor: uso?.idProveedor });
+      if (error) console.error("[acceso] cerrar_pedido", error.message);
     },
+    registrarError,
     subir: async (nombre, bytes, tipo) => {
       const ruta = `${cuentaId}/${nombre}`;
       const { error } = await base.storage.from("fotos").upload(ruta, bytes, { contentType: tipo, upsert: false });

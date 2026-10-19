@@ -10,6 +10,8 @@ export interface Recuerdo {
   fecha: string;
   // Solo en piezas aprobadas o publicadas recientes: sirve de ejemplo de estilo ("así le gusta a la marca").
   ejemplo?: { bajada: string; texto: string };
+  // Ángulo real de la pieza: la bajada y los títulos de sus puntos (~160 caracteres). En todas las piezas.
+  angulo?: string;
 }
 
 const MAX_CON_EJEMPLO = 12;
@@ -23,6 +25,8 @@ export function memoriaDe(piezas: Pieza[], excluir?: string): Recuerdo[] {
     .slice(0, 80)
     .map((p) => {
       const recuerdo: Recuerdo = { tema: p.tema, titulo: p.contenido.titulo, formato: p.formato, fecha: p.fecha };
+      const angulo = [p.contenido.bajada, ...p.contenido.puntos.map((x) => x.titulo)].filter(Boolean).join(" / ");
+      if (angulo) recuerdo.angulo = recortar(angulo.replace(/\s+/g, " "), 160);
       if ((p.estado === "aprobada" || p.estado === "publicada") && conEjemplo < MAX_CON_EJEMPLO) {
         conEjemplo++;
         recuerdo.ejemplo = { bajada: recortar(p.contenido.bajada, 120), texto: recortar(p.contenido.texto.replace(/\s+/g, " "), 240) };

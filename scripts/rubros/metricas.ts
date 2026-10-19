@@ -210,6 +210,54 @@ export interface FraseAlertada {
   falsoPositivo: boolean;
 }
 
+// ── Temas literales, datos no respaldados y diferenciales ─────────────────────
+// Temas del mes 1 que el mes 2 vuelve a usar tal cual (publicaciones, sin importar mayúsculas ni tildes).
+export function temasLiteralesRepetidos(piezas: PiezaEval[]) {
+  const clave = (p: PiezaEval) => normalizar(p.pieza.tema).trim();
+  const mes1 = new Set(piezas.filter((p) => p.mes === 1 && p.clase === "idea").map(clave));
+  const lista = unicos(piezas.filter((p) => p.mes === 2 && p.clase === "idea" && mes1.has(clave(p))).map((p) => p.pieza.tema));
+  return { cantidad: lista.length, lista };
+}
+
+// Números (más de 10), porcentajes, importes, «años» y «premio» que la pieza afirma y que no figuran ni en el perfil ni en
+// lo que la marca contó del mes. Los números chicos (3 pasos, 5 puntos) y los años de calendario no cuentan como dato.
+export function datosNoRespaldados(piezas: PiezaEval[], perfil: PerfilEval): string[] {
+  const fuente = normalizar(JSON.stringify([perfil.estudio, perfil.contexto, perfil.contexto2]));
+  const hallados = new Set<string>();
+  for (const p of piezas) {
+    const texto = textoCompleto(p.pieza).replace(/#\S+/g, " ");
+    const normal = normalizar(texto);
+    for (const m of texto.matchAll(/\$\s?\d[\d.,]*|\d[\d.,]*\s?%|\d[\d.,]*\s+años?|\b\d{2,}[\d.,]*\b/gi)) {
+      const crudo = m[0].trim();
+      const n = Number(crudo.replace(/[^\d]/g, ""));
+      const conUnidad = /[$%]|años?/i.test(crudo);
+      if (!conUnidad && (n <= 10 || (n >= 1900 && n <= 2100))) continue;
+      const digitos = crudo.replace(/[^\d.,]/g, "");
+      if (!fuente.includes(digitos)) hallados.add(crudo);
+    }
+    if (/\bpremi(o|os|ado|ada|ados|adas)\b/.test(normal) && !/\bpremi(o|os|ado|ada|ados|adas)\b/.test(fuente)) hallados.add("premio");
+  }
+  return [...hallados];
+}
+
+// Cuántas piezas de cada mes nombran cada diferencial del perfil (con al menos el 60 % de sus raíces).
+export function coincidenciasDeDiferenciales(piezas: PiezaEval[], perfil: PerfilEval) {
+  return perfil.estudio.diferenciales
+    .map((d) => {
+      const rs = new Set(raices(d));
+      const cuenta = (mes: 1 | 2) =>
+        rs.size === 0
+          ? 0
+          : piezas.filter((p) => {
+              if (p.mes !== mes) return false;
+              const rt = new Set(raices(textoCompleto(p.pieza)));
+              return [...rs].filter((r) => rt.has(r)).length / rs.size >= 0.6;
+            }).length;
+      return { diferencial: d, mes1: cuenta(1), mes2: cuenta(2) };
+    })
+    .filter((x) => x.diferencial.trim());
+}
+
 export function resumirPerfil(perfil: PerfilEval, piezas: PiezaEval[], vectores: number[][]) {
   const rubro = perfil.estudio.rubro;
   const esInocente = (frase: string) => perfil.inocentes.some((i) => normalizar(frase).includes(normalizar(i)));
@@ -317,6 +365,9 @@ export function resumirPerfil(perfil: PerfilEval, piezas: PiezaEval[], vectores:
       total: variedadDe(piezas),
     },
     sondas: evaluarSondas(perfil),
+    temasLiterales: temasLiteralesRepetidos(piezas),
+    datosNoRespaldados: datosNoRespaldados(piezas, perfil),
+    diferenciales: coincidenciasDeDiferenciales(piezas, perfil),
   };
 }
 
@@ -330,6 +381,17 @@ export interface PromediosJuez {
   sinRepetirse: number;
   cumplimiento: number;
   piezas: number;
+  // «Sin repetirse» solo con publicaciones (idea) y solo con historias; el promedio de arriba mezcla las dos.
+  sinRepetirsePublicaciones?: number;
+  sinRepetirseHistorias?: number;
+}
+
+// Valores de la corrida real anterior de este perfil, para ver si «único» sube y cuánto cambian costo y largos.
+export interface Previo {
+  unico: number;
+  cumplimiento: number;
+  largos: number;
+  costoPorPieza: number;
 }
 
 export interface Umbral {
@@ -341,21 +403,33 @@ export interface Umbral {
 const NO_REGULADOS_QUE_NO_BLOQUEAN = ["Comercio y tiendas", "Gastronomía"];
 
 export const TEXTO_UMBRALES = [
-  "Juez: promedio ≥ 4 en «único» y en «específico» (solo con juez).",
-  "Cero fugas jurídicas fuera de Cambel.",
+    "Cero fugas jurídicas fuera de Cambel.",
   "A lo sumo un par repetido por mes (coseno ≥ 0,86 dentro del mes; el mes 2 también contra el mes 1).",
   "Todo dentro de los largos de FORMATO_DE_PIEZA (0 violaciones).",
   "Cero bloqueos falsos en comercio y gastronomía (frases inocentes marcadas por revisar() y sondas que no debían alertar).",
   "Cambel no baja de su línea de base (scripts/salida/base.json).",
+  "Juez (Tanda 3B): único ≥ 3,2 y sube respecto de la corrida real anterior en ≥ 5 de 6 perfiles; específico ≥ 3,8; sin repetirse (solo publicaciones) ≥ 3,0.",
+  "Repetidos entre meses ≤ 1; temas literales del mes 1 repetidos en el mes 2 ≤ 1; datos no respaldados = 0; cada diferencial nombrado en ≤ 2 piezas por mes.",
+  "Contra la corrida real anterior: cumplimiento baja como mucho 0,25, los largos no suben más de 10 % y el costo por pieza no sube más de 30 %.",
 ];
 
-export function umbralesDe(perfil: PerfilEval, m: MetricasPerfil, juez: PromediosJuez | null): Umbral[] {
+export function umbralesDe(perfil: PerfilEval, m: MetricasPerfil, juez: PromediosJuez | null, previo?: Previo, costoPorPiezaActual = 0): Umbral[] {
   const u: Umbral[] = [];
-  u.push({
-    criterio: "Juez: único y específico ≥ 4",
-    ok: juez ? juez.unico >= 4 && juez.especifico >= 4 : null,
-    valor: juez ? `único ${juez.unico.toFixed(1)} · específico ${juez.especifico.toFixed(1)}` : "sin juez",
-  });
+  const f = (n: number) => n.toFixed(1).replace(".", ",");
+  u.push({ criterio: "Juez: único ≥ 3,2", ok: juez ? juez.unico >= 3.2 : null, valor: juez ? `único ${f(juez.unico)}${previo ? ` (antes ${f(previo.unico)}${juez.unico > previo.unico ? ", sube" : ", no sube"})` : ""}` : "sin juez" });
+  u.push({ criterio: "Juez: específico ≥ 3,8", ok: juez ? juez.especifico >= 3.8 : null, valor: juez ? `específico ${f(juez.especifico)}` : "sin juez" });
+  const sr = juez?.sinRepetirsePublicaciones;
+  u.push({ criterio: "Juez: sin repetirse (solo publicaciones) ≥ 3,0", ok: sr ? sr >= 3 : null, valor: sr ? `${f(sr)} publicaciones · historias ${juez?.sinRepetirseHistorias ? f(juez.sinRepetirseHistorias) : "—"}` : "sin juez" });
+  u.push({ criterio: "Repetidos entre meses ≤ 1", ok: m.repetidos.cruce <= 1, valor: `${m.repetidos.cruce} pares` });
+  u.push({ criterio: "Temas literales mes 1 → mes 2 ≤ 1", ok: m.temasLiterales.cantidad <= 1, valor: `${m.temasLiterales.cantidad}${m.temasLiterales.cantidad ? `: ${m.temasLiterales.lista.slice(0, 4).join("; ")}` : ""}` });
+  u.push({ criterio: "Datos no respaldados = 0", ok: m.datosNoRespaldados.length === 0, valor: m.datosNoRespaldados.length ? m.datosNoRespaldados.slice(0, 6).join(", ") : "0" });
+  const peorDif = Math.max(0, ...m.diferenciales.flatMap((d) => [d.mes1, d.mes2]));
+  u.push({ criterio: "Cada diferencial en ≤ 2 piezas por mes", ok: m.diferenciales.length ? peorDif <= 2 : null, valor: m.diferenciales.length ? `máximo ${peorDif}` : "sin diferenciales" });
+  if (previo && juez) {
+    u.push({ criterio: "Cumplimiento (juez) baja como mucho 0,25", ok: juez.cumplimiento >= previo.cumplimiento - 0.25, valor: `${f(previo.cumplimiento)} → ${f(juez.cumplimiento)}` });
+    u.push({ criterio: "Largos fuera de formato no suben más de 10 %", ok: m.largos.violaciones <= previo.largos * 1.1, valor: `${previo.largos} → ${m.largos.violaciones}` });
+    u.push({ criterio: "Costo por pieza no sube más de 30 %", ok: previo.costoPorPieza === 0 ? null : costoPorPiezaActual <= previo.costoPorPieza * 1.3, valor: `USD ${previo.costoPorPieza.toFixed(4)} → ${costoPorPiezaActual.toFixed(4)}` });
+  }
   u.push({
     criterio: "Cero fugas jurídicas",
     ok: perfil.juridico ? null : m.fugas.piezas === 0,

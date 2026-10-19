@@ -27,7 +27,33 @@ SaaS por suscripción: planifica y arma el contenido mensual de redes de una mar
 5. **Leer lo mínimo**: nada de archivos de más de 300 líneas enteros (`grep`, `offset`, `limit`); no releer lo que ya se editó; no pegar SQL ni código largo en el chat: referirse al archivo.
 6. **Navegador**: texto (`read_page`, `find`, `get_page_text`) antes que capturas; capturas pequeñas (`scale` 0,4–0,5) y solo del área que cambió; probar en la demo (puerto 3902).
 7. **Verificar al final de la tanda**, no por cada ajuste. **Cambios de texto o estilo**: editar, commitear y publicar sin recompilar ni previsualizar.
-8. **La IA real cuesta**: antes de cualquier llamada paga, decir el costo estimado y esperar el OK. Preferir `--simulado` y la demo.
+8. **Responsive: reubicar, no achicar.** Si un texto no entra en su botón o recuadro (celular angosto o texto del sistema agrandado), el grupo reflujo a otra fila, se apila o el botón ocupa todo el ancho; nunca se deja el texto salirse ni se baja de 12 px. Grupos de botones con `flex-wrap`. Probar a 320 / 360 / 390 px y con la fuente en 20 px (`docs/AUDITORIA-MOBILE.md`).
+9. **La IA real cuesta**: antes de cualquier llamada paga, decir el costo estimado y esperar el OK. Preferir `--simulado` y la demo.
+
+## Áreas
+
+- Landing y alta: `app/page.tsx`, `components/landing/`, `app/alta/`, `app/ingresar/`, `app/terminos/`, `app/privacidad/`.
+- Consola del dueño: `app/admin/`, `components/admin/`, `lib/admin/`.
+- Panel de las cuentas: todo lo demás.
+
+## Comandos
+
+```bash
+pnpm dev      # http://localhost:3900
+pnpm lint
+pnpm build
+```
+
+Si `pnpm` no responde: `npx pnpm …`.
+
+## Leer solo si hace falta
+
+- Arquitectura y decisiones: `docs/ARQUITECTURA.md`
+- Marca: `docs/marca/guia-de-marca.md`
+- Esquema y RLS: `supabase/migrations/`
+- Límites conocidos: `LIMITACIONES.md`
+- Nunca leer enteros: `data/piezas.json`, `pnpm-lock.yaml`, `.next/`
+: antes de cualquier llamada paga, decir el costo estimado y esperar el OK. Preferir `--simulado` y la demo.
 
 ## Áreas
 

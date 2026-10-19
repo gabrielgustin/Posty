@@ -66,10 +66,10 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         )}
       </div>
 
-      <div className="mt-5 flex min-h-12 items-baseline gap-2">
+      <div className="mt-5 flex min-h-12 flex-wrap items-baseline gap-x-2">
         {PRECIOS[plan] ? (
           <>
-            <span className="titulo text-4xl tracking-tight">{PRECIOS[plan]}</span>
+            <span className="titulo text-4xl tracking-tight [overflow-wrap:anywhere]">{PRECIOS[plan]}</span>
             <span className="titulo text-xl text-[var(--coral)]">/ mes</span>
           </>
         ) : (
@@ -85,7 +85,7 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         <div className="mt-3 grid grid-cols-7">
           {semanaTipo(plan).map((dia, i) => (
             <div key={i} className="flex flex-col items-center gap-2.5">
-              <span className="text-[11px] font-medium text-suave">{DIAS[i]}</span>
+              <span className="text-xs font-medium text-suave">{DIAS[i]}</span>
               <span className="dia grid h-4 place-items-center" style={{ "--i": i } as React.CSSProperties}>
                 <Marca dia={dia} />
               </span>
@@ -188,7 +188,7 @@ export function Planes() {
         </>
       }
     >
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Tarjeta plan="inicial" />
         <Tarjeta plan="avanzado" destacado retraso={120} />
         <TarjetaCm />

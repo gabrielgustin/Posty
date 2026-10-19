@@ -86,12 +86,12 @@ function Campo({
 function Indicador({ paso }: { paso: Paso }) {
   const actual = PASOS.findIndex((p) => p.id === paso);
   return (
-    <ol className="flex items-center gap-2" aria-label="Progreso de la inscripción">
+    <ol className="flex flex-wrap items-center gap-x-2 gap-y-3" aria-label="Progreso de la inscripción">
       {PASOS.map((p, i) => {
         const hecho = i < actual;
         const activo = i === actual;
         return (
-          <li key={p.id} className="flex flex-1 items-center gap-2" aria-current={activo ? "step" : undefined}>
+          <li key={p.id} className="flex min-w-fit flex-1 items-center gap-2" aria-current={activo ? "step" : undefined}>
             <span
               className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
                 hecho || activo ? "bg-tinta text-fondo" : "border border-linea bg-panel text-suave"
@@ -237,12 +237,12 @@ export function Alta({
     <main className="landing min-h-dvh">
       <header className="border-b border-linea">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-4 px-5">
-          <Link href="/" aria-label="Posty, volver al inicio">
+          <Link href="/" aria-label="Posty, volver al inicio" className="toque inline-flex">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/marca/logo/posty-logo-horizontal.svg" alt="Posty" className="h-8 w-auto" />
           </Link>
           {paso !== "listo" && (
-            <Link href="/ingresar" className="text-sm text-suave transition hover:text-tinta">
+            <Link href="/ingresar" className="toque gap-1 text-sm text-suave transition hover:text-tinta">
               ¿Ya tenés cuenta? <span className="font-semibold text-tinta">Iniciar sesión</span>
             </Link>
           )}
@@ -273,7 +273,7 @@ export function Alta({
                     role="radio"
                     aria-checked={elegido}
                     onClick={() => cambiar("plan", o.id)}
-                    className={`flex items-start gap-4 rounded-2xl border bg-panel p-5 text-left transition ${
+                    className={`flex flex-wrap items-start gap-x-4 gap-y-2 rounded-2xl border bg-panel p-5 text-left transition ${
                       elegido ? "border-tinta shadow-lg shadow-black/5 ring-2 ring-tinta/10" : "border-linea hover:border-tinta/40"
                     }`}
                   >
@@ -284,7 +284,7 @@ export function Alta({
                     >
                       {elegido && <span className="size-2.5 rounded-full bg-tinta" />}
                     </span>
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-[min(10rem,calc(100%-2.25rem))] flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="titulo text-lg">{o.nombre}</span>
                         {o.id === "avanzado" && (
@@ -295,7 +295,7 @@ export function Alta({
                       </span>
                       <span className="mt-1 block text-[15px] leading-relaxed text-suave">{o.resumen}</span>
                     </span>
-                    <span className="shrink-0 text-right text-sm">
+                    <span className="ml-auto shrink-0 text-right text-sm">
                       {p ? (
                         <>
                           <span className="titulo block text-lg">{p}</span>

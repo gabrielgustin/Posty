@@ -148,7 +148,7 @@ function Tarjeta({
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-titulo text-[15px] font-bold">{titulo}</span>
-            {etiqueta && <span className="rounded-full bg-realce px-2 py-0.5 text-[11px] font-semibold text-suave">{etiqueta}</span>}
+            {etiqueta && <span className="rounded-full bg-realce px-2 py-0.5 text-xs font-semibold text-suave">{etiqueta}</span>}
           </span>
           <span className="mt-0.5 block text-[13px] text-suave">{bloqueada ? motivo : descripcion}</span>
         </span>
@@ -199,7 +199,7 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, usarF
   const puedeArmar = modo !== "ia" || confirmaIA;
 
   const chip = (activo: boolean) =>
-    `rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${
+    `inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${
       activo ? "border-coral bg-coral text-sobre-coral" : "border-linea hover:bg-realce"
     }`;
 

@@ -27,7 +27,7 @@ export function AgregarMarca() {
 
   const cupo = cupoDeMarcas(estudio, estudios);
   const volver = (
-    <Link href={`/${estudio.slug}/perfil`} className="text-sm font-medium text-suave underline underline-offset-4">
+    <Link href={`/${estudio.slug}/perfil`} className="toque text-sm font-medium text-suave underline underline-offset-4">
       Volver al panel
     </Link>
   );

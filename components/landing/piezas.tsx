@@ -216,7 +216,7 @@ export function CarruselFeed({ marca, pieza, className = "" }: Props) {
   const total = laminasDe(pieza);
   const [actual, setActual] = useState(0);
   const flecha =
-    "absolute top-1/2 grid size-[8cqw] -translate-y-1/2 place-items-center rounded-full bg-white/90 text-black shadow";
+    "absolute top-1/2 grid size-[8cqw] -translate-y-1/2 place-items-center rounded-full bg-white/90 text-black shadow after:absolute after:-inset-4 after:content-['']";
 
   return (
     <MarcoFeed

@@ -147,7 +147,7 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
             >
               <Icono nombre="comentario" className="size-4" />
               Ayuda
-              <span className="ml-auto rounded-full bg-realce px-2 py-0.5 text-[10px] font-medium">Pronto</span>
+              <span className="ml-auto rounded-full bg-realce px-2 py-0.5 text-xs font-medium">Pronto</span>
             </span>
             <button
               type="button"
@@ -244,6 +244,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { listo, estudio, piezas } = useEstudio();
   // El servidor dice si quien mira es el dueño de Posty (null mientras responde).
   const [dueno, setDueno] = useState<boolean | null>(null);
+  // Alto real de la barra inferior (cambia si se apila en dos filas): lo usan el margen de la página y la barra de Aprobación.
+  const barraRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = barraRef.current;
+    if (!el) return;
+    const medir = () =>
+      document.documentElement.style.setProperty("--nav-h", `${el.offsetHeight}px`);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   useEffect(() => {
     let vigente = true;
     esDueno()
@@ -267,7 +279,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6">
         <h1 className="text-2xl font-semibold tracking-tight">No encontramos esa cuenta</h1>
         <p className="mt-3 text-suave">Puede que el enlace esté mal escrito.</p>
-        <Link href="/cambel/calendario" className="mt-6 text-sm font-medium underline underline-offset-4">
+        <Link href="/cambel/calendario" className="toque mt-6 text-sm font-medium underline underline-offset-4">
           Ir a la demo
         </Link>
       </main>
@@ -311,7 +323,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <Icono nombre={s.icono} className={`size-5 ${activa ? "text-coral-profundo" : ""}`} />
                 {s.nombre}
                 {avisos[s.ruta] > 0 && (
-                  <span className="ml-auto rounded-full bg-sol px-2 py-0.5 text-[11px] font-bold tabular-nums text-sobre-coral">
+                  <span className="ml-auto rounded-full bg-sol px-2 py-0.5 text-xs font-bold tabular-nums text-sobre-coral">
                     {avisos[s.ruta]}
                   </span>
                 )}
@@ -335,7 +347,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           >
             <Icono nombre="comentario" />
             Ayuda
-            <span className="ml-auto rounded-full bg-realce px-2 py-0.5 text-[10px] font-medium">Pronto</span>
+            <span className="ml-auto rounded-full bg-realce px-2 py-0.5 text-xs font-medium">Pronto</span>
           </span>
           <button
             type="button"
@@ -367,7 +379,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </button>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 md:px-10 md:pb-12 md:pt-10">
+      <main className="mx-auto max-w-6xl px-4 pb-[calc(var(--nav-h,4.25rem)+3.5rem)] pt-6 md:px-10 md:pb-12 md:pt-10">
         {dueno && (
           <div
             role="status"
@@ -391,7 +403,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-linea bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav ref={barraRef} className="@container fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        <div className="grid grid-cols-3 @[26rem]:grid-cols-6">
         {SECCIONES.map((s) => {
           const activa = s.ruta === seccion;
           return (
@@ -399,14 +412,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
               key={s.ruta}
               href={`/${estudio.slug}/${s.ruta}`}
               aria-current={activa ? "page" : undefined}
-              className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
+              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center text-xs font-medium ${
                 activa ? "text-tinta" : "text-suave"
               }`}
             >
               <span className="relative">
                 <Icono nombre={s.icono} />
                 {avisos[s.ruta] > 0 && (
-                  <span className="absolute -right-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-sol px-1 text-[10px] font-bold leading-4 text-sobre-coral">
+                  <span className="absolute -right-2.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-sol px-1 text-xs font-bold leading-4 text-sobre-coral">
                     {avisos[s.ruta]}
                   </span>
                 )}
@@ -415,6 +428,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>
           );
         })}
+        </div>
       </nav>
     </div>
   );

@@ -1,9 +1,11 @@
 import { autorizarIA } from "@/lib/ia/acceso";
+import { metaDe } from "@/lib/ia/version";
+import { protegerRuta } from "@/lib/ia/errores";
 import { leerJSON, LIMITES } from "@/lib/ia/cuerpo";
 import { acotarJSON, acotarMemoria } from "@/lib/ia/entrada";
 import { SIN_USO } from "@/lib/ia/openrouter";
 import { conversar } from "@/lib/ia/conversar";
-import { MAX_BYTES_IMAGEN_GUIA, MAX_IMAGENES_GUIA, PREFIJO_IMAGEN_GUIA, perfilDe, type Charla } from "@/lib/ia/tipos";
+import { MAX_BYTES_IMAGEN_GUIA, MAX_IMAGENES_GUIA, PREFIJO_IMAGEN_GUIA, perfilDe, type Borrador, type Charla } from "@/lib/ia/tipos";
 
 // Imágenes guía en toda la conversación: cada una pesa hasta ≈ 0,8 MB y el cuerpo tiene tope.
 const MAX_IMAGENES_TOTAL = 6;
@@ -40,7 +42,17 @@ function imagenesValidas(c: Charla) {
   );
 }
 
-export async function POST(request: Request) {
+// La pieza que sale de la conversación lleva su procedencia dentro del contenido. Si este turno no la
+// cambió, conserva la que ya tenía (por ejemplo, la de una pieza que se está corrigiendo).
+function conMeta<R extends { borrador: Borrador | null; origen: "claude" | "ejemplo" | "generico" }>(r: R, anterior: Borrador | null): R {
+  if (!r.borrador) return r;
+  const sin = (b: Borrador | null) => (b ? JSON.stringify({ ...b, contenido: { ...b.contenido, meta: undefined } }) : "");
+  const cambio = sin(r.borrador) !== sin(anterior);
+  const meta = cambio ? metaDe(r.origen) : (r.borrador.contenido.meta ?? anterior?.contenido.meta);
+  return meta ? { ...r, borrador: { ...r.borrador, contenido: { ...r.borrador.contenido, meta } } } : r;
+}
+
+async function manejar(request: Request): Promise<Response> {
   const lectura = await leerJSON(request, LIMITES.conversar);
   if (!lectura.ok) return lectura.respuesta;
   const cuerpo = lectura.dato;
@@ -64,5 +76,7 @@ export async function POST(request: Request) {
   };
   const { uso, ...respuesta } = await conversar(charla);
   await acceso.registrar(uso, "post");
-  return Response.json(respuesta);
+  return Response.json(conMeta(respuesta, charla.borrador));
 }
+
+export const POST = protegerRuta(manejar);

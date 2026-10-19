@@ -1,4 +1,5 @@
 import { autorizarIA, respuestaSinCupo, type ResultadoFondoIA } from "@/lib/ia/acceso";
+import { anotarError, protegerRuta } from "@/lib/ia/errores";
 import { leerJSON, LIMITES } from "@/lib/ia/cuerpo";
 import { falDisponible } from "@/lib/ia/fal";
 import {
@@ -29,7 +30,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const fallo = (estado: number, error: string) => Response.json({ error }, { status: estado });
 
-export async function POST(request: Request) {
+async function manejar(request: Request): Promise<Response> {
   const inicio = Date.now();
   const lectura = await leerJSON(request, LIMITES.fondos);
   if (!lectura.ok) return lectura.respuesta;
@@ -81,6 +82,7 @@ export async function POST(request: Request) {
 
     let resultado: ResultadoFondoIA = "fondo-ia-fallo";
     let costo = 0;
+    const inicioIntento = Date.now();
     try {
       const fondo = await generarFondo(prompt, formato, tamano);
       costo = fondo.costoUsd;
@@ -107,6 +109,7 @@ export async function POST(request: Request) {
         resultado = "fondo-ia-rechazado";
       }
     } catch (e) {
+      anotarError(e, { ms: Date.now() - inicioIntento });
       console.error("[fondos] intento", e instanceof Error ? e.message : e);
     }
     await acceso.cerrarFondoIA(id, resultado, costo);
@@ -114,3 +117,5 @@ export async function POST(request: Request) {
 
   return fallo(502, "No logramos un fondo que sirva esta vez. Probá de nuevo o cambiá la descripción.");
 }
+
+export const POST = protegerRuta(manejar);

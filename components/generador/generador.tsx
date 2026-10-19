@@ -231,7 +231,7 @@ function Taller({ editando }: { editando: Pieza }) {
             type="button"
             aria-pressed={vista === clave}
             onClick={() => setVista(clave)}
-            className={`min-h-9 flex-1 rounded-lg transition ${vista === clave ? "bg-tinta text-fondo" : "text-suave"}`}
+            className={`min-h-11 md:min-h-9 flex-1 rounded-lg transition ${vista === clave ? "bg-tinta text-fondo" : "text-suave"}`}
           >
             {nombre}
             {clave === "pieza" && pieza && vista !== "pieza" && <span className="ml-1.5 inline-block size-2 rounded-full bg-emerald-500" />}
@@ -241,7 +241,7 @@ function Taller({ editando }: { editando: Pieza }) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-start">
         <Tarjeta
-          className={`flex h-[calc(100dvh-17rem)] min-h-[420px] flex-col overflow-hidden lg:h-[calc(100dvh-11rem)] ${vista === "chat" ? "" : "max-lg:hidden"}`}
+          className={`flex h-[calc(100dvh-25.5rem)] min-h-[320px] flex-col overflow-hidden lg:h-[calc(100dvh-11rem)] ${vista === "chat" ? "" : "max-lg:hidden"}`}
         >
           <div className="flex-1 overflow-y-auto p-4 md:p-5">
             <div className="flex flex-col gap-3">
@@ -296,13 +296,13 @@ function Taller({ editando }: { editando: Pieza }) {
 
           <div className="border-t border-linea p-3 md:p-4">
             {!pensando && ultimo?.rol === "asistente" && (ultimo.sugerencias?.length ?? 0) > 0 && (
-              <div className="sin-barra mb-2.5 flex gap-2 overflow-x-auto">
+              <div className="mb-2.5 flex flex-wrap gap-2">
                 {ultimo.sugerencias!.map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => enviar(s)}
-                    className="shrink-0 rounded-full border border-linea px-3 py-1.5 text-sm hover:bg-realce"
+                    className="min-h-11 shrink-0 rounded-full border md:min-h-0 border-linea px-3 py-1.5 text-sm hover:bg-realce"
                   >
                     {s}
                   </button>
@@ -444,7 +444,7 @@ function Taller({ editando }: { editando: Pieza }) {
                     <span>
                       Sugerido: {sugerido.hora} h. {sugerido.motivo}
                       {hora !== sugerido.hora && (
-                        <button type="button" onClick={() => setHoraElegida(null)} className="ml-1 underline underline-offset-2">
+                        <button type="button" onClick={() => setHoraElegida(null)} className="relative ml-1 underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']">
                           Usar el sugerido
                         </button>
                       )}
