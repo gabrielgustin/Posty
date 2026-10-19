@@ -119,15 +119,7 @@ Hoy el cobro y los cambios de plan o bajas son **manuales**: el cliente los pide
 
 ## Pendiente
 
-1. **Cobro automático** con Mercado Pago Suscripciones y suspensión automática (hoy `cobros` y `suscripciones` se cargan a mano). El **primer mes es gratis**: la cuenta guarda `pruebaHasta` en el perfil y el aviso previo al primer cobro es manual (WhatsApp o email desde `/admin`).
-2. **Medir tokens reales** en `uso_ia` y ajustar el costo; límite de pedidos por minuto además del tope mensual.
-3. **"Agregar marca"** para el plan Multimarcas en el panel (el contador existe en la landing y el alta).
-4. **Emails** transaccionales y recuperación de contraseña (confirmación por email apagada hoy).
-5. **Planificación automática** al inicio de cada mes y avisos.
-6. **Pruebas automáticas** (hoy se verifica a mano) y revisión legal de términos y privacidad.
-7. **Publicación directa en Instagram** (requiere aprobación de la app en Meta).
-8. **Video en servidor** con Remotion para un MP4 de calidad completa.
-9. Ajustar precios cuando haya impuestos y al pasar a Supabase/Vercel Pro (5 clientes).
+La lista vigente, en orden y con sus decisiones, está en **`docs/ESTADO.md`** (sección 5). No se duplica acá para que no se desactualice.
 
 ## Decisiones tomadas
 
@@ -148,6 +140,6 @@ Hoy el cobro y los cambios de plan o bajas son **manuales**: el cliente los pide
 - **Embeddings** (voyage-4 por OpenRouter, `lib/ia/similitud.ts`): ordena las fotos de la marca por cercanía al tema y detecta piezas que repiten algo ya publicado (`UMBRAL_REPETIDO`).
 - **Video** (fal.ai, `lib/ia/fal.ts`, ruta `/api/medios`): Kling 2.5 Turbo Pro anima una imagen en un clip de 10 s. La imagen es una foto de la marca o, si la pieza no tiene, su fondo sin texto armado en el navegador (`fondoDeMarca`). Es una cola: `crear` envía el trabajo y `estado` lo consulta; al terminar, el clip se sube a la carpeta de la cuenta del bucket `fotos`.
 - **Imágenes generadas, solo fondos**: se descartó Nano Banana Pro (fondos y edición de fotos) por costo: era el 65 % del gasto de una cuenta. Hoy solo hay fondos de portada con Z-Image Turbo (fal.ai, `fal-ai/z-image/turbo`, ≤ 1 MP, ≈ USD 0,005 por imagen), revisados con Haiku 5.5 y exclusivos de Imparable. Ruta `/api/fondos`; tope de 20 fondos aceptados al mes y techo de 60 intentos (3× el tope), reservados de forma atómica con `reservar_fondo_ia` (migración `20261016000000_fondos_ia.sql`). Las fotos propias siguen siendo lo que marca la diferencia.
-- **Topes**: `TOPE_MENSUAL` (100 pedidos de texto en Constante, 200 en Imparable) y `TOPE_VIDEOS` (2 al mes) en `lib/ia/acceso.ts`, contados con `uso_de_medios_del_mes`. Cada pedido anota su costo en `uso_ia`.
+- **Topes**: viven en la base (`privado.tope`, migración `20261020000000_blindaje_ia.sql`), por tipo: texto 100/200, fotos 400, reel 2, fondos IA 20 (techo 60). El código solo los muestra (`topes_del_mes`). Cada pedido se reserva (`reservar_pedido`) y se cierra con su costo y tokens reales en `uso_ia`.
 - **Reel**: `contenido.video` guarda el clip; al exportar, `videoDe` lo dibuja de fondo y superpone las escenas sin fondo (`EscenaVertical sobreVideo`).
 - **Migración**: `supabase/migrations/20261015000000_medios_con_ia.sql` (bucket con mp4 y función de conteo).

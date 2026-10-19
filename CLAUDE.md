@@ -2,6 +2,8 @@
 
 # Posty
 
+> **Sesión nueva o cuenta distinta: leé primero `docs/ESTADO.md`** (qué está hecho, qué sigue, decisiones y trampas). Sin eso se gasta contexto redescubriendo.
+
 SaaS por suscripción: planifica y arma el contenido mensual de redes de una marca (posts, carruseles, historias y reels). Los detalles viven en los archivos de "Leer solo si hace falta".
 
 ## Reglas críticas
@@ -14,15 +16,18 @@ SaaS por suscripción: planifica y arma el contenido mensual de redes de una mar
 - **URLs**: `/` landing, `/alta`, `/ingresar`, `/admin`, `/terminos`, `/privacidad`, `/<cuenta>/…` panel, `/api/…`. No cambiar las existentes sin avisar.
 - **Next.js 16**: leer la guía en `node_modules/next/dist/docs/` antes de usar una API.
 - **Flujo**: cambios directo a `main` (Vercel publica solo); ramas y PR solo si Gabriel los pide. No tocar producción ni gastar plata sin confirmar.
-- **Hecho** = `pnpm lint` y `pnpm build` pasan.
+- **Hecho** = `pnpm verificar` pasa (lint, pruebas, tipos y build).
 
 ## Cómo trabajar (para gastar menos)
 
-1. **Un chat por tema**: si la conversación pasa de ~2 horas o de varias compactaciones, proponer un chat nuevo.
-2. **Sin subagentes ni navegador** salvo que se pida; las capturas, solo del área que cambió.
-3. **Verificar al final de la tanda**, no por cada ajuste: `lint` y `build` una vez, con la salida filtrada.
-4. **Leer lo mínimo**: nada de archivos de más de 300 líneas enteros; usar `grep`, `offset` y `limit`.
-5. **Cambios de texto o estilo**: editar, commitear y publicar sin recompilar ni previsualizar.
+1. **Un chat por tema y chats cortos**: cada mensaje vuelve a leer toda la conversación. Pasado ~1 hora, muchas respuestas largas o capturas, cerrar con `docs/ESTADO.md` actualizado y seguir en un chat nuevo.
+2. **Modelo según la tarea**: planes y decisiones de diseño con **Opus**; implementar con **Sonnet** (el modelo por defecto); búsquedas, lecturas, docs y mecánicas con **Haiku**. Nada de Opus para editar.
+3. **Subagentes solo para trabajo grande y paralelo**: cada uno arranca con su propio contexto y suma costo. Pasarles un encargo completo (archivos suyos, archivos prohibidos, criterio de terminado, informe breve) y NO pegar sus informes largos de vuelta al chat. Una sola cosa chica se hace directo.
+4. **Salidas cortas**: filtrar con `| tail`, `| grep`, `--reporter=dot`; usar `pnpm verificar` en lugar de correr lint, pruebas y build por separado y leer todo.
+5. **Leer lo mínimo**: nada de archivos de más de 300 líneas enteros (`grep`, `offset`, `limit`); no releer lo que ya se editó; no pegar SQL ni código largo en el chat: referirse al archivo.
+6. **Navegador**: texto (`read_page`, `find`, `get_page_text`) antes que capturas; capturas pequeñas (`scale` 0,4–0,5) y solo del área que cambió; probar en la demo (puerto 3902).
+7. **Verificar al final de la tanda**, no por cada ajuste. **Cambios de texto o estilo**: editar, commitear y publicar sin recompilar ni previsualizar.
+8. **La IA real cuesta**: antes de cualquier llamada paga, decir el costo estimado y esperar el OK. Preferir `--simulado` y la demo.
 
 ## Áreas
 

@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "verificar": "bash scripts/verificar.sh",
     "evaluar:pedidos": "tsx scripts/evaluar-pedidos.ts",
     "evaluar:rubros": "tsx scripts/evaluar-rubros.ts"
   },

@@ -1,0 +1,78 @@
+# Estado del proyecto (traspaso de contexto)
+
+> **Leé este archivo primero.** Es lo que una sesión nueva (otra cuenta, otra máquina o un chat nuevo) necesita para seguir sin preguntar de nuevo. Se actualiza al cerrar cada tanda de trabajo. Última actualización: **2026-10-19**.
+> Reglas de trabajo y ahorro de tokens: `CLAUDE.md`. Arquitectura: `docs/ARQUITECTURA.md`. Pasos manuales de Gabriel: `docs/PUESTA-A-PUNTO.md`.
+
+## 1. Qué es y con quién trabajás
+- **Posty**: SaaS (Next.js 16 + Supabase) que arma el contenido mensual de redes de un emprendimiento o de un community manager (posts, carruseles, historias, reel). Público: Argentina. Voseo en toda la interfaz.
+- **Dueño: Gabriel** (no programador). Se le explica en simple, sin jerga. Decide producto, precios y gastos.
+- Reglas que ya dio (no hay que volver a preguntarlas):
+  - Cambios **directo a `main`** (Vercel publica solo). Sin ramas ni PR salvo que los pida.
+  - **No gastar plata ni tocar producción sin confirmar** (llamadas de IA reales, migraciones en la base real, etc.).
+  - **Las claves nunca van por el chat, ni en archivos ni en capturas.** Las carga él en `.env.local` o en Vercel.
+  - Los planes los arma **Opus**, lo pesado **Sonnet**, lo sencillo **Haiku** (ver `CLAUDE.md`).
+  - Tareas grandes se reparten en tandas paralelas **sin archivos en común**; se verifica una vez al final.
+
+## 2. Infraestructura
+| Qué | Dato |
+| --- | --- |
+| Repositorio | `gabrielgustin/Posty` (GitHub), rama `main` = producción |
+| Hosting | Vercel (despliega solo al hacer push a `main`), dominio `posty.com.ar`. Está en Hobby: **pasar a Pro antes de cobrar** |
+| Base y login | Supabase, proyecto `zhsbwjdqwgbugnsdnpdp` (plan gratuito hasta 5 clientes) |
+| IA de texto y visión | OpenRouter → Claude Haiku 5.5 (`anthropic/claude-haiku-5.5`). Variable `OPENROUTER_API_KEY` |
+| Embeddings | voyage-4 por OpenRouter (fotos por tema y piezas repetidas) |
+| Reel animado | fal.ai, Kling 2.5 Turbo Pro (≈ USD 0,70 cada uno). Variable `FAL_KEY` |
+| Fondos con IA | fal.ai, Z-Image Turbo (`fal-ai/z-image/turbo`, ≈ USD 0,005 por imagen) |
+| Variables | nombres en `.env.example` (valores solo en Vercel y `.env.local`) |
+| Puertos locales | `pnpm dev` → 3900; vista previa de producción `next start` → **3902** (modo demo: no escribe en la base real) |
+| ⚠️ `.env.local` | Apunta a la **base real**. Si se prueba con sesión, se escribe en producción |
+
+Cuentas existentes en la base: `cambel` (Imparable, cuenta de prueba "Red Jurídica") y `posty` (propia). Las dos están en estado `activa`.
+
+## 3. Lo que ya está hecho
+- **Panel de clientes** (`/<cuenta>/…`): Calendario, Aprobar, Entrega, Historial, Perfil, Generador (con sugerencias iniciales sin IA).
+- **"Completar el mes"** en 3 pasos: Tu mes → Propuesta (editable, con historias) → **"¿Cómo querés tus placas?"** (fondos de diseño por estilo, tus fotos, color liso o fondos con IA) → Piezas una por una con progreso en vivo, pieza fija y entera con scroll independiente.
+- **Modo ahorro de IA**: sin comparar con piezas anteriores, una sola redacción (el chequeo de cumplimiento siempre corre).
+- **Placas** (etapas 1–5 hechas): documento de diseño y contraste, 35+ fondos de código, **editor manual** (portada libre, deshacer/rehacer, volver a la original), "¿Querés cambiar algo?" con patches y antes/después, **fondo con IA** (etapa 5, `/api/fondos`; **todavía sin probar en producción**).
+- **Fondos animados gratis** (18) para historias y reels, con descarga de video MP4/WebM desde el navegador.
+- **IA**: caché de prompts, pautas aprendidas de los cambios (`lib/ia/pautas.ts`), ejemplos de piezas aprobadas, historias sin repetir tipo, costo real y tokens en `uso_ia`.
+- **Cuentas**: eliminar pieza, **Agregar marca** (Multimarcas, `/<cuenta>/marcas/nueva`), recuperar contraseña (`/ingresar/recuperar`; falta configurar Supabase, ver `PUESTA-A-PUNTO.md`), 404 propio.
+- **Seguridad y topes** (migración `20261020000000_blindaje_ia.sql`, ya aplicada): ver sección 4.
+- **Banco de calidad por rubro**: `scripts/evaluar-rubros.ts` (6 perfiles, 2 meses, métricas y juez con Haiku). Corrida simulada y gratis: `pnpm evaluar:rubros -- --simulado`.
+- **Video de presentación** (9:16, 36 s, Remotion): proyecto **fuera del repo**, en `/Users/gabriel/Desktop/Claude/posty-video` (guion en `GUION.md`). Falta la versión 16:9 y el sonido.
+
+## 4. Base de datos
+- Migraciones en `supabase/migrations/`, aplicadas hasta **`20261020000000_blindaje_ia`** (inclusive). Cada una trae su bloque "Para revertir".
+- **Topes: única fuente de verdad en la base**: `privado.tope(plan, estado, perfil, categoria)`. Texto 100 (Constante) / 200 (Imparable); fotos 400; reel 2/mes (Multimarcas solo si contrató reel); fondos IA 20 aceptados y techo 60 intentos. Video, fondos y fotos **no descuentan** del tope de texto.
+- Pedidos: `reservar_pedido` (atómico, 30/min por cuenta y 60/min por persona) → `cerrar_pedido` (costo y tokens). Video: `reservar_video`/`marcar_video`/`tomar_video` + tabla `trabajos_video`. Fondos: `reservar_fondo_ia`/`cerrar_fondo_ia`.
+- **Estados de cuenta**: `prueba` (cuentas nuevas: texto sí; reels, fondos IA y fotos inteligentes no), `activa`, `suspendida`. Una cuenta por persona (salvo admin y `agregar_marca`). El fin de la prueba (`pruebaHasta`), `marcasContratadas`, `reelMensual` y `grupo` los fija o protege la base (un miembro no puede cambiarlos).
+- Pruebas SQL: `supabase/tests/blindaje.sql` (dentro de `BEGIN … ROLLBACK`, no deja nada). **No hay Docker ni Supabase CLI en la Mac de Gabriel**: las migraciones se revisan, se aplican con la herramienta de Supabase y se prueban con ese script.
+- `uso_ia` guarda por llamada: operación, modelo, costo real, tokens y persona. Costos reales: texto ≈ USD 0,0006 por pieza; reel ≈ 0,70.
+
+## 5. En curso y pendiente (en este orden)
+**Tanda 2 (en curso):**
+1. *Calidad por rubro*: hoy hay sesgos jurídicos (posts siempre con lista educativa, "imperdible" bloquea en cualquier rubro, ejemplos de respaldo jurídicos, historias con "Te orientamos"). Se arregla con `lib/rubros.ts` (31 rubros → ~7 tipos de negocio con reglas, tono y fondos propios). **Decisión**: en rubros no regulados "imperdible" solo avisa; en jurídico, contable, salud, estética, finanzas y fitness bloquea.
+2. ~~*Costo real en `/admin`*~~ **Hecho (2026-10-19)**: `/admin` lee el gasto real con `resumen_uso_ia` (por categoría, con marca "estimado" si no hay datos) y tiene el botón **"Activar cuenta"** para `prueba` → `activa`. Sin verificar a ojo (requiere sesión de administrador).
+3. *Línea de base real* del banco de calidad: poner una clave de desarrollo en `.env.local` y correr `pnpm evaluar:rubros -- --guardar-base` **antes** de los arreglos; después volver a correr y comparar (costo ≈ USD 0,15–0,25, tope de seguridad USD 1).
+
+**Tanda 3**: emails (Resend + SMTP de Supabase), aviso "tenés piezas por aprobar", aviso previo al primer cobro, tarea programada diaria; volver a evaluar rubros.
+**Tanda 4 (al final, a pedido de Gabriel)**: **Mercado Pago**. Plan: suscripción sin plan asociado con `start_date = pruebaHasta` (primer mes gratis; a confirmar en el entorno de pruebas de MP), webhook con verificación de firma `x-signature` (HMAC-SHA256), tarea diaria que suspende o reactiva (`cuentas.estado`), tablas `suscripciones`/`cobros` + `eventos_cobro`, monto siempre calculado en el servidor (`precioCm` en Multimarcas). **Decisión tomada**: se usa la clave secreta de Supabase solo en el servidor, aislada en `lib/supabase/servidor.ts`. Credenciales las crea Gabriel.
+**Gabriel, a mano** (`docs/PUESTA-A-PUNTO.md`): URL de redirección y plantillas de email en Supabase, SMTP con Resend, Vercel Pro, límites de gasto en OpenRouter y fal, regla de WAF.
+**Pruebas reales pendientes** (con su OK de gasto): fondos con IA en una cuenta Imparable activa (hasta 10 intentos, ≈ USD 0,10), caché de prompts, pautas, reel de 5 s (≈ 0,35).
+**Otros**: video 16:9 y sonido, revisión legal de términos y privacidad, factura electrónica, publicación directa en Instagram (requiere app aprobada por Meta).
+
+## 6. Decisiones ya tomadas (no reabrir sin motivo)
+Una app y no monorepo · Supabase en vez de Neon · una base para todas las cuentas · perfil de la marca en `jsonb` · cuenta en la URL · plantillas React exportadas a PNG · Nano Banana Pro descartado por costo (65 % del gasto) · **topes por tipo en la base, no en el servidor** · cuentas nuevas en `prueba` · una cuenta por persona · rubros no regulados avisan en vez de bloquear · Mercado Pago al final.
+
+## 7. Cómo verificar y probar sin gastar
+- `pnpm verificar` → lint, pruebas, tipos y build con **salida corta** (usar una sola vez al final de una tanda).
+- Vista previa sin escribir en la base: `.claude/launch.json` → `posty-build` (puerto 3902, demo local con la cuenta `cambel` de `data/estudios.json`).
+- Banco de calidad gratis: `pnpm evaluar:rubros -- --simulado` → `scripts/salida/informe.md`.
+- La IA real **solo** en producción con la cuenta de prueba o con clave de desarrollo, y con confirmación de Gabriel.
+
+## 8. Trampas conocidas
+- `.env.local` apunta a producción (ver sección 2).
+- Cuentas nuevas quedan en `prueba` hasta que la administración las active (botón en `/admin`).
+- Las migraciones se aplican **antes** de desplegar el código que las usa (si falta la migración, las rutas de IA responden 503).
+- `/admin` y `components/admin` los trabaja también otro chat; cambios ahí, chicos y quirúrgicos.
+- Next.js 16: leer la guía en `node_modules/next/dist/docs/` antes de usar una API.

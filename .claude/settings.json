@@ -1,8 +1,12 @@
 {
   "permissions": {
     "deny": [
+      "Read(./.next/**)",
       "Read(./data/piezas.json)",
-      "Read(./pnpm-lock.yaml)"
+      "Read(./node_modules/**)",
+      "Read(./pnpm-lock.yaml)",
+      "Read(./scripts/salida/*.json)",
+      "Read(./supabase/.temp/**)"
     ]
   }
 }
