@@ -81,7 +81,6 @@ const FUGAS: Record<string, RegExp> = {
   "asesoramiento legal": /\basesoramiento (legal|juridico)\b/,
   legal: /\b(legal(es)?|juridic[oa]s?)\b/,
   tramite: /\btramit\w*/,
-  caso: /\bcasos?\b/,
   orientativo: /\borientativ[oa]s?\b/,
   indemnizacion: /\bindemniz\w*/,
   despido: /\bdespid\w*/,
