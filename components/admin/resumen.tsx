@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAdmin } from "@/components/admin/usar-admin";
-import { Dato, EtiquetaCobro, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
+import { Dato, EtiquetaCobro, EtiquetaCuenta, Estimado, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { CAMPO, Encabezado, Tarjeta } from "@/components/ui";
-import { dolares, NOMBRE_PLAN, nombreMes, pesos, type Rentabilidad } from "@/lib/admin/metricas";
+import { CATEGORIAS_USO, dolares, NOMBRE_CATEGORIA, NOMBRE_PLAN, sumarConsumo, nombreMes, pesos, type Rentabilidad } from "@/lib/admin/metricas";
 import { precioCm } from "@/lib/precios";
 import { PLANES, type Plan } from "@/lib/tipos";
 
@@ -110,7 +110,7 @@ export function Resumen() {
 
   if (!listo) return <p className="text-suave">Cargando…</p>;
 
-  const activos = clientes.filter((c) => c.estado === "activa");
+  const activos = clientes.filter((c) => c.estado !== "suspendida");
   const suspendidos = clientes.length - activos.length;
   // Los que están en su mes gratis todavía no pagan: no suman al ingreso, pero su consumo sí es un costo.
   const pagan = activos.filter((c) => !c.prueba);
@@ -118,7 +118,8 @@ export function Resumen() {
   const porVencer = enGratis.filter((c) => c.prueba?.fase === "por-vencer").sort((a, b) => (a.prueba?.dias ?? 0) - (b.prueba?.dias ?? 0));
   const gratisTerminados = activos.filter((c) => c.prueba?.fase === "terminada");
   const ingreso = pagan.every((c) => c.ingreso != null) ? pagan.reduce((s, c) => s + (c.ingreso ?? 0), 0) : null;
-  const usd = activos.reduce((s, c) => s + c.consumo.usd, 0);
+  const consumoTotal = sumarConsumo(activos);
+  const usd = consumoTotal.usd;
   const costo =
     ajustes.cotizacion != null && ingreso != null
       ? usd * ajustes.cotizacion + (ingreso * ajustes.comision) / 100
@@ -132,7 +133,7 @@ export function Resumen() {
   const texto = busqueda.trim().toLowerCase();
   const lista = clientes
     .filter((c) => {
-      if (filtro === "activos" && c.estado !== "activa") return false;
+      if (filtro === "activos" && c.estado === "suspendida") return false;
       if (filtro === "baja" && c.estado !== "suspendida") return false;
       if (filtro === "gratis" && !c.prueba) return false;
       if (filtro === "vencidos" && c.cobro !== "vencido") return false;
@@ -153,9 +154,9 @@ export function Resumen() {
         c.estudio.contacto.email,
         c.estudio.contacto.whatsapp,
         NOMBRE_PLAN(c.estudio.plan),
-        c.estado === "activa" ? "Activa" : "De baja",
+        c.estado === "prueba" ? "En prueba" : c.estado === "activa" ? "Activa" : "De baja",
         c.consumo.piezas,
-        c.consumo.usd.toFixed(2),
+        c.consumo.usd.toFixed(4),
         c.ingreso ?? "",
         c.margen != null ? Math.round(c.margen) : "",
         c.cobro === "vencido" ? "Vencido" : c.cobro === "al-dia" ? "Al día" : c.cobro === "prueba" ? "Mes gratis" : "",
@@ -193,9 +194,9 @@ export function Resumen() {
         <Dato titulo="Clientes activos" valor={String(activos.length)} nota={suspendidos ? `${suspendidos} de baja` : "Ninguno de baja"} />
         <Dato titulo="Ingreso del mes" valor={pesos(ingreso)} nota={ingreso == null ? "Cargá los precios de los planes" : enGratis.length > 0 ? `Sin contar ${enGratis.length} en mes gratis` : "Suma de los planes activos"} />
         <Dato
-          titulo="Consumo de IA (estimado)"
+          titulo={consumoTotal.estimadas === 0 ? "Costo de IA del mes" : consumoTotal.estimadas === activos.length ? "Costo de IA del mes (estimado)" : "Costo de IA del mes (en parte estimado)"}
           valor={dolares(usd)}
-          nota={ajustes.cotizacion != null ? `${pesos(usd * ajustes.cotizacion)} al dólar cargado` : "Cargá el dólar para verlo en pesos"}
+          nota={`${CATEGORIAS_USO.map((k) => `${NOMBRE_CATEGORIA[k]} ${dolares(consumoTotal.porCategoria[k].usd)}`).join(" · ")}${ajustes.cotizacion != null ? ` · ${pesos(usd * ajustes.cotizacion)} al dólar cargado` : ""}`}
         />
         <Dato
           titulo="Te queda"
@@ -286,6 +287,7 @@ export function Resumen() {
                       {c.estudio.nombre}
                     </Link>
                     <p className="text-xs text-suave">{c.estudio.rubro || c.estudio.bajada}</p>
+                    {c.estado === "prueba" && <span className="mt-1 inline-block"><EtiquetaCuenta estado={c.estado} /></span>}
                     {c.estudio.bajaSolicitada && (
                       <p className="text-xs font-semibold text-red-700 dark:text-red-300">Pidió la baja</p>
                     )}
@@ -295,7 +297,10 @@ export function Resumen() {
                     {c.consumo.piezas}
                     {c.porRevisar > 0 && <span className="ml-2 text-xs text-suave">{c.porRevisar} por revisar</span>}
                   </td>
-                  <td className="px-4 py-3.5 tabular-nums">{dolares(c.consumo.usd)}</td>
+                  <td className="px-4 py-3.5 tabular-nums">
+                    {dolares(c.consumo.usd)}
+                    {!c.consumo.real && <Estimado />}
+                  </td>
                   <td className="px-4 py-3.5 tabular-nums">{pesos(c.ingreso)}</td>
                   <td className="px-4 py-3.5 tabular-nums">
                     {c.margen != null ? `${pesos(c.margen)} · ${Math.round(c.margenPct ?? 0)}%` : "—"}
@@ -323,7 +328,7 @@ export function Resumen() {
       </Tarjeta>
 
       <p className="text-xs text-suave">
-        El consumo de IA es una estimación por cantidad de piezas y cambios pedidos; todavía no se mide el uso real.
+        El costo de IA es el gasto real registrado en el mes; las cuentas marcadas como estimado todavía no tienen uso medido y se calculan por cantidad de piezas.
         {faltaConfigurar && " Para ver la rentabilidad, cargá los precios y el dólar."}
       </p>
 

@@ -17,6 +17,24 @@ export function EtiquetaRentabilidad({ valor }: { valor: Rentabilidad }) {
   );
 }
 
+// Marca las cuentas que todavía no fueron activadas por la administración (solo texto, sin reels ni fondos con IA).
+export function EtiquetaCuenta({ estado }: { estado: string }) {
+  if (estado !== "prueba") return null;
+  return (
+    <span className="inline-flex whitespace-nowrap rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-900 dark:bg-violet-400/15 dark:text-violet-200">
+      En prueba
+    </span>
+  );
+}
+
+export function Estimado() {
+  return (
+    <span className="ml-1.5 inline-flex rounded-full bg-realce px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-suave">
+      estimado
+    </span>
+  );
+}
+
 export function haceCuanto(dias: number | null) {
   if (dias == null) return "Sin actividad";
   if (dias === 0) return "Hoy";

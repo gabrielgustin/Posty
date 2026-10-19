@@ -16,8 +16,9 @@ import {
   guardarAjustesEnBase,
   guardarFichaEnBase,
   leerAdminDeBase,
+  leerUsoDeBase,
 } from "@/lib/admin/base";
-import { calcularCliente, ingresoDe, mesDe, type Cliente } from "@/lib/admin/metricas";
+import { calcularCliente, ingresoDe, mesDe, type Cliente, type UsoReal } from "@/lib/admin/metricas";
 import { PLANES, type EstadoCuenta, type Estudio, type Plan } from "@/lib/tipos";
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -28,6 +29,9 @@ export function useAdmin() {
   const [admin, setAdmin] = useState<DatosAdmin | null>(null);
   // Se fija al cargar, en el navegador: así el render no depende del reloj.
   const [ahora, setAhora] = useState(0);
+
+  // Gasto real de IA (uso_ia). Null en la demostración o si la lectura falla: se usa la estimación de respaldo.
+  const [uso, setUso] = useState<UsoReal | null>(null);
 
   const actual = useRef<DatosAdmin | null>(null);
   const { listo: datosListos, real } = datos;
@@ -48,6 +52,17 @@ export function useAdmin() {
       setAdmin(cargado);
       setAhora(Date.now());
     })();
+    return () => {
+      cancelado = true;
+    };
+  }, [datosListos, real]);
+
+  useEffect(() => {
+    if (!datosListos || !real) return;
+    let cancelado = false;
+    leerUsoDeBase()
+      .then((u) => !cancelado && setUso(u))
+      .catch(() => {});
     return () => {
       cancelado = true;
     };
@@ -94,9 +109,9 @@ export function useAdmin() {
 
   const clientes = useMemo<Cliente[]>(() => {
     return datos.estudios.map((e) =>
-      calcularCliente(e, e.estado ?? "activa", datos.piezas, datos.historial, ajustes, mes, ahora, fichas?.[e.slug]),
+      calcularCliente(e, e.estado ?? "activa", datos.piezas, datos.historial, ajustes, mes, ahora, fichas?.[e.slug], uso),
     );
-  }, [datos.estudios, datos.piezas, datos.historial, fichas, ajustes, mes, ahora]);
+  }, [datos.estudios, datos.piezas, datos.historial, fichas, ajustes, mes, ahora, uso]);
 
   const ficha = (slug: string): Ficha => ({ ...FICHA_VACIA, ...fichas?.[slug] });
 
@@ -114,7 +129,8 @@ export function useAdmin() {
     guardarNota: (slug: string, nota: string) => guardarFicha(slug, { nota }),
     cambiarEstado(estudio: Estudio, estado: EstadoCuenta) {
       const actual = ficha(estudio.slug);
-      const texto = estado === "suspendida" ? "Dada de baja" : "Dada de alta de nuevo";
+      const texto =
+        estado === "suspendida" ? "Dada de baja" : estudio.estado === "prueba" ? "Cuenta activada (salió de prueba)" : "Dada de alta de nuevo";
       // El estado vive en la cuenta: es lo que lee el panel del cliente.
       datos.guardarEstudio({ ...estudio, estado });
       guardarFicha(estudio.slug, {

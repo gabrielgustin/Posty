@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase/cliente";
+import { usoVacio, CATEGORIAS_USO, type UsoPorCuenta, type UsoReal } from "./metricas";
 import { AJUSTES_INICIALES, FICHA_VACIA, type Ajustes, type Cobro, type DatosAdmin, type Ficha } from "./almacen";
 
 // Lo que el dueño de Posty anota (precios, cobros, notas) guardado en la base, en lugar de
@@ -88,4 +89,37 @@ export async function agregarCobroEnBase(slug: string, c: Cobro) {
       estado: c.estado,
     }),
   );
+}
+
+// Gasto real de IA desde `uso_ia`, agrupado por cuenta y categoría (función solo para administración).
+function agrupar(filas: Record<string, unknown>[]): UsoPorCuenta {
+  const r: UsoPorCuenta = {};
+  for (const f of filas) {
+    const cat = f.categoria as (typeof CATEGORIAS_USO)[number];
+    if (!CATEGORIAS_USO.includes(cat)) continue;
+    const cuenta = (r[f.cuenta_id as string] ??= usoVacio());
+    cuenta[cat].pedidos += Number(f.pedidos ?? 0);
+    cuenta[cat].usd += Number(f.costo_usd ?? 0);
+  }
+  return r;
+}
+
+export async function leerUsoDeBase(ahora: Date = new Date()): Promise<UsoReal> {
+  const c = supabase();
+  const inicio = (mesesAtras: number) => new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - mesesAtras, 1)).toISOString();
+  const desde = (d: string) => c.rpc("resumen_uso_ia", { p_desde: d });
+  const [mes, previo, total] = await Promise.all([desde(inicio(0)), desde(inicio(1)), desde("2000-01-01T00:00:00Z")]);
+  const mesFilas = comprobar(mes) as Record<string, unknown>[];
+  const previoFilas = comprobar(previo) as Record<string, unknown>[];
+  const totalFilas = comprobar(total) as Record<string, unknown>[];
+  const mesAgr = agrupar(mesFilas);
+  const previoAgr = agrupar(previoFilas);
+  // El resumen del mes anterior incluye el mes en curso: se resta para quedarse con el mes anterior solo.
+  for (const [id, u] of Object.entries(previoAgr)) {
+    for (const k of CATEGORIAS_USO) {
+      u[k].pedidos = Math.max(0, u[k].pedidos - (mesAgr[id]?.[k].pedidos ?? 0));
+      u[k].usd = Math.max(0, u[k].usd - (mesAgr[id]?.[k].usd ?? 0));
+    }
+  }
+  return { mes: mesAgr, anterior: previoAgr, total: agrupar(totalFilas) };
 }

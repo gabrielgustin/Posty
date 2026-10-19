@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useAdmin } from "@/components/admin/usar-admin";
-import { Dato, EtiquetaCobro, EtiquetaMovimiento, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
+import { Dato, EtiquetaCobro, EtiquetaCuenta, Estimado, EtiquetaMovimiento, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { Boton, CAMPO, EtiquetaEstado, Tarjeta } from "@/components/ui";
 import { armarMensaje, enlaceWhatsAppCliente, MENSAJES, type TipoMensaje } from "@/lib/admin/mensajes";
-import { dolares, nombreMes, pesos } from "@/lib/admin/metricas";
+import { CATEGORIAS_USO, dolares, NOMBRE_CATEGORIA, nombreMes, pesos } from "@/lib/admin/metricas";
 import { formatoPesos, precioCm } from "@/lib/precios";
 import { ESTADOS, FORMATOS, PLANES, type Estado, type Formato, type Plan } from "@/lib/tipos";
 
@@ -38,6 +38,7 @@ export function DetalleCliente() {
   const { estudio } = c;
   const f = ficha(estudio.slug);
   const baja = c.estado === "suspendida";
+  const enPrueba = c.estado === "prueba";
   const piezas = datos.piezas.filter((p) => p.estudioId === estudio.id);
   const eventos = datos.historial
     .filter((e) => e.estudioId === estudio.id)
@@ -80,6 +81,11 @@ export function DetalleCliente() {
       : []),
   ].sort((a, b) => b.fecha.localeCompare(a.fecha));
 
+  function activarCuenta() {
+    const aviso = `¿Activar la cuenta de ${estudio.nombre}? Habilita reels, fondos con IA y fotos.`;
+    if (window.confirm(aviso)) cambiarEstado(estudio, "activa");
+  }
+
   function darDeBaja() {
     const aviso = `¿Dar de baja a ${estudio.nombre}? Sus datos se conservan y podés darla de alta de nuevo cuando quieras.`;
     if (window.confirm(aviso)) cambiarEstado(estudio, "suspendida");
@@ -95,7 +101,7 @@ export function DetalleCliente() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight md:text-[28px]">{estudio.nombre}</h1>
             <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[15px] text-suave">
-              {estudio.rubro || estudio.bajada} · /{estudio.slug} · <EtiquetaRentabilidad valor={c.rentabilidad} />
+              {estudio.rubro || estudio.bajada} · /{estudio.slug} · <EtiquetaRentabilidad valor={c.rentabilidad} /> <EtiquetaCuenta estado={c.estado} />
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -105,6 +111,7 @@ export function DetalleCliente() {
             >
               Entrar a su panel
             </Link>
+            {enPrueba && <Boton onClick={activarCuenta}>Activar cuenta</Boton>}
             {baja ? (
               <Boton onClick={() => cambiarEstado(estudio, "activa")}>Dar de alta</Boton>
             ) : (
@@ -127,8 +134,22 @@ export function DetalleCliente() {
         </p>
       )}
 
+      {enPrueba && (
+        <p role="status" className="rounded-2xl border border-violet-300 bg-violet-50 p-4 text-sm text-violet-950 dark:bg-violet-400/10 dark:text-violet-100">
+          <strong>Cuenta en prueba.</strong> Puede generar textos, pero no reels, fondos con IA ni fotos inteligentes hasta que la actives.
+        </p>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Dato titulo={`Consumo de IA en ${nombreMes(mes).split(" de ")[0]}`} valor={dolares(c.consumo.usd)} nota={`${c.consumo.piezas} piezas y ${c.consumo.regeneraciones} ${c.consumo.regeneraciones === 1 ? "cambio pedido" : "cambios pedidos"}`} />
+        <Dato
+          titulo={`Costo de IA en ${nombreMes(mes).split(" de ")[0]}${c.consumo.real ? "" : " (estimado)"}`}
+          valor={dolares(c.consumo.usd)}
+          nota={
+            c.consumo.real
+              ? `${c.consumo.pedidos} pedidos${c.totalUsd != null ? ` · total desde siempre ${dolares(c.totalUsd)}` : ""}`
+              : `${c.consumo.piezas} piezas y ${c.consumo.regeneraciones} ${c.consumo.regeneraciones === 1 ? "cambio pedido" : "cambios pedidos"}`
+          }
+        />
         <Dato
           titulo="Frente al mes anterior"
           valor={`${diferencia >= 0 ? "+" : "−"}${dolares(Math.abs(diferencia))}`}
@@ -152,13 +173,24 @@ export function DetalleCliente() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Tarjeta className="p-5 md:p-6">
-          <h2 className="text-lg font-semibold tracking-tight">Consumo por formato</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Costo del mes por categoría{!c.consumo.real && <Estimado />}</h2>
+          <ul className="mt-4 flex flex-col">
+            {CATEGORIAS_USO.map((k) => (
+              <li key={k} className="flex items-center justify-between border-t border-linea py-3 text-[15px] first:border-0">
+                <span>{NOMBRE_CATEGORIA[k]}</span>
+                <span className="tabular-nums text-suave">
+                  {c.consumo.porCategoria[k].pedidos} pedidos · {dolares(c.consumo.porCategoria[k].usd)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <h2 className="mt-6 text-lg font-semibold tracking-tight">Piezas por formato</h2>
           <ul className="mt-4 flex flex-col">
             {(Object.keys(FORMATOS) as Formato[]).map((fm) => (
               <li key={fm} className="flex items-center justify-between border-t border-linea py-3 text-[15px] first:border-0">
                 <span>{FORMATOS[fm]}</span>
                 <span className="tabular-nums text-suave">
-                  {c.consumo.porFormato[fm].piezas} · {dolares(c.consumo.porFormato[fm].usd)}
+                  {c.consumo.porFormato[fm].piezas}{!c.consumo.real && ` · ${dolares(c.consumo.porFormato[fm].usd)}`}
                 </span>
               </li>
             ))}
@@ -167,7 +199,11 @@ export function DetalleCliente() {
               <span className="tabular-nums text-suave">{c.consumo.regeneraciones}</span>
             </li>
           </ul>
-          <p className="mt-2 text-xs text-suave">Estimado por cantidad de piezas; todavía no se mide el uso real de la IA.</p>
+          <p className="mt-2 text-xs text-suave">
+            {c.consumo.real
+              ? "El costo es el gasto real registrado. El detalle por formato muestra solo la cantidad de piezas."
+              : "Esta cuenta todavía no tiene uso medido: el costo es una estimación por cantidad de piezas."}
+          </p>
         </Tarjeta>
 
         <Tarjeta className="p-5 md:p-6">

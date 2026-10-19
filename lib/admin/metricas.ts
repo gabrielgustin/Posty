@@ -2,15 +2,46 @@ import { FORMATOS, PLANES, type EstadoCuenta, type Estudio, type Evento, type Fo
 import { precioCm } from "@/lib/precios";
 import type { Ajustes, Ficha } from "./almacen";
 
-// Consumo estimado de IA por pieza, en dólares. NO ES UNA MEDICIÓN: hasta que exista la tabla
-// `uso_ia` (docs/ARQUITECTURA.md) se calcula con estos valores, que parten de la estimación de
-// USD 2 a 3 por cuenta y por mes con el plan completo. Se reemplazan por datos reales.
+// ESTIMACIÓN DE RESPALDO, no una medición. El gasto real sale de `uso_ia` (función resumen_uso_ia) y es
+// lo que se muestra siempre que la cuenta tenga filas. Estos valores solo se usan cuando no las hay
+// (cuentas anteriores al registro de uso, la demostración o si la lectura falla) y también los importa
+// lib/ia/acceso.ts como costo de reserva si la IA no informa el gasto. Calibrados con Haiku 5.5: una
+// pieza de texto cuesta del orden de USD 0,0006 a 0,002. Se muestran siempre marcados como "estimado".
 export const COSTO_USD: Record<Formato, number> = {
-  post: 0.07,
-  carrusel: 0.12,
-  historia: 0.04,
-  reel: 0.1,
+  post: 0.0008,
+  carrusel: 0.0015,
+  historia: 0.0006,
+  reel: 0.002,
 };
+
+// Categorías con las que la base agrupa el uso (columna generada `categoria` de uso_ia).
+export const CATEGORIAS_USO = ["texto", "foto", "video", "fondo"] as const;
+export type CategoriaUso = (typeof CATEGORIAS_USO)[number];
+export const NOMBRE_CATEGORIA: Record<CategoriaUso, string> = {
+  texto: "Texto",
+  foto: "Fotos",
+  video: "Video",
+  fondo: "Fondos IA",
+};
+
+export type UsoCuenta = Record<CategoriaUso, { pedidos: number; usd: number }>;
+export type UsoPorCuenta = Record<string, UsoCuenta>;
+// Lo leído de la base: el mes anterior, el mes en curso y el total desde siempre.
+export interface UsoReal {
+  mes: UsoPorCuenta;
+  anterior: UsoPorCuenta;
+  total: UsoPorCuenta;
+}
+
+export const usoVacio = (): UsoCuenta => ({
+  texto: { pedidos: 0, usd: 0 },
+  foto: { pedidos: 0, usd: 0 },
+  video: { pedidos: 0, usd: 0 },
+  fondo: { pedidos: 0, usd: 0 },
+});
+
+export const totalUso = (u: UsoCuenta) => CATEGORIAS_USO.reduce((s, c) => s + u[c].usd, 0);
+const pedidosUso = (u: UsoCuenta) => CATEGORIAS_USO.reduce((s, c) => s + u[c].pedidos, 0);
 
 export const mesDe = (fecha: string | Date) => {
   if (typeof fecha === "string") return fecha.slice(0, 7);
@@ -30,10 +61,21 @@ export interface ConsumoMes {
   regeneraciones: number;
   usd: number;
   porFormato: Record<Formato, { piezas: number; usd: number }>;
+  // true si usd sale de uso_ia; false si es la estimación de respaldo (todo se cuenta como texto).
+  real: boolean;
+  porCategoria: Record<CategoriaUso, { pedidos: number; usd: number }>;
+  pedidos: number;
 }
 
 // Piezas armadas para el mes más las veces que se pidieron cambios (cada una vuelve a generar).
-export function consumoDelMes(estudioId: string, piezas: Pieza[], historial: Evento[], mes: string): ConsumoMes {
+// Con `uso` (filas reales de la cuenta en ese período) el gasto es el medido; sin él, la estimación.
+export function consumoDelMes(
+  estudioId: string,
+  piezas: Pieza[],
+  historial: Evento[],
+  mes: string,
+  uso?: UsoCuenta | null,
+): ConsumoMes {
   const porFormato = Object.fromEntries(
     (Object.keys(FORMATOS) as Formato[]).map((f) => [f, { piezas: 0, usd: 0 }]),
   ) as ConsumoMes["porFormato"];
@@ -52,7 +94,12 @@ export function consumoDelMes(estudioId: string, piezas: Pieza[], historial: Eve
     regeneraciones++;
     usd += COSTO_USD[e.formato];
   }
-  return { piezas: cantidad, regeneraciones, usd, porFormato };
+  if (uso && pedidosUso(uso) > 0) {
+    return { piezas: cantidad, regeneraciones, usd: totalUso(uso), porFormato, real: true, porCategoria: uso, pedidos: pedidosUso(uso) };
+  }
+  const porCategoria = usoVacio();
+  porCategoria.texto = { pedidos: cantidad + regeneraciones, usd };
+  return { piezas: cantidad, regeneraciones, usd, porFormato, real: false, porCategoria, pedidos: cantidad + regeneraciones };
 }
 
 // Lo que se cobra por mes: la tabla del plan o, si contrató varias marcas, la del Multimarcas.
@@ -80,6 +127,8 @@ export interface Cliente {
   estado: EstadoCuenta;
   consumo: ConsumoMes;
   anterior: ConsumoMes;
+  // Gasto real acumulado desde siempre (null si no se pudo leer o la cuenta no tiene filas).
+  totalUsd: number | null;
   ingreso: number | null; // pesos por mes
   costo: number | null; // pesos por mes (consumo + comisión)
   margen: number | null; // pesos
@@ -107,9 +156,13 @@ export function calcularCliente(
   mes: string,
   ahora: number,
   ficha?: Ficha,
+  uso?: UsoReal | null,
 ): Cliente {
-  const consumo = consumoDelMes(estudio.id, piezas, historial, mes);
-  const anterior = consumoDelMes(estudio.id, piezas, historial, mesAnterior(mes));
+  const de = (m?: UsoPorCuenta) => m?.[estudio.slug] ?? m?.[estudio.id] ?? null;
+  const consumo = consumoDelMes(estudio.id, piezas, historial, mes, de(uso?.mes));
+  const anterior = consumoDelMes(estudio.id, piezas, historial, mesAnterior(mes), de(uso?.anterior));
+  const tot = de(uso?.total);
+  const totalUsd = tot && pedidosUso(tot) > 0 ? totalUso(tot) : null;
   const propias = piezas.filter((p) => p.estudioId === estudio.id);
   const ultima = propias.reduce<string | null>((max, p) => (!max || p.actualizada > max ? p.actualizada : max), null);
   const porRevisar = propias.filter((p) => p.estado === "pendiente" || p.estado === "cambios").length;
@@ -159,6 +212,7 @@ export function calcularCliente(
           : "al-dia",
     consumo,
     anterior,
+    totalUsd,
     ingreso,
     costo,
     margen,
@@ -175,5 +229,29 @@ export const NOMBRE_PLAN = (plan: Plan) => PLANES[plan].nombre;
 export const pesos = (n: number | null) =>
   n == null ? "—" : new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(n);
 
+// Con 4 decimales cuando es menos de un centavo, para que una pieza de USD 0,0006 no se vea "0,00".
 export const dolares = (n: number) =>
-  new Intl.NumberFormat("es-AR", { style: "currency", currency: "USD", minimumFractionDigits: 2 }).format(n);
+  new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: n !== 0 && Math.abs(n) < 0.01 ? 4 : 2,
+    maximumFractionDigits: n !== 0 && Math.abs(n) < 0.01 ? 4 : 2,
+  }).format(n);
+
+// Costo del mes de un conjunto de cuentas, en total y por categoría; `estimadas` cuenta las que no tienen uso real.
+export function sumarConsumo(clientes: Cliente[]) {
+  const porCategoria = usoVacio();
+  let usd = 0;
+  let pedidos = 0;
+  let estimadas = 0;
+  for (const c of clientes) {
+    usd += c.consumo.usd;
+    pedidos += c.consumo.pedidos;
+    if (!c.consumo.real) estimadas++;
+    for (const k of CATEGORIAS_USO) {
+      porCategoria[k].usd += c.consumo.porCategoria[k].usd;
+      porCategoria[k].pedidos += c.consumo.porCategoria[k].pedidos;
+    }
+  }
+  return { usd, pedidos, estimadas, porCategoria };
+}
