@@ -8,13 +8,19 @@ export function MarcoAdmin({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 border-b border-linea bg-panel/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-5">
-          <Link href="/admin" className="flex items-center gap-3">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2">
+          <Link href="/admin" className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/marca/logo/posty-logo-horizontal.svg" alt="Posty" className="h-8 w-auto" />
-            <span className="rounded-full bg-tinta px-2.5 py-1 text-xs font-bold text-fondo">Administración</span>
+            <span className="whitespace-nowrap rounded-full bg-tinta px-2.5 py-1 text-xs font-bold text-fondo">Administración</span>
           </Link>
-          <span className="flex-1" />
+          <Link
+            href="/admin/finanzas"
+            className="inline-flex min-h-10 items-center rounded-xl px-3 text-sm font-medium text-suave hover:bg-realce hover:text-tinta"
+          >
+            Finanzas
+          </Link>
+          <span className="hidden flex-1 sm:block" />
           <Link
             href="/alta"
             className="hidden min-h-10 items-center rounded-xl px-3 text-sm font-medium text-suave hover:bg-realce hover:text-tinta sm:inline-flex"
