@@ -1,42 +1,84 @@
 import { createClient } from "@supabase/supabase-js";
 import { COSTO_USD } from "@/lib/admin/metricas";
-import type { Formato, Plan } from "@/lib/tipos";
+import type { Estudio, EstadoCuenta, Formato, Plan } from "@/lib/tipos";
+import { estudioDeCuenta } from "./entrada";
 import { iaDisponible, MODELO } from "./generarTexto";
+import type { Uso } from "./openrouter";
 
-// Quién puede usar la IA y cuánto. Se llama desde /api/generar y /api/conversar, antes de gastar:
+// Quién puede usar la IA y cuánto. Se llama desde las rutas de /api, antes de gastar:
 // - con la IA conectada, hace falta una sesión y que la cuenta sea de esa persona;
-// - hay un tope de llamadas por mes según el plan;
+// - los topes del mes por categoría y el ritmo por minuto los decide la BASE (reservar_pedido,
+//   reservar_video, reservar_fondo_ia): acá no hay ningún número de tope, solo se traduce la respuesta;
 // - sin clave de IA (modo demostración) el banco de textos de ejemplo es libre: no cuesta nada.
-// Un uso normal del plan completo ronda los 40 a 70 pedidos al mes; el tope deja el doble de margen.
-const TOPE_MENSUAL: Record<Plan, number> = { inicial: 100, avanzado: 200 };
 
-// Videos del reel al mes: cuestan bastante más que un texto, así que tienen su propio tope. Alcanza para
-// el reel y un reintento. Contamos pedidos, no solo los entregados.
-export const TOPE_VIDEOS: Record<Plan, number> = { inicial: 0, avanzado: 2 };
-export const OPERACIONES_VIDEO = ["video"];
+// Qué se descuenta del cupo de este pedido: "texto" (generar, conversar, ajustar, planificar), "foto"
+// (describir y elegir fotos) o "ninguno" (video y fondos con IA, que reservan su propio cupo).
+export type Cobra = "texto" | "foto" | "ninguno";
 
-// Fondos de portada con IA al mes (plan Imparable): tope de fondos aceptados y techo de intentos
-// (aceptados o no) por cuenta, para que los rechazados de la revisión no cuesten sin límite.
-export const TOPE_FONDOS_IA: Record<Plan, number> = { inicial: 0, avanzado: 20 };
-export const TECHO_FONDOS_IA: Record<Plan, number> = { inicial: 0, avanzado: TOPE_FONDOS_IA.avanzado * 3 };
 export type ResultadoFondoIA = "fondo-ia" | "fondo-ia-rechazado" | "fondo-ia-fallo";
 
-// registrar anota la llamada en el uso del mes; con costoUsd guarda el costo real informado por el
-// proveedor, y sin él, la estimación por formato.
+export interface TopeDelMes {
+  tope: number;
+  usados: number;
+}
+export type TopesDelMes = Record<"texto" | "foto" | "video" | "fondo", TopeDelMes>;
+
+export const MENSAJE_PRUEBA =
+  "Tu cuenta está en prueba: los reels y los fondos con IA se habilitan cuando se active.";
+
+// Lo que responde reservar_pedido cuando no deja pasar, traducido a estado HTTP y mensaje para la persona.
+export function traducirMotivo(motivo: string | null | undefined): { estado: number; error: string } {
+  switch (motivo) {
+    case "tope":
+      return { estado: 429, error: "Llegaste al tope de pedidos de este mes. Escribinos si necesitás más." };
+    case "minuto":
+      return { estado: 429, error: "Vas muy rápido: esperá un minuto y probá de nuevo." };
+    case "suspendida":
+      return { estado: 403, error: "Esta cuenta está en pausa." };
+    case "plan":
+      return { estado: 403, error: "Esto es del plan Imparable." };
+    case "prueba":
+      return { estado: 403, error: MENSAJE_PRUEBA };
+    default:
+      return { estado: 503, error: "No pudimos comprobar tu uso del mes. Probá de nuevo." };
+  }
+}
+
+type FilaVideo = { trabajo: number; estado: string; url: string | null };
+
 type Aprobado = {
   ok: true;
+  // Hay una sesión verificada (false solo en la demostración sin IA).
+  sesion: boolean;
   plan: Plan | null;
-  // `modelo` es el que se anota (por defecto, el de texto; para el video, el de fal.ai).
-  registrar: (formato?: Formato, costoUsd?: number, modelo?: string, tokensCache?: number) => Promise<void>;
-  // Cuántos medios de estas operaciones generó la cuenta en el mes (null si no se pudo contar).
-  mediosDelMes: (operaciones: string[]) => Promise<number | null>;
+  estado: EstadoCuenta | null;
+  // La marca guardada en la base (sin logo y con largos acotados), o null si no hay sesión o no tiene la
+  // forma esperada. Con sesión se usa en lugar de lo que mande el navegador.
+  estudio: Estudio | null;
+  // Perfil crudo de la cuenta (para saber, por ejemplo, si es Multimarcas).
+  perfil: Record<string, unknown> | null;
+  // Cierra la reserva del pedido con lo que se gastó de verdad (costo y tokens). Sin `uso` anota la
+  // estimación por formato. Solo hace algo si el pedido reservó cupo (cobra "texto" o "foto").
+  // `modelo` es el que se anota (por defecto, el de texto).
+  registrar: (uso?: Uso, formato?: Formato, modelo?: string) => Promise<void>;
   // Sube un archivo a la carpeta de la cuenta y devuelve su dirección pública.
   subir: (nombre: string, bytes: ArrayBuffer, tipo: string) => Promise<string | null>;
+  // Tope y usados del mes por categoría, tal como los calcula la base (null si no se pudo leer).
+  topes: () => Promise<TopesDelMes | null>;
   // Fondos con IA: reserva un intento (null si se acabó el tope o el techo), lo cierra con su resultado
   // y costo, y cuenta lo usado en el mes. Sin base (demo) no reservan nada.
   reservarFondoIA: (tope: number, techo: number) => Promise<number | null>;
   cerrarFondoIA: (id: number, resultado: ResultadoFondoIA, costoUsd: number) => Promise<void>;
   estadoFondosIA: () => Promise<{ aceptados: number; intentos: number } | null>;
+  // Video: ver supabase/migrations/20261020000000_blindaje_ia.sql. Fallan con un Error si la base no responde.
+  reservarVideo: () => Promise<number | null>;
+  marcarVideo: (
+    trabajo: number,
+    estado: "enviado" | "fallo" | "listo",
+    datos?: { pedidoFal?: string; costoUsd?: number; url?: string; modelo?: string },
+  ) => Promise<boolean>;
+  buscarVideo: (pedidoFal: string) => Promise<FilaVideo | null>;
+  tomarVideo: (pedidoFal: string) => Promise<FilaVideo | null>;
 };
 type Resultado = Aprobado | { ok: false; respuesta: Response };
 
@@ -45,17 +87,49 @@ const rechazo = (estado: number, error: string): Resultado => ({
   respuesta: Response.json({ error }, { status: estado }),
 });
 
-export async function autorizarIA(request: Request, cuentaId: unknown, operacion: string): Promise<Resultado> {
+// Cuando una categoría tiene tope 0 o ya se llenó, dice por qué en palabras de la persona.
+export function respuestaSinCupo(a: Pick<Aprobado, "plan" | "estado" | "perfil">, categoria: "video" | "fondo", t: TopeDelMes | null): Response {
+  const que = categoria === "video" ? "El reel animado" : "Los fondos con IA";
+  const dato = (estado: number, error: string) => Response.json({ error }, { status: estado });
+  if (a.plan !== "avanzado") return dato(403, `${que} es del plan Imparable.`);
+  if (a.estado === "prueba") return dato(403, MENSAJE_PRUEBA);
+  if (t && t.tope === 0) {
+    return categoria === "video" && a.perfil && "marcasContratadas" in a.perfil
+      ? dato(403, "Tu plan no incluye el reel mensual. Escribinos si querés sumarlo.")
+      : dato(403, `${que} no está disponible en tu plan.`);
+  }
+  return dato(429, categoria === "video" ? "Llegaste al tope de reels animados de este mes." : "Llegaste al tope de fondos con IA de este mes.");
+}
+
+export async function autorizarIA(
+  request: Request,
+  cuentaId: unknown,
+  operacion: string,
+  { cobra }: { cobra: Cobra },
+): Promise<Resultado> {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const clave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!token || !url || !clave) {
     if (iaDisponible()) return rechazo(401, "Ingresá a tu cuenta para usar la inteligencia artificial.");
-    return { ok: true, plan: null, registrar: async () => {}, mediosDelMes: async () => 0, subir: async () => null,
+    return {
+      ok: true,
+      sesion: false,
+      plan: null,
+      estado: null,
+      estudio: null,
+      perfil: null,
+      registrar: async () => {},
+      subir: async () => null,
+      topes: async () => null,
       reservarFondoIA: async () => null,
       cerrarFondoIA: async () => {},
       estadoFondosIA: async () => null,
+      reservarVideo: async () => null,
+      marcarVideo: async () => false,
+      buscarVideo: async () => null,
+      tomarVideo: async () => null,
     };
   }
   if (typeof cuentaId !== "string" || !cuentaId) return rechazo(400, "Falta indicar la cuenta.");
@@ -68,32 +142,58 @@ export async function autorizarIA(request: Request, cuentaId: unknown, operacion
   if (usuario.error || !usuario.data.user) return rechazo(401, "Tu sesión venció. Volvé a ingresar.");
 
   // La seguridad por fila solo deja ver las cuentas de esta persona (o todas, si es administradora).
-  const cuenta = await base.from("cuentas").select("id, plan, estado").eq("id", cuentaId).maybeSingle();
+  const cuenta = await base.from("cuentas").select("id, plan, estado, perfil").eq("id", cuentaId).maybeSingle();
   if (cuenta.error || !cuenta.data) return rechazo(403, "Esa cuenta no es tuya.");
   if (cuenta.data.estado === "suspendida") return rechazo(403, "Esta cuenta está en pausa.");
 
-  const tope = TOPE_MENSUAL[cuenta.data.plan as Plan] ?? TOPE_MENSUAL.inicial;
-  const usadas = await base.rpc("uso_del_mes", { p_cuenta: cuentaId });
-  if (typeof usadas.data === "number" && usadas.data >= tope) {
-    return rechazo(429, "Llegaste al tope de pedidos de este mes. Escribinos si necesitás más.");
+  // Texto y fotos: el cupo del mes y el ritmo se reservan en la base, con la cuenta bloqueada.
+  let reserva: number | null = null;
+  if (cobra !== "ninguno") {
+    const r = await base.rpc("reservar_pedido", { p_cuenta: cuentaId, p_operacion: operacion });
+    if (r.error) {
+      console.error("[acceso] reservar_pedido", r.error.message);
+      return rechazo(503, traducirMotivo(undefined).error);
+    }
+    const fila = (Array.isArray(r.data) ? r.data[0] : r.data) as { reserva?: number | string | null; motivo?: string | null } | null;
+    if (!fila || fila.reserva == null) {
+      const { estado, error } = traducirMotivo(fila?.motivo);
+      return rechazo(estado, error);
+    }
+    reserva = Number(fila.reserva);
   }
+
+  const plan = (cuenta.data.plan as Plan) ?? "inicial";
+  const estadoCuenta = cuenta.data.estado as EstadoCuenta;
+  const perfil = (cuenta.data.perfil as Record<string, unknown> | null) ?? null;
+
+  const comprobarVideo = (error: { message: string } | null, accion: string) => {
+    if (error) {
+      console.error(`[acceso] ${accion}`, error.message);
+      throw new Error(`No pudimos hablar con la base (${accion}).`);
+    }
+  };
 
   return {
     ok: true,
-    plan: (cuenta.data.plan as Plan) ?? "inicial",
-    registrar: async (formato, costoUsd, modelo, tokensCache) => {
-      // La función SQL no guarda los tokens de caché todavía: por ahora solo quedan en el log del servidor.
-      if (tokensCache) console.info("[ia] tokens leídos de la caché", tokensCache, operacion);
-      await base.rpc("registrar_uso", {
-        p_cuenta: cuentaId,
-        p_operacion: operacion,
-        p_modelo: iaDisponible() ? (modelo ?? MODELO) : "demo",
-        p_costo: iaDisponible() ? (costoUsd ?? COSTO_USD[formato ?? "post"]) : 0,
+    sesion: true,
+    plan,
+    estado: estadoCuenta,
+    estudio: estudioDeCuenta({ id: cuenta.data.id as string, plan, estado: estadoCuenta, perfil }),
+    perfil,
+    registrar: async (uso, formato, modelo) => {
+      if (reserva === null) return;
+      const id = reserva;
+      reserva = null; // se cierra una sola vez
+      const conIA = iaDisponible();
+      const r = await base.rpc("cerrar_pedido", {
+        p_id: id,
+        p_modelo: conIA ? (modelo ?? MODELO) : "demo",
+        p_costo: conIA ? (uso?.costoUsd ?? COSTO_USD[formato ?? "post"]) : 0,
+        p_tokens_entrada: Math.round(uso?.tokensEntrada ?? 0),
+        p_tokens_salida: Math.round(uso?.tokensSalida ?? 0),
+        p_tokens_cache: Math.round(uso?.tokensCache ?? 0),
       });
-    },
-    mediosDelMes: async (operaciones) => {
-      const r = await base.rpc("uso_de_medios_del_mes", { p_cuenta: cuentaId, p_operaciones: operaciones });
-      return typeof r.data === "number" ? r.data : null;
+      if (r.error) console.error("[acceso] cerrar_pedido", r.error.message);
     },
     subir: async (nombre, bytes, tipo) => {
       const ruta = `${cuentaId}/${nombre}`;
@@ -103,6 +203,16 @@ export async function autorizarIA(request: Request, cuentaId: unknown, operacion
         return null;
       }
       return base.storage.from("fotos").getPublicUrl(ruta).data.publicUrl;
+    },
+    topes: async () => {
+      const r = await base.rpc("topes_del_mes", { p_cuenta: cuentaId });
+      if (r.error || !Array.isArray(r.data)) return null;
+      const filas = r.data as { categoria: string; tope: number; usados: number }[];
+      const de = (c: string): TopeDelMes => {
+        const f = filas.find((x) => x.categoria === c);
+        return { tope: f?.tope ?? 0, usados: f?.usados ?? 0 };
+      };
+      return { texto: de("texto"), foto: de("foto"), video: de("video"), fondo: de("fondo") };
     },
     reservarFondoIA: async (tope, techo) => {
       const r = await base.rpc("reservar_fondo_ia", { p_cuenta: cuentaId, p_tope: tope, p_techo: techo });
@@ -121,6 +231,40 @@ export async function autorizarIA(request: Request, cuentaId: unknown, operacion
       const fila = (Array.isArray(r.data) ? r.data[0] : r.data) as { aceptados?: number; intentos?: number } | null;
       if (r.error || !fila) return null;
       return { aceptados: fila.aceptados ?? 0, intentos: fila.intentos ?? 0 };
+    },
+    reservarVideo: async () => {
+      const r = await base.rpc("reservar_video", { p_cuenta: cuentaId });
+      comprobarVideo(r.error, "reservar_video");
+      return r.data == null ? null : Number(r.data);
+    },
+    marcarVideo: async (trabajo, estado, datos) => {
+      const r = await base.rpc("marcar_video", {
+        p_trabajo: trabajo,
+        p_estado: estado,
+        p_pedido_fal: datos?.pedidoFal ?? null,
+        p_costo: datos?.costoUsd ?? 0,
+        p_url: datos?.url ?? null,
+        p_modelo: datos?.modelo ?? null,
+      });
+      comprobarVideo(r.error, "marcar_video");
+      return r.data === true;
+    },
+    buscarVideo: async (pedidoFal) => {
+      const r = await base
+        .from("trabajos_video")
+        .select("id, estado, url")
+        .eq("cuenta_id", cuentaId)
+        .eq("pedido_fal", pedidoFal)
+        .maybeSingle();
+      comprobarVideo(r.error, "buscar_video");
+      return r.data ? { trabajo: Number(r.data.id), estado: r.data.estado as string, url: (r.data.url as string | null) ?? null } : null;
+    },
+    tomarVideo: async (pedidoFal) => {
+      const r = await base.rpc("tomar_video", { p_cuenta: cuentaId, p_pedido_fal: pedidoFal });
+      comprobarVideo(r.error, "tomar_video");
+      const fila = (Array.isArray(r.data) ? r.data[0] : r.data) as { r_trabajo?: number | string; r_estado?: string; r_url?: string | null } | null;
+      if (!fila || fila.r_trabajo == null || !fila.r_estado) return null;
+      return { trabajo: Number(fila.r_trabajo), estado: fila.r_estado, url: fila.r_url ?? null };
     },
   };
 }

@@ -89,7 +89,8 @@ La cuenta va en el primer segmento de la URL; el alta valida el `slug` contra un
 ## IA
 
 - `generarTexto()`, `conversar()` y `planificar()` hablan con OpenRouter a través de `lib/ia/openrouter.ts` (Claude Haiku 5.5 por defecto, `OPENROUTER_MODELO_TEXTO` lo cambia) si hay `OPENROUTER_API_KEY`; si no, el banco de ejemplos. Cada llamada registra su costo real en `uso_ia`.
-- `lib/ia/acceso.ts` autoriza cada llamada: sesión válida, cuenta propia y no suspendida, tope mensual (Constante 150, Imparable 300). Sin clave de IA, el banco de ejemplos es libre.
+- `lib/ia/acceso.ts` autoriza cada llamada: sesión válida, cuenta propia y no suspendida, tope mensual (Constante 100, Imparable 200). Sin clave de IA, el banco de ejemplos es libre.
+- Los topes de video, de fondos con IA y de fotos son propios: no descuentan del tope de texto. Esto se implementa en la migración de blindaje en curso.
 - Cada llamada registra en `uso_ia` un costo **estimado por formato**; los tokens reales todavía no se miden.
 - El perfil de la marca y la memoria viajan en cada llamada (`lib/ia/perfil.ts`). El chequeo de cumplimiento corre sobre cada pieza.
 - La salida del modelo se valida con Zod. El cuerpo de las solicitudes se valida con guardas manuales.

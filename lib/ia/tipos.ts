@@ -1,6 +1,7 @@
 import type { ContextoMes } from "@/lib/contexto-mes";
 import type { Recuerdo } from "@/lib/memoria";
 import type { Contenido, Estudio, Formato } from "@/lib/tipos";
+import type { Uso } from "./openrouter";
 
 // Perfil de la marca que recibe el generador (sin el logo, que no aporta al texto).
 export type Perfil = Omit<Estudio, "logo" | "colores" | "tipografia" | "tipografiaTexto" | "estiloPlacas">;
@@ -42,10 +43,8 @@ export interface Resultado {
   contenido: Contenido;
   origen: Origen;
   aviso?: string;
-  // Costo real de la llamada (USD). Solo lo usa el servidor para registrar el uso; no sale al navegador.
-  costoUsd?: number;
-  // Tokens de entrada leídos de la caché del proveedor (solo para el registro del servidor).
-  tokensCache?: number;
+  // Lo que gastó la llamada (costo real y tokens). Solo lo usa el servidor para registrar el uso; no sale al navegador.
+  uso?: Uso;
 }
 
 // Borrador que se va armando en la conversación con el asistente.
@@ -79,7 +78,8 @@ export interface Respuesta {
   borrador: Borrador | null;
   sugerencias: string[];
   origen: Origen;
-  costoUsd?: number;
+  // Lo que gastó el turno (solo para el registro del servidor; no sale al navegador).
+  uso?: Uso;
 }
 
 export const MAX_PUNTOS: Record<Formato, number> = { post: 4, carrusel: 5, historia: 3, reel: 3 };

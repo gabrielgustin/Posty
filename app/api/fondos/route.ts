@@ -1,4 +1,5 @@
-import { autorizarIA, TECHO_FONDOS_IA, TOPE_FONDOS_IA, type ResultadoFondoIA } from "@/lib/ia/acceso";
+import { autorizarIA, respuestaSinCupo, type ResultadoFondoIA } from "@/lib/ia/acceso";
+import { leerJSON, LIMITES } from "@/lib/ia/cuerpo";
 import { falDisponible } from "@/lib/ia/fal";
 import {
   aprobada,
@@ -16,7 +17,7 @@ import type { Formato } from "@/lib/tipos";
 
 // Fondo de portada con IA (plan Imparable). Por clic hace hasta 2 intentos: reserva el cupo, genera la
 // imagen, la revisa con Haiku y cierra la reserva con el resultado y el costo. Si se aprueba, la guarda
-// en la carpeta de la cuenta. El navegador no manda ningún prompt: solo formato, descripción y marca.
+// en la carpeta de la cuenta. El navegador no manda ningún prompt: solo formato y descripción; la marca sale de la base.
 export const maxDuration = 60;
 
 const INTENTOS_POR_CLIC = 2;
@@ -30,29 +31,41 @@ const fallo = (estado: number, error: string) => Response.json({ error }, { stat
 
 export async function POST(request: Request) {
   const inicio = Date.now();
-  const c = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const lectura = await leerJSON(request, LIMITES.fondos);
+  if (!lectura.ok) return lectura.respuesta;
+  const c = lectura.dato as Record<string, unknown> | null;
   if (!c) return fallo(400, "Faltan datos.");
   if (!FORMATOS.includes(c.formato as Formato)) return fallo(400, "Formato desconocido.");
   const formato = c.formato as Formato;
   const cuadrado = c.cuadrado === true;
 
-  const m = (c.marca ?? {}) as { rubro?: unknown; colores?: unknown };
-  const marca = {
-    rubro: typeof m.rubro === "string" ? m.rubro : "",
-    colores: (Array.isArray(m.colores) ? m.colores : []).filter((x): x is string => typeof x === "string" && HEX.test(x)).slice(0, 3),
-  };
   const descripcion = limpiarDescripcion(c.descripcion);
 
   if (!iaDisponible() || !falDisponible()) {
     return Response.json({ aviso: "Los fondos con IA todavía no están conectados.", disponible: false }, { status: 503 });
   }
 
-  const acceso = await autorizarIA(request, c.cuentaId, "fondo-ia");
+  // El cupo lo reserva la base en cada intento (reservar_fondo_ia): acá no se descuenta del tope de texto.
+  const acceso = await autorizarIA(request, c.cuentaId, "fondo-ia", { cobra: "ninguno" });
   if (!acceso.ok) return acceso.respuesta;
-  if (acceso.plan !== "avanzado") return fallo(403, "Los fondos con IA son del plan Imparable.");
+  if (!acceso.sesion) return fallo(401, "Ingresá a tu cuenta para usar la inteligencia artificial.");
 
-  const tope = TOPE_FONDOS_IA.avanzado;
-  const techo = TECHO_FONDOS_IA.avanzado;
+  // El rubro y los colores salen del perfil guardado en la base, no de lo que mande el navegador.
+  const guardado = (acceso.estudio ?? acceso.perfil ?? {}) as { rubro?: unknown; colores?: Record<string, unknown> };
+  const coloresBase = guardado.colores ?? {};
+  const marca = {
+    rubro: typeof guardado.rubro === "string" ? guardado.rubro.slice(0, 120) : "",
+    colores: [coloresBase.primario, coloresBase.secundario, coloresBase.acento].filter(
+      (x): x is string => typeof x === "string" && HEX.test(x),
+    ),
+  };
+
+  // El tope sale de la base (privado.tope); cero significa que el plan o el estado de la cuenta no lo incluyen.
+  const topes = await acceso.topes();
+  if (!topes) return fallo(503, "No pudimos comprobar tu uso del mes. Probá de nuevo.");
+  if (topes.fondo.tope === 0) return respuestaSinCupo(acceso, "fondo", topes.fondo);
+  const tope = topes.fondo.tope;
+  const techo = tope * 3;
   const prompt = promptDeFondo(marca, formato, descripcion);
   const tamano = cuadrado ? TAMANO_CUADRADO : TAMANOS[formato];
 

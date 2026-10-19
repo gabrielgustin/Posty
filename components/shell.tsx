@@ -394,6 +394,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
         )}
+        {estudio.estado === "prueba" && (
+          <p role="status" className="mb-6 rounded-2xl bg-realce px-4 py-2.5 text-sm text-suave">
+            Tu cuenta está en prueba: los reels y los fondos con IA se habilitan cuando se active.
+          </p>
+        )}
         {children}
       </main>
 

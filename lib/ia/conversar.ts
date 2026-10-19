@@ -7,7 +7,7 @@ import { normalizar, temaProhibido } from "@/lib/texto";
 import { FORMATOS, type Formato } from "@/lib/tipos";
 import { aplicarCambios, contenidoDeEjemplo, otroTitulo } from "./ejemplos";
 import { EsquemaPieza, limpiar, OFICIO } from "./generarTexto";
-import { iaDisponible, motivoDeError, pedirJSON, type MensajeIA } from "./openrouter";
+import { iaDisponible, motivoDeError, pedirJSON, usoDeError, type MensajeIA } from "./openrouter";
 import { describirMemoria, describirPerfil, FORMATO_DE_PIEZA, reglasDe } from "./perfil";
 import { MAX_PUNTOS, PREFIJO_IMAGEN_GUIA, type Borrador, type Charla, type Respuesta } from "./tipos";
 
@@ -73,7 +73,7 @@ async function conClaude(c: Charla): Promise<Respuesta> {
       borrador: c.borrador,
       sugerencias: [],
       origen: "claude",
-      costoUsd: uso.costoUsd,
+      uso,
     };
   }
   return {
@@ -83,7 +83,7 @@ async function conClaude(c: Charla): Promise<Respuesta> {
       : c.borrador,
     sugerencias: salida.sugerencias.slice(0, 4),
     origen: "claude",
-    costoUsd: uso.costoUsd,
+    uso,
   };
 }
 
@@ -244,6 +244,6 @@ export async function conversar(c: Charla): Promise<Respuesta> {
   } catch (error) {
     console.error("[conversar]", error);
     const respaldo = deEjemplo(c);
-    return { ...respaldo, texto: `${motivoDeError(error)} Sigo en modo demo. ${respaldo.texto}`, costoUsd: 0 };
+    return { ...respaldo, texto: `${motivoDeError(error)} Sigo en modo demo. ${respaldo.texto}`, uso: usoDeError(error) };
   }
 }

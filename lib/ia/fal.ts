@@ -55,6 +55,17 @@ export function trabajoValido(dato: unknown): dato is Trabajo {
   );
 }
 
+const ID_PEDIDO = /\/requests\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
+
+// El identificador del pedido en fal.ai (uuid) que está dentro de las direcciones del trabajo. Las dos
+// direcciones (estado y resultado) tienen que nombrar el mismo pedido: así el navegador no puede consultar
+// uno ajeno con la dirección de otro. Devuelve null si no coinciden o no hay.
+export function pedidoDe(trabajo: Pick<Trabajo, "estado" | "resultado">): string | null {
+  const a = ID_PEDIDO.exec(trabajo.estado)?.[1]?.toLowerCase();
+  const b = ID_PEDIDO.exec(trabajo.resultado)?.[1]?.toLowerCase();
+  return a && a === b ? a : null;
+}
+
 function cabeceras() {
   return { Authorization: `Key ${process.env.FAL_KEY}`, "Content-Type": "application/json" };
 }

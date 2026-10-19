@@ -5,7 +5,7 @@ import type { Recuerdo } from "@/lib/memoria";
 import { encuadrar, type Idea } from "@/lib/propuesta";
 import { FORMATOS } from "@/lib/tipos";
 import { OFICIO } from "./generarTexto";
-import { iaDisponible, motivoDeError, pedirJSON, type Avance } from "./openrouter";
+import { iaDisponible, motivoDeError, pedirJSON, usoDeError, type Avance, type Uso } from "./openrouter";
 import { describirMemoria, describirPerfil, reglasDe } from "./perfil";
 import type { Mensaje, Perfil } from "./tipos";
 
@@ -31,7 +31,8 @@ export interface RespuestaPropuesta {
   sugerencias: string[];
   origen: "claude" | "ejemplo";
   aviso?: string;
-  costoUsd?: number;
+  // Lo que gastó la llamada (solo para el registro del servidor).
+  uso?: Uso;
 }
 
 const EsquemaPropuesta = z.object({
@@ -145,7 +146,7 @@ export async function planificar(p: PedidoPropuesta, conIA = true, alAvanzar?: (
         ...deEjemplo(p),
         mensaje: "No pude hacer ese cambio. ¿Probamos pidiéndolo de otra forma?",
         origen: "claude",
-        costoUsd: uso.costoUsd,
+        uso,
       };
     }
     const ideas = encuadrar(p.ideas, salida.ideas, {
@@ -160,10 +161,10 @@ export async function planificar(p: PedidoPropuesta, conIA = true, alAvanzar?: (
       mensaje: salida.mensaje,
       sugerencias: salida.sugerencias.slice(0, 4),
       origen: "claude",
-      costoUsd: uso.costoUsd,
+      uso,
     };
   } catch (error) {
     console.error("[planificar]", error);
-    return { ...deEjemplo(p), aviso: `${motivoDeError(error)} Probá de nuevo en un momento.`, costoUsd: 0 };
+    return { ...deEjemplo(p), aviso: `${motivoDeError(error)} Probá de nuevo en un momento.`, uso: usoDeError(error) };
   }
 }

@@ -18,7 +18,8 @@ const aEstudio = (c: FilaCuenta): Estudio => ({
   id: c.id,
   slug: c.slug,
   plan: c.plan,
-  estado: c.estado === "suspendida" ? "suspendida" : "activa",
+  // "prueba" se conserva: el panel avisa que reels y fondos con IA esperan a que la cuenta se active.
+  estado: c.estado === "suspendida" || c.estado === "prueba" ? c.estado : "activa",
 });
 
 function aPerfil(e: Estudio): FilaCuenta["perfil"] {
@@ -69,10 +70,12 @@ export const repositorioSupabase: Repositorio = {
     return (filas as FilaCuenta[]).map(aEstudio);
   },
   async guardarEstudio(estudio) {
+    // El estado solo viaja si el estudio lo trae: la base lo protege (solo la administración lo cambia) y
+    // una cuenta nueva nace en "prueba", así que mandar "activa" por defecto sería rechazado.
     const cambios = {
       perfil: aPerfil(estudio),
       plan: estudio.plan,
-      estado: estudio.estado ?? "activa",
+      ...(estudio.estado ? { estado: estudio.estado } : {}),
     };
     const actualizadas = comprobar(
       await supabase().from("cuentas").update(cambios).eq("id", estudio.id).select("id"),

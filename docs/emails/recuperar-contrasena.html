@@ -1,0 +1,46 @@
+<!-- Asunto sugerido: Elegí una nueva contraseña para Posty -->
+<!-- Pegar en Supabase: Authentication > Email Templates > Reset password (Supabase puede cambiar el nombre de la pantalla). -->
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elegí una nueva contraseña para Posty</title>
+</head>
+<body style="margin:0;padding:0;background-color:#FFF6EC;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFF6EC" style="background-color:#FFF6EC;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px;">
+        <tr>
+          <td style="padding:0 0 24px 4px;font-family:'Poppins',Arial,Helvetica,sans-serif;font-weight:700;font-size:24px;line-height:32px;color:#1F3A34;">
+            <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background-color:#FFC857;vertical-align:middle;margin-right:8px;">&nbsp;</span>Posty
+          </td>
+        </tr>
+        <tr>
+          <td bgcolor="#FFFFFF" style="background-color:#FFFFFF;border:1px solid #EADFD0;border-radius:16px;padding:40px 36px;">
+            <h1 style="margin:0 0 16px 0;font-family:'Poppins',Arial,Helvetica,sans-serif;font-weight:700;font-size:24px;line-height:32px;color:#1F3A34;">Elegí una nueva contraseña</h1>
+            <p style="margin:0 0 16px 0;font-family:'Inter',Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#1F3A34;">Hola. Recibimos un pedido para cambiar la contraseña de tu cuenta de Posty.</p>
+            <p style="margin:0 0 24px 0;font-family:'Inter',Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#1F3A34;">Tocá el botón y elegí la nueva. Si el enlace ya venció, pedí otro desde la pantalla de ingreso.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
+              <tr>
+                <td bgcolor="#FF6B4A" style="background-color:#FF6B4A;border-radius:999px;padding:14px 28px;">
+                  <a href="{{ .ConfirmationURL }}" target="_blank" style="font-family:'Poppins',Arial,Helvetica,sans-serif;font-weight:700;font-size:16px;line-height:24px;color:#1F3A34;text-decoration:none;display:inline-block;">Elegir nueva contraseña</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:0 0 16px 0;font-family:'Inter',Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#5B6B66;">Si el botón no funciona, copiá esta dirección en el navegador: {{ .ConfirmationURL }}</p>
+            <p style="margin:0;font-family:'Inter',Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#5B6B66;">Si no fuiste vos, ignorá este mail. Tu contraseña no cambia hasta que entres al enlace.</p>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:24px 8px 0 8px;font-family:'Inter',Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#5B6B66;">
+            Posty · Tu contenido, sin vueltas.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

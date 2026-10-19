@@ -24,7 +24,7 @@ Lo que está pendiente de construir está en [`docs/ARQUITECTURA.md`](docs/ARQUI
 
 ## Con clave de IA
 
-- El tope mensual es por **cantidad de pedidos** (150 en Constante, 300 en Imparable) y el costo que se registra es una **estimación por formato**: todavía no se miden los tokens reales.
+- El tope mensual es por **cantidad de pedidos** (100 en Constante, 200 en Imparable) y el costo que se registra es una **estimación por formato**: todavía no se miden los tokens reales.
 - "Completar el mes" hace un pedido por publicación.
 
 ## Cuentas, suspensión y datos

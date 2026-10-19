@@ -1,4 +1,7 @@
 import { autorizarIA } from "@/lib/ia/acceso";
+import { leerJSON, LIMITES } from "@/lib/ia/cuerpo";
+import { acotarJSON, acotarMemoria } from "@/lib/ia/entrada";
+import { perfilDe } from "@/lib/ia/tipos";
 import { limpiarContexto } from "@/lib/contexto-mes";
 import { planificar, type PedidoPropuesta } from "@/lib/ia/planificar";
 import { encuadrar, MAX_ENFOQUE, MAX_INSTRUCCION, MAX_TEMA } from "@/lib/propuesta";
@@ -47,33 +50,39 @@ function esPedido(dato: unknown): dato is PedidoPropuesta {
 }
 
 export async function POST(request: Request) {
-  const cuerpo = await request.json().catch(() => null);
+  const lectura = await leerJSON(request, LIMITES.planificar);
+  if (!lectura.ok) return lectura.respuesta;
+  const cuerpo = lectura.dato;
   if (!esPedido(cuerpo)) return Response.json({ error: "Faltan datos para armar la propuesta." }, { status: 400 });
+  // Sin sesión (la demostración del panel) no se usa la IA: se devuelve la propuesta base.
+  const conSesion = Boolean(request.headers.get("authorization"));
+  const acceso = conSesion ? await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "planificar", { cobra: "texto" }) : null;
+  if (acceso && !acceso.ok) return acceso.respuesta;
+  // Con sesión, la marca es la guardada en la base.
+  const estudio = acceso?.ok && acceso.estudio ? perfilDe(acceso.estudio) : acotarJSON(cuerpo.estudio);
   // Las ideas que llegan del navegador también se encuadran: solo campos conocidos y con su tope.
   const ideas = encuadrar(cuerpo.ideas, cuerpo.ideas, {
     mes: cuerpo.mes,
     desde: cuerpo.desde,
-    areas: cuerpo.estudio.areas,
+    areas: estudio.areas,
     quitar: false,
   });
-  // Sin sesión (la demostración del panel) no se usa la IA: se devuelve la propuesta base.
-  const conSesion = Boolean(request.headers.get("authorization"));
-  const acceso = conSesion ? await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "planificar") : null;
-  if (acceso && !acceso.ok) return acceso.respuesta;
   const correr = async (avisar?: (avance: Avance) => void) => {
-    const { costoUsd, ...respuesta } = await planificar(
+    const { uso, ...respuesta } = await planificar(
       {
-        ...cuerpo,
+        estudio,
+        mes: cuerpo.mes,
+        desde: cuerpo.desde,
         ideas,
         instruccion: cuerpo.instruccion?.trim(),
         charla: cuerpo.charla?.map((m) => ({ rol: m.rol === "usuario" ? "usuario" : "asistente", texto: m.texto })),
         contextoMes: limpiarContexto(cuerpo.contextoMes),
-        memoria: cuerpo.memoria.slice(0, 80),
+        memoria: acotarMemoria(cuerpo.memoria),
       },
       conSesion,
       avisar,
     );
-    if (acceso?.ok) await acceso.registrar("post", costoUsd);
+    if (acceso?.ok) await acceso.registrar(uso, "post");
     return respuesta;
   };
   // Con `progreso`, la respuesta va en flujo para que la pantalla muestre cuánto lleva escrito.

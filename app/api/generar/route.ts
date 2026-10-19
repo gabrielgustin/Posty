@@ -1,10 +1,12 @@
 import { autorizarIA } from "@/lib/ia/acceso";
+import { leerJSON, LIMITES } from "@/lib/ia/cuerpo";
+import { acotarJSON, acotarMemoria } from "@/lib/ia/entrada";
 import { limpiarContexto } from "@/lib/contexto-mes";
 import { falDisponible } from "@/lib/ia/fal";
 import { respuestaEnFlujo } from "@/lib/ia/flujo";
 import type { Avance } from "@/lib/ia/openrouter";
 import { generarTexto, iaDisponible } from "@/lib/ia/generarTexto";
-import type { Solicitud } from "@/lib/ia/tipos";
+import { perfilDe, type Solicitud } from "@/lib/ia/tipos";
 import { MAX_ENFOQUE } from "@/lib/propuesta";
 import { FORMATOS } from "@/lib/tipos";
 
@@ -30,17 +32,33 @@ function esSolicitud(dato: unknown): dato is Solicitud {
 }
 
 export async function POST(request: Request) {
-  const cuerpo = await request.json().catch(() => null);
+  const lectura = await leerJSON(request, LIMITES.generar);
+  if (!lectura.ok) return lectura.respuesta;
+  const cuerpo = lectura.dato;
   // Consulta liviana para que la pantalla sepa si hay IA conectada.
-  if (cuerpo?.consulta === "estado") return Response.json({ ia: iaDisponible(), medios: iaDisponible() && falDisponible() });
+  if ((cuerpo as { consulta?: unknown } | null)?.consulta === "estado") {
+    return Response.json({ ia: iaDisponible(), medios: iaDisponible() && falDisponible() });
+  }
   if (!esSolicitud(cuerpo)) return Response.json({ error: "Faltan datos para generar la pieza." }, { status: 400 });
-  const acceso = await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "generar");
+  const acceso = await autorizarIA(request, (cuerpo.estudio as { id?: unknown }).id, "generar", { cobra: "texto" });
   if (!acceso.ok) return acceso.respuesta;
+  // Con sesión, la marca es la guardada en la base; solo viajan los campos conocidos y con su tope de largo.
+  const solicitud: Solicitud = {
+    estudio: acceso.estudio ? perfilDe(acceso.estudio) : acotarJSON(cuerpo.estudio),
+    tema: cuerpo.tema,
+    formato: cuerpo.formato,
+    area: cuerpo.area.slice(0, 200),
+    comentario: cuerpo.comentario,
+    anterior: cuerpo.anterior === undefined ? undefined : acotarJSON(cuerpo.anterior),
+    memoria: acotarMemoria(cuerpo.memoria),
+    contextoMes: limpiarContexto(cuerpo.contextoMes),
+    enfoque: cuerpo.enfoque,
+    ahorro: cuerpo.ahorro,
+  };
   const correr = async (avisar?: (avance: Avance) => void) => {
-    // Solo viajan los campos conocidos y con su tope de largo.
-    const { costoUsd, tokensCache, ...resultado } = await generarTexto({ ...cuerpo, contextoMes: limpiarContexto(cuerpo.contextoMes) }, avisar);
-    // Se anota con el costo real que informó el proveedor (o la estimación si no hubo llamada).
-    await acceso.registrar(cuerpo.formato, costoUsd, undefined, tokensCache);
+    const { uso, ...resultado } = await generarTexto(solicitud, avisar);
+    // Se anota con el costo y los tokens reales que informó el proveedor (o la estimación si no hubo llamada).
+    await acceso.registrar(uso, cuerpo.formato);
     return resultado;
   };
   // Con `progreso`, la respuesta va en flujo para que la pantalla muestre cuánto lleva escrito.

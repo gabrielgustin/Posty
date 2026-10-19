@@ -3,7 +3,7 @@ import { CATEGORIAS, revisar, type Alerta } from "@/lib/cumplimiento";
 import { FORMATOS, type Contenido, type Formato } from "@/lib/tipos";
 import { describirContexto } from "@/lib/contexto-mes";
 import { contenidoDeEjemplo } from "./ejemplos";
-import { iaDisponible, pedirJSON, sumarUso, motivoDeError, type Avance, type SistemaEnPartes, type Uso } from "./openrouter";
+import { iaDisponible, pedirJSON, SIN_USO, sumarUso, motivoDeError, usoDeError, type Avance, type SistemaEnPartes, type Uso } from "./openrouter";
 import { masParecida, UMBRAL_REPETIDO } from "./similitud";
 
 export { iaDisponible };
@@ -116,8 +116,12 @@ export async function generarTexto(pedida: Solicitud, alAvanzar?: (avance: Avanc
   const s = pedida.ahorro ? { ...pedida, memoria: (pedida.memoria ?? []).slice(0, MEMORIA_AHORRO) } : pedida;
   if (!iaDisponible()) return contenidoDeEjemplo(s);
 
+  // El gasto se va acumulando fuera del try: si algo falla a mitad de camino, lo ya cobrado igual se registra.
+  let uso: Uso = SIN_USO;
   try {
-    let { contenido, uso } = await redactar(s, undefined, undefined, alAvanzar);
+    const primero = await redactar(s, undefined, undefined, alAvanzar);
+    let contenido = primero.contenido;
+    uso = primero.uso;
     // Si el borrador no pasa el chequeo, se pide una sola corrección.
     const alertas = contenido ? revisar(contenido, s.estudio.rubro) : [];
     if (contenido && alertas.length > 0) {
@@ -141,10 +145,11 @@ export async function generarTexto(pedida: Solicitud, alAvanzar?: (avance: Avanc
         console.error("[generarTexto] repetidos", error);
       }
     }
-    if (contenido) return { contenido, origen: "claude", costoUsd: uso.costoUsd, tokensCache: uso.tokensCache };
-    return { ...contenidoDeEjemplo(s), aviso: "La IA no pudo redactar esta pieza. Se usó un texto de ejemplo.", costoUsd: uso.costoUsd };
+    if (contenido) return { contenido, origen: "claude", uso };
+    return { ...contenidoDeEjemplo(s), aviso: "La IA no pudo redactar esta pieza. Se usó un texto de ejemplo.", uso };
   } catch (error) {
     console.error("[generarTexto]", error);
-    return { ...contenidoDeEjemplo(s), aviso: `${motivoDeError(error)} Se usó un texto de ejemplo.`, costoUsd: 0 };
+    const perdido = usoDeError(error);
+    return { ...contenidoDeEjemplo(s), aviso: `${motivoDeError(error)} Se usó un texto de ejemplo.`, uso: perdido ? sumarUso(uso, perdido) : uso };
   }
 }

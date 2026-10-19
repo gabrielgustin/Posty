@@ -4,7 +4,9 @@ import type { Categoria } from "@/lib/fondos/tipos";
 export type Formato = "post" | "carrusel" | "historia" | "reel";
 export type Estado = "pendiente" | "aprobada" | "cambios" | "descartada" | "publicada";
 export type Plan = "inicial" | "avanzado";
-export type EstadoCuenta = "activa" | "suspendida";
+// "prueba": cuenta nueva; el texto anda, pero reels, fondos con IA y fotos inteligentes esperan a que la
+// administración la pase a "activa".
+export type EstadoCuenta = "prueba" | "activa" | "suspendida";
 export type Trato = "vos" | "usted" | "tu";
 export type Emojis = "nunca" | "pocos" | "frecuentes";
 
@@ -53,7 +55,7 @@ export interface Estudio {
   id: string;
   slug: string;
   plan: Plan;
-  // Sin valor equivale a "activa". La baja del dueño la deja en "suspendida".
+  // Sin valor equivale a "activa". Las cuentas nuevas nacen en "prueba". La baja del dueño la deja en "suspendida".
   estado?: EstadoCuenta;
   // Solo en cuentas del plan Multimarcas: cuántas marcas contrató la persona al suscribirse.
   marcasContratadas?: number;

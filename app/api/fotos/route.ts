@@ -1,5 +1,6 @@
 import { autorizarIA } from "@/lib/ia/acceso";
-import { iaDisponible } from "@/lib/ia/openrouter";
+import { leerJSON, LIMITES } from "@/lib/ia/cuerpo";
+import { iaDisponible, MODELO_EMBEDDINGS } from "@/lib/ia/openrouter";
 import { ordenarFotos } from "@/lib/ia/similitud";
 import { describirFoto } from "@/lib/ia/vision";
 
@@ -7,24 +8,35 @@ import { describirFoto } from "@/lib/ia/vision";
 //   describir → una descripción corta de la foto, que se guarda al subirla.
 //   elegir    → ordena las fotos de la marca de la más a la menos cercana a un tema.
 // Sin IA conectada devuelven un resultado neutro, para que la pantalla siga con su reparto normal.
-const URL_PERMITIDA = /^https:\/\/[A-Za-z0-9.-]+\//;
+// Cada pedido descuenta del cupo de fotos del mes (aparte del de texto) y las cuentas en prueba no lo tienen.
+
+// La foto tiene que ser de la carpeta de esta cuenta en nuestro almacenamiento: no se mira cualquier dirección.
+function fotoDeLaCuenta(url: string, cuentaId: string) {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base) return false;
+  return url.startsWith(`${base.replace(/\/+$/, "")}/storage/v1/object/public/fotos/${cuentaId}/`);
+}
 
 export async function POST(request: Request) {
-  const c = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const lectura = await leerJSON(request, LIMITES.fotos);
+  if (!lectura.ok) return lectura.respuesta;
+  const c = lectura.dato as Record<string, unknown> | null;
   if (!c) return Response.json({ error: "Faltan datos." }, { status: 400 });
 
   if (c.accion === "describir") {
     if (!iaDisponible()) return Response.json({ descripcion: "" });
-    if (typeof c.url !== "string" || !URL_PERMITIDA.test(c.url)) return Response.json({ error: "La foto no es válida." }, { status: 400 });
-    const acceso = await autorizarIA(request, c.cuentaId, "foto-describir");
+    if (typeof c.url !== "string" || typeof c.cuentaId !== "string" || !fotoDeLaCuenta(c.url, c.cuentaId)) {
+      return Response.json({ error: "La foto no es válida." }, { status: 400 });
+    }
+    const acceso = await autorizarIA(request, c.cuentaId, "foto-describir", { cobra: "foto" });
     if (!acceso.ok) return acceso.respuesta;
-    if (acceso.plan !== "avanzado") return Response.json({ error: "Las fotos propias son del plan Imparable." }, { status: 403 });
     try {
       const { descripcion, uso } = await describirFoto(c.url);
-      await acceso.registrar(undefined, uso.costoUsd);
+      await acceso.registrar(uso);
       return Response.json({ descripcion });
     } catch (e) {
       console.error("[fotos] describir", e);
+      await acceso.registrar(); // el cupo ya estaba reservado: se cierra
       return Response.json({ descripcion: "" });
     }
   }
@@ -34,18 +46,19 @@ export async function POST(request: Request) {
     const validas = fotos
       .filter((f): f is { id: string; descripcion: string } => typeof f?.id === "string" && typeof f.descripcion === "string")
       .slice(0, 12)
-      .map((f) => ({ id: f.id, descripcion: f.descripcion.slice(0, 300) }));
+      .map((f) => ({ id: f.id.slice(0, 80), descripcion: f.descripcion.slice(0, 300) }));
     const tema = typeof c.tema === "string" ? c.tema.slice(0, 200) : "";
     const neutro = Response.json({ orden: validas.map((f) => f.id) });
     if (!iaDisponible() || validas.length < 2 || tema.trim().length < 3) return neutro;
-    const acceso = await autorizarIA(request, c.cuentaId, "foto-elegir");
+    const acceso = await autorizarIA(request, c.cuentaId, "foto-elegir", { cobra: "foto" });
     if (!acceso.ok) return acceso.respuesta;
     try {
       const { orden, uso } = await ordenarFotos(tema, validas);
-      await acceso.registrar(undefined, uso.costoUsd);
+      await acceso.registrar(uso, undefined, MODELO_EMBEDDINGS);
       return Response.json({ orden });
     } catch (e) {
       console.error("[fotos] elegir", e);
+      await acceso.registrar();
       return neutro;
     }
   }

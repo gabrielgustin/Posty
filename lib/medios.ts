@@ -63,6 +63,16 @@ export interface PedidoVideo {
 export type ResultadoVideo = { ok: true; url: string } | { ok: false; motivo: "tope" | "fallo"; aviso: string };
 
 const ESPERA_MAXIMA = 480_000;
+
+// 429: se llegó al tope del mes. Los demás rechazos (403 plan o cuenta en prueba, 413 imagen muy grande)
+// traen su mensaje en `error`; si el servidor no lo manda, se arma uno según el código.
+const motivoDeVideo = (estado: number): "tope" | "fallo" => (estado === 429 ? "tope" : "fallo");
+export function avisoDeEstado(estado: number, porDefecto: string) {
+  if (estado === 413) return "La imagen es demasiado grande. Probá con otra más chica.";
+  if (estado === 429) return "Vas muy rápido o llegaste al tope de este mes. Probá de nuevo en un rato.";
+  if (estado === 403) return "Esto todavía no está habilitado en tu cuenta.";
+  return porDefecto;
+}
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Pide el clip y espera a que esté listo. `alAvanzar` avisa en qué etapa va.
@@ -73,7 +83,7 @@ export async function generarVideo(
   try {
     const creado = await post<{ trabajo?: unknown }>("/api/medios", { accion: "crear", ...pedido });
     if (!creado.ok) {
-      return { ok: false, motivo: creado.estado === 429 ? "tope" : "fallo", aviso: creado.dato.error ?? "No pudimos pedir el video." };
+      return { ok: false, motivo: motivoDeVideo(creado.estado), aviso: creado.dato.error ?? avisoDeEstado(creado.estado, "No pudimos pedir el video.") };
     }
     const limite = Date.now() + ESPERA_MAXIMA;
     while (Date.now() < limite) {
@@ -83,7 +93,7 @@ export async function generarVideo(
         cuentaId: pedido.cuentaId,
         trabajo: creado.dato.trabajo,
       });
-      if (!r.ok) return { ok: false, motivo: "fallo", aviso: r.dato.error ?? "No pudimos consultar el video." };
+      if (!r.ok) return { ok: false, motivo: "fallo", aviso: r.dato.error ?? avisoDeEstado(r.estado, "No pudimos consultar el video.") };
       if (r.dato.estado === "listo" && r.dato.url) return { ok: true, url: r.dato.url };
       if (r.dato.estado === "fallo") return { ok: false, motivo: "fallo", aviso: r.dato.aviso ?? "No se pudo crear." };
       alAvanzar?.(r.dato.estado === "esperando" ? "esperando" : "armando");
@@ -125,10 +135,14 @@ export async function crearFondoIA(
   marca: PedidoFondoIA["marca"] = { rubro: "", colores: [] },
 ): Promise<ResultadoFondoIA> {
   try {
-    const r = await post<Partial<FondoIA> & { aviso?: string }>("/api/fondos", { cuentaId, piezaId, formato, descripcion, marca });
+    // La marca (rubro y colores) la toma el servidor del perfil guardado: acá ya no viaja.
+    void marca;
+    const r = await post<Partial<FondoIA> & { aviso?: string }>("/api/fondos", { cuentaId, piezaId, formato, descripcion });
     if (r.ok && r.dato.src) return { ok: true, fondo: r.dato as FondoIA };
-    const aviso = r.dato.error ?? r.dato.aviso ?? "No pudimos armar el fondo.";
-    return { ok: false, motivo: r.estado === 429 ? "tope" : r.estado === 503 ? "no-disponible" : "fallo", aviso };
+    const aviso = r.dato.error ?? r.dato.aviso ?? avisoDeEstado(r.estado, "No pudimos armar el fondo.");
+    // 403 (plan o cuenta en prueba) y 503 (sin conexión con el servicio): no se insiste con más fondos.
+    const motivo = r.estado === 429 ? "tope" : r.estado === 503 || r.estado === 403 ? "no-disponible" : "fallo";
+    return { ok: false, motivo, aviso };
   } catch {
     return { ok: false, motivo: "fallo", aviso: "No pudimos conectar. Probá de nuevo." };
   }

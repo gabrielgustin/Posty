@@ -11,7 +11,7 @@ import {
   type PedidoAjuste,
   type RespuestaAjuste,
 } from "./interpretar-ajuste";
-import { iaDisponible, motivoDeError, pedirJSON, SIN_USO, sumarUso, type MensajeIA, type Uso } from "./openrouter";
+import { iaDisponible, motivoDeError, pedirJSON, SIN_USO, sumarUso, usoDeError, type MensajeIA, type Uso } from "./openrouter";
 import { describirPerfil, FORMATO_DE_PIEZA, reglasDe } from "./perfil";
 
 export * from "./interpretar-ajuste";
@@ -87,9 +87,9 @@ Editado a mano (no tocar salvo pedido explícito): ${diseno.editadoAMano.length 
 Pedido: ${p.pedido}`;
 }
 
-export async function ajustarPieza(p: PedidoAjuste): Promise<RespuestaAjuste & { costoUsd: number }> {
+export async function ajustarPieza(p: PedidoAjuste): Promise<RespuestaAjuste & { uso: Uso }> {
   const entrada = entradaDe(p.pieza, p.estudio);
-  if (!iaDisponible()) return { ...interpretar(p, entrada, ajusteDeEjemplo(p, entrada)).respuesta, costoUsd: 0 };
+  if (!iaDisponible()) return { ...interpretar(p, entrada, ajusteDeEjemplo(p, entrada)).respuesta, uso: SIN_USO };
 
   let uso: Uso = SIN_USO;
   const mensajes: MensajeIA[] = [{ role: "user", content: mensajeDe(p, entrada) }];
@@ -99,7 +99,7 @@ export async function ajustarPieza(p: PedidoAjuste): Promise<RespuestaAjuste & {
       uso = sumarUso(uso, r.uso);
       if (!r.dato) break;
       const { respuesta, errores } = interpretar(p, entrada, r.dato);
-      if (errores.length === 0) return { ...respuesta, costoUsd: uso.costoUsd };
+      if (errores.length === 0) return { ...respuesta, uso };
       // Una sola corrección: se le muestra el error y se le pide que lo arregle.
       mensajes.push(
         { role: "assistant", content: JSON.stringify(r.dato) },
@@ -107,9 +107,10 @@ export async function ajustarPieza(p: PedidoAjuste): Promise<RespuestaAjuste & {
       );
     }
   } catch (error) {
-    return { tipo: "error", mensaje: `${motivoDeError(error)} La placa no cambió.`, costoUsd: uso.costoUsd };
+    const perdido = usoDeError(error);
+    return { tipo: "error", mensaje: `${motivoDeError(error)} La placa no cambió.`, uso: perdido ? sumarUso(uso, perdido) : uso };
   }
-  return { tipo: "error", mensaje: "No pudimos interpretar el pedido. La placa no cambió: probá decirlo de otra forma.", costoUsd: uso.costoUsd };
+  return { tipo: "error", mensaje: "No pudimos interpretar el pedido. La placa no cambió: probá decirlo de otra forma.", uso };
 }
 
 // Validación del cuerpo que llega a /api/ajustar.

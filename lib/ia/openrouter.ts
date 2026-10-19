@@ -29,6 +29,10 @@ export interface Uso {
 }
 
 export const SIN_USO: Uso = { costoUsd: 0, tokensEntrada: 0, tokensSalida: 0 };
+
+// Si una llamada falla después de haber gastado (un primer intento ya cobrado y un segundo que se corta),
+// el error lleva lo gastado hasta ahí para que quien llama pueda registrarlo.
+export const usoDeError = (error: unknown): Uso | undefined => (error as { uso?: Uso } | null)?.uso;
 const suma = (a?: number, b?: number) => (a || b ? (a ?? 0) + (b ?? 0) : undefined);
 export const sumarUso = (a: Uso, b: Uso): Uso => ({
   costoUsd: a.costoUsd + b.costoUsd,
@@ -238,30 +242,35 @@ export async function pedirJSON<E extends z.ZodType>({
   void _omitido;
   let uso = SIN_USO;
 
-  for (let intento = 0; intento < Math.max(1, intentos); intento++) {
-    const pedido = {
-      model: modelo,
-      max_tokens: maxTokens,
-      messages: [mensajeDeSistema(sistema), ...mensajes],
-      response_format: { type: "json_schema", json_schema: { name: nombre, strict: true, schema: json } },
-      // Solo proveedores que respeten el esquema; y que informe el costo real de la llamada.
-      provider: { require_parameters: true },
-      usage: { include: true },
-    };
-    const etapaActual = intento === 0 ? etapa : `${etapa} (reintento)`;
-    alAvanzar?.({ etapa: etapaActual, tokens: 0 });
-    const r = alAvanzar
-      ? await llamarEnFlujo(pedido, (caracteres) => alAvanzar({ etapa: etapaActual, tokens: Math.round(caracteres / 3.2) }))
-      : await llamar(pedido);
-    uso = sumarUso(uso, usoDe(r.usage));
-    const mensaje = r.choices?.[0]?.message;
-    if (mensaje?.refusal || r.choices?.[0]?.finish_reason === "content_filter") return { dato: null, uso };
-    try {
-      const validado = esquema.safeParse(JSON.parse(mensaje?.content ?? ""));
-      if (validado.success) return { dato: validado.data, uso };
-    } catch {
-      // JSON roto o cortado: se reintenta una vez.
+  try {
+    for (let intento = 0; intento < Math.max(1, intentos); intento++) {
+      const pedido = {
+        model: modelo,
+        max_tokens: maxTokens,
+        messages: [mensajeDeSistema(sistema), ...mensajes],
+        response_format: { type: "json_schema", json_schema: { name: nombre, strict: true, schema: json } },
+        // Solo proveedores que respeten el esquema; y que informe el costo real de la llamada.
+        provider: { require_parameters: true },
+        usage: { include: true },
+      };
+      const etapaActual = intento === 0 ? etapa : `${etapa} (reintento)`;
+      alAvanzar?.({ etapa: etapaActual, tokens: 0 });
+      const r = alAvanzar
+        ? await llamarEnFlujo(pedido, (caracteres) => alAvanzar({ etapa: etapaActual, tokens: Math.round(caracteres / 3.2) }))
+        : await llamar(pedido);
+      uso = sumarUso(uso, usoDe(r.usage));
+      const mensaje = r.choices?.[0]?.message;
+      if (mensaje?.refusal || r.choices?.[0]?.finish_reason === "content_filter") return { dato: null, uso };
+      try {
+        const validado = esquema.safeParse(JSON.parse(mensaje?.content ?? ""));
+        if (validado.success) return { dato: validado.data, uso };
+      } catch {
+        // JSON roto o cortado: se reintenta una vez.
+      }
     }
+  } catch (error) {
+    if (error instanceof Error) (error as Error & { uso?: Uso }).uso = uso;
+    throw error;
   }
   return { dato: null, uso };
 }

@@ -18,7 +18,11 @@ async function enviar<T>(ruta: string, cuerpo: unknown, error: string): Promise<
     headers,
     body: JSON.stringify(cuerpo),
   });
-  if (!respuesta.ok) throw new Error(error);
+  if (!respuesta.ok) {
+    // Los rechazos por tope, ritmo, tamaño o plan traen un mensaje claro para la persona.
+    const detalle = (await respuesta.json().catch(() => null)) as { error?: string } | null;
+    throw new Error([403, 413, 429].includes(respuesta.status) && detalle?.error ? detalle.error : error);
+  }
   return respuesta.json();
 }
 
