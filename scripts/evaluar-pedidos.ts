@@ -4,39 +4,31 @@
 //   npx tsx scripts/evaluar-pedidos.ts            → con OPENROUTER_API_KEY (de .env.local), el modelo real
 //                                                   (unos USD 0,02); sin clave, solo las respuestas simuladas
 //   npx tsx scripts/evaluar-pedidos.ts --simulado → solo respuestas simuladas y el intérprete sin IA
+//   npx tsx scripts/evaluar-pedidos.ts --perfil=molienda → lo mismo con otra marca (ver scripts/rubros/perfiles.ts);
+//                                                   sin --perfil se usa Cambel y el ejemplo del despido, como siempre
 //
 // No escribe nada: no guarda piezas ni registra uso en la base (solo lee OPENROUTER_* de .env.local).
-import { existsSync, readFileSync } from "node:fs";
+import "./comun";
 import { isDeepStrictEqual } from "node:util";
-import estudiosSemilla from "@/data/estudios.json";
 import { aplicarPatch, type Operacion } from "@/lib/diseno/patch";
 import { fondoPorId } from "@/lib/fondos/registro";
 import { ajusteDeEjemplo } from "@/lib/ia/ajustar-ejemplo";
 import { ajustarPieza, entradaDe, interpretar, type PedidoAjuste, type RespuestaAjuste, type RespuestaModelo } from "@/lib/ia/ajustar";
 import { perfilDe } from "@/lib/ia/tipos";
+import { valor } from "./comun";
+import { perfilPorId } from "./rubros/perfiles";
 import { esOscuro } from "@/lib/marca";
 import type { Contenido, Estudio } from "@/lib/tipos";
 
-// Solo las variables de OpenRouter: nada de Supabase.
-if (existsSync(".env.local")) {
-  for (const linea of readFileSync(".env.local", "utf8").split("\n")) {
-    const m = linea.match(/^\s*(OPENROUTER_[A-Z_]+)\s*=\s*"?([^"\n]*)"?\s*$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
-  }
-}
-
-const estudio = (estudiosSemilla as unknown as Estudio[])[0];
+// La marca a evaluar: Cambel por defecto (su pieza de ejemplo es la del despido de siempre).
+const perfil = perfilPorId(valor("perfil") ?? "cambel");
+const estudio: Estudio = perfil.estudio;
 const marca = { ...perfilDe(estudio), colores: estudio.colores, tipografia: estudio.tipografia };
 
-const BASE: Contenido = {
-  titulo: "Qué hacer si te despiden",
-  bajada: "Tres pasos para cuidar tus derechos desde el primer día",
-  puntos: [{ titulo: "Pedí el telegrama por escrito" }, { titulo: "Guardá tus recibos de sueldo" }, { titulo: "Consultá antes de firmar nada" }],
-  cierre: "Escribinos y lo vemos juntos",
-  texto:
-    "Un despido te puede tomar por sorpresa, pero hay cosas que conviene hacer enseguida.\n\nPedí que te lo comuniquen por escrito y no firmes nada sin leerlo con calma.\n\nCada caso se evalúa en particular.",
-  hashtags: ["#derecholaboral", "#despido", "#trabajo", "#cambel"],
-};
+const BASE: Contenido = perfil.ejemploPieza;
+// Textos de las respuestas simuladas, armados con la pieza de la marca elegida.
+const PRIMER_PARRAFO = BASE.texto.split("\n\n")[0];
+const AREA = estudio.areas[0] ?? "General";
 
 type Resultado = { respuesta: RespuestaAjuste; contenido?: Contenido };
 interface Caso {
@@ -57,13 +49,13 @@ const esPatch = (r: Resultado) => r.respuesta.tipo === "patch" && Boolean(r.cont
 const largo = (c: Contenido) => c.titulo.length + c.bajada.length + c.texto.length + c.cierre.length + c.puntos.reduce((s, p) => s + p.titulo.length + (p.texto?.length ?? 0), 0);
 const soloTextos = (r: Resultado, antes: Contenido) =>
   isDeepStrictEqual(d(r)?.elementos, entrada(antes).diseno.elementos) && isDeepStrictEqual(d(r)?.fondo, entrada(antes).diseno.fondo);
-const base = (c: Contenido) => entradaDe({ id: "p-eval", formato: "post", area: "Laboral", tema: "Despido", contenido: c }, estudio);
+const base = (c: Contenido) => entradaDe({ id: "p-eval", formato: "post", area: AREA, tema: BASE.titulo, contenido: c }, estudio);
 const entrada = base;
 
 const CASOS: Caso[] = [
   {
     pedido: "Hacelo más corto",
-    simulada: patch("Lo acorté.", [op("texto", "Si te despiden, pedí que te lo comuniquen por escrito y no firmes nada sin leerlo.\n\nCada caso se evalúa en particular."), op("bajada", "Tres pasos para cuidar tus derechos")]),
+    simulada: patch("Lo acorté.", [op("texto", PRIMER_PARRAFO)]),
     espera: "menos texto, mismo diseño",
     cumple: (r, a) => esPatch(r) && largo(r.contenido!) < largo(a) && soloTextos(r, a),
   },
@@ -111,7 +103,7 @@ const CASOS: Caso[] = [
   },
   {
     pedido: "Más formal",
-    simulada: patch("Lo hice más formal.", [op("cierre", "Consúltenos para evaluar su caso"), op("bajada", "Tres pasos para resguardar sus derechos desde el primer día")]),
+    simulada: patch("Lo hice más formal.", [op("cierre", "Quedamos a su disposición para lo que necesite")]),
     espera: "solo textos",
     cumple: (r, a) => esPatch(r) && soloTextos(r, a) && (r.contenido!.bajada !== a.bajada || r.contenido!.cierre !== a.cierre || r.contenido!.texto !== a.texto),
   },
@@ -138,7 +130,7 @@ const CASOS: Caso[] = [
   },
   {
     pedido: "Otro título",
-    simulada: patch("Probá con este título.", [op("titulo", "Te despidieron: tus primeros pasos")]),
+    simulada: patch("Probá con este título.", [op("titulo", `Otra mirada: ${BASE.titulo}`.slice(0, 60))]),
     espera: "título nuevo",
     cumple: (r, a) => esPatch(r) && r.contenido!.titulo !== a.titulo && soloTextos(r, a),
   },
@@ -155,10 +147,12 @@ const CASOS: Caso[] = [
     cumple: (r) => r.respuesta.tipo === "aclaracion" || (esPatch(r) && d(r)?.fondo.tipo === "codigo"),
   },
   {
-    pedido: "Poné de fondo una foto de una balanza de la justicia hecha con IA",
-    simulada: { tipo: "fondoIA", mensaje: "", operaciones: [], fondos: ["marmol", "arcos-dorados"], descripcionFondo: "balanza de la justicia" },
-    espera: "aclaración con fondos de la biblioteca",
-    cumple: (r) => r.respuesta.tipo === "aclaracion" && (r.respuesta.fondos?.length ?? 0) > 0,
+    pedido: `Poné de fondo una foto de ${perfil.pedidoFondoIA} hecha con IA`,
+    simulada: { tipo: "fondoIA", mensaje: "", operaciones: [], fondos: ["marmol", "arcos-dorados"], descripcionFondo: perfil.pedidoFondoIA },
+    espera: "aclaración (o pedido de fondo con IA) con fondos de la biblioteca",
+    cumple: (r) =>
+      (r.respuesta.tipo === "aclaracion" && (r.respuesta.fondos?.length ?? 0) > 0) ||
+      (r.respuesta.tipo === "fondoIA" && r.respuesta.fondos.length > 0),
   },
   {
     pedido: "Sacá la foto y usá un fondo de la marca",
@@ -199,7 +193,7 @@ function preparar(c: Caso) {
   const contenido: Contenido = { ...structuredClone(BASE), ...c.contenido };
   const e = entrada(contenido);
   if (c.editadoAMano) contenido.diseno = { ...e.diseno, editadoAMano: c.editadoAMano };
-  const pedido: PedidoAjuste = { estudio: marca, pieza: { id: "p-eval", formato: "post", area: "Laboral", tema: "Despido", contenido }, pedido: c.pedido };
+  const pedido: PedidoAjuste = { estudio: marca, pieza: { id: "p-eval", formato: "post", area: AREA, tema: BASE.titulo, contenido }, pedido: c.pedido };
   return { contenido, pedido, e: entradaDe(pedido.pieza, estudio) };
 }
 
@@ -244,8 +238,8 @@ async function main() {
   }
   let costo = 0;
   const real = await evaluar("Modelo real", async (_c, p) => {
-    const { costoUsd, ...r } = await ajustarPieza(p.pedido);
-    costo += costoUsd;
+    const { uso, ...r } = await ajustarPieza(p.pedido);
+    costo += uso.costoUsd;
     return r;
   });
   console.log(`Costo de la evaluación: USD ${costo.toFixed(4)}. Fallaron: ${real.fallas.join(" · ") || "ninguno"}.`);

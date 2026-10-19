@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "evaluar:pedidos": "tsx scripts/evaluar-pedidos.ts"
+    "evaluar:pedidos": "tsx scripts/evaluar-pedidos.ts",
+    "evaluar:rubros": "tsx scripts/evaluar-rubros.ts"
   },
   "dependencies": {
     "@fontsource-variable/bitter": "^5.3.0",
