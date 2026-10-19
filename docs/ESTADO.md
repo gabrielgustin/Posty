@@ -67,6 +67,7 @@ Cuentas existentes en la base: `cambel` (Imparable, cuenta de prueba "Red Juríd
 **Tanda 4 (al final, a pedido de Gabriel)**: **Mercado Pago**. Plan: suscripción sin plan asociado con `start_date = pruebaHasta` (primer mes gratis; a confirmar en el entorno de pruebas de MP), webhook con verificación de firma `x-signature` (HMAC-SHA256), tarea diaria que suspende o reactiva (`cuentas.estado`), tablas `suscripciones`/`cobros` + `eventos_cobro`, monto siempre calculado en el servidor (`precioCm` en Multimarcas). **Decisión tomada**: se usa la clave secreta de Supabase solo en el servidor, aislada en `lib/supabase/servidor.ts`. Credenciales las crea Gabriel.
 **Gabriel, a mano** (`docs/PUESTA-A-PUNTO.md`): URL de redirección y plantillas de email en Supabase, SMTP con Resend, Vercel Pro, límites de gasto en OpenRouter y fal, regla de WAF.
 **Pruebas reales pendientes** (con su OK de gasto): fondos con IA en una cuenta Imparable activa (hasta 10 intentos, ≈ USD 0,10), caché de prompts, pautas, reel de 5 s (≈ 0,35).
+**Lanzamiento cerrado**: guía en `docs/LANZAMIENTO-CERRADO.md` (alta por enlace privado con `NEXT_PUBLIC_REGISTRO_REAL=1`; cobros manuales desde `/admin`). Mejora pendiente chica: *cambiar contraseña* en Perfil → Mis datos (hoy no existe).
 **Otros**: video 16:9 y sonido, revisión legal de términos y privacidad, factura electrónica, publicación directa en Instagram (requiere app aprobada por Meta).
 
 ## 6. Decisiones ya tomadas (no reabrir sin motivo)
