@@ -2,6 +2,8 @@ import estudiosSemilla from "@/data/estudios.json";
 import piezasSemilla from "@/data/piezas.json";
 import { revisar } from "@/lib/cumplimiento";
 import { parecido, sobreElMismoTema, tituloRepetido, type Recuerdo } from "@/lib/memoria";
+import { recortarTitulo } from "@/lib/planificador";
+import { bajadasDe, cierreDe, consejosDe, esJuridico, tipoDeRubro } from "@/lib/rubros";
 import { normalizar } from "@/lib/texto";
 import type { Contenido } from "@/lib/tipos";
 import { MAX_PUNTOS, type Perfil, type Resultado, type Solicitud } from "./tipos";
@@ -185,7 +187,7 @@ const tratoDe = (trato: string): Trato => (trato === "usted" ? "usted" : "vos");
 const BANCO: Ejemplo[] = [
   ...EXTRAS,
   ...piezasSemilla
-    .filter((p) => revisar(p.contenido).length === 0)
+    .filter((p) => revisar(p.contenido, "Estudio jurídico").length === 0)
     .map((p) => ({
       tema: p.tema,
       trato: tratoDe(estudiosSemilla.find((e) => e.id === p.estudioId)?.voz.trato ?? "vos"),
@@ -193,7 +195,9 @@ const BANCO: Ejemplo[] = [
     })),
 ];
 
-function buscar(tema: string, trato: Trato): Ejemplo | null {
+// El banco de textos es de un estudio jurídico: solo se usa para ese rubro.
+function buscar(tema: string, trato: Trato, rubro: string): Ejemplo | null {
+  if (!esJuridico(rubro)) return null;
   let mejor: Ejemplo | null = null;
   let puntaje = 0;
   for (const candidato of BANCO) {
@@ -207,39 +211,56 @@ function buscar(tema: string, trato: Trato): Ejemplo | null {
   return puntaje >= 0.5 ? mejor : null;
 }
 
+const claveDe = (texto: string) => [...texto].reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+const aEtiqueta = (texto: string) =>
+  "#" +
+  texto
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .split(" ")
+    .filter(Boolean)
+    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+    .join("");
+
+// Entre 4 y 6 etiquetas: el área, el rubro, palabras del tema y la marca.
+function etiquetasDe(s: Solicitud) {
+  const palabras = normalizar(s.tema)
+    .split(/[^a-z0-9ñ]+/)
+    .filter((p) => p.length >= 6)
+    .slice(0, 2);
+  const crudas = [s.area, s.estudio.rubro, ...palabras, s.estudio.nombre].map(aEtiqueta).filter((e) => e.length > 2 && e.length <= 30);
+  const vistas = new Set<string>();
+  return crudas.filter((e) => !vistas.has(e.toLowerCase()) && vistas.add(e.toLowerCase())).slice(0, 5);
+}
+
+// Texto neutro cuando no hay IA ni un ejemplo del rubro: habla del área de la marca y de lo que la distingue,
+// con consejos del tipo de negocio y sin aclaraciones legales.
 function generico(s: Solicitud, trato: Trato): Contenido {
-  const vos = trato === "vos";
-  const etiqueta =
-    "#" +
-    s.area
-      .replace(/[^\p{L}\p{N}]+/gu, " ")
-      .trim()
-      .split(" ")
-      .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-      .join("");
+  const tipo = tipoDeRubro(s.estudio.rubro);
+  const consejos = consejosDe(s.estudio.rubro, trato);
+  const clave = claveDe(s.tema);
+  // Tres consejos del tipo de negocio, distintos según el tema: dos piezas seguidas no repiten los mismos.
+  const inicio = clave % consejos.length;
+  const paso = 1 + (Math.floor(clave / consejos.length) % 2);
+  const elegidos = [0, 1, 2].map((n) => consejos[(inicio + n * paso) % consejos.length]);
+  const bajadas = bajadasDe(s.estudio.rubro, trato);
+  const area = s.area || s.estudio.areas[0] || s.estudio.rubro;
+  const diferencial = s.estudio.diferenciales[0]?.trim();
+  const primero: [string, string] = [recortarTitulo(area, 32), recortarTitulo(`Lo que ofrecemos en ${area}.`, 70)];
+  const aclaracion = s.estudio.aclaracion.trim();
+  const parrafos = [
+    `${s.tema}: lo contamos desde ${area}.${diferencial ? ` Lo que nos distingue: ${diferencial}.` : ""}`,
+    tipo.cierre[trato],
+    aclaracion,
+  ].filter(Boolean);
   return {
-    titulo: s.tema,
-    bajada: vos ? "Lo básico que conviene saber." : "Aspectos generales a tener en cuenta.",
-    puntos: vos
-      ? [
-          { titulo: "Informate antes de decidir", texto: "Entender el tema es el primer paso." },
-          { titulo: "Reuní la información", texto: "Tené a mano los datos y comprobantes que hagan falta." },
-          { titulo: "Prestá atención a los tiempos", texto: "Decidir con anticipación siempre da más opciones." },
-          { titulo: "Consultá tu situación", texto: "Los detalles de cada situación cambian la respuesta." },
-        ]
-      : [
-          { titulo: "Infórmese antes de decidir", texto: "Comprender el tema es el primer paso." },
-          { titulo: "Reúna la información", texto: "Tenga a mano los datos y comprobantes necesarios." },
-          { titulo: "Atienda los tiempos", texto: "Decidir con anticipación siempre brinda más opciones." },
-          { titulo: "Solicite asesoramiento", texto: "Los detalles de cada situación modifican la respuesta." },
-        ],
-    cierre: s.estudio.voz.llamado || (vos ? "Escribinos y lo vemos juntos." : "Estamos a disposición para asesorarlo."),
-    texto: `${s.tema}: un tema sobre el que conviene informarse con tiempo. ${
-      vos
-        ? "Reuní la información, prestá atención a los tiempos y consultá antes de tomar una decisión."
-        : "Reúna la información, atienda los tiempos y solicite asesoramiento antes de tomar una decisión."
-    }\n\n${ACLARACION}`,
-    hashtags: [etiqueta],
+    titulo: recortarTitulo(s.tema, 60),
+    bajada: bajadas[clave % bajadas.length],
+    puntos: [primero, ...elegidos].map(([titulo, texto]) => ({ titulo, texto })),
+    cierre: s.estudio.voz.llamado || cierreDe(s.estudio.rubro, trato),
+    texto: parrafos.join("\n\n"),
+    hashtags: etiquetasDe(s),
   };
 }
 
@@ -260,7 +281,8 @@ export function aplicarCambios(c: Contenido, pedido: string): Contenido {
 // Otro título para volver sobre un tema sin repetir la pieza anterior.
 export function otroTitulo(temaCompleto: string, actual: string, cantidad: number, memoria: Recuerdo[], trato: Trato) {
   // "Renuncia al trabajo: cómo se comunica" → "Renuncia al trabajo", para no encadenar dos puntos.
-  const tema = temaCompleto.split(":")[0].trim();
+  // El tema se acorta para que el título entre en los 60 caracteres con cualquier sufijo.
+  const tema = recortarTitulo(temaCompleto.split(":")[0].trim(), 34);
   const opciones =
     trato === "vos"
       ? [`${tema}: lo que tenés que saber`, `${tema}, en ${cantidad} claves`, `Preguntas frecuentes: ${tema}`, `${tema}, explicado simple`]
@@ -287,17 +309,36 @@ function conPerfil(c: Contenido, perfil: Perfil): Contenido {
     .replace("Este contenido es orientativo y no reemplaza el asesoramiento legal.", ACLARACION)
     .replace(ACLARACION, perfil.aclaracion.trim())
     .trim();
-  return { ...c, texto, hashtags: [...new Set([...c.hashtags, ...perfil.hashtagsFijos])] };
+  // Hasta 6 etiquetas: las fijas de la marca siempre quedan y se sacan primero las últimas de las propias.
+  const fijas = perfil.hashtagsFijos;
+  const propias = c.hashtags.filter((h) => !fijas.includes(h));
+  const hashtags = [...new Set([...c.hashtags.filter((h) => fijas.includes(h)), ...propias, ...fijas])];
+  while (hashtags.length > 6) {
+    const sobra = [...hashtags].reverse().find((h) => !fijas.includes(h));
+    if (!sobra) break;
+    hashtags.splice(hashtags.indexOf(sobra), 1);
+  }
+  return { ...c, texto, hashtags };
 }
 
 export function contenidoDeEjemplo(s: Solicitud): Resultado {
   const trato = tratoDe(s.estudio.voz.trato);
-  const hallado = buscar(s.tema, trato);
+  const hallado = buscar(s.tema, trato, s.estudio.rubro);
   let contenido = hallado ? structuredClone(hallado.contenido) : generico(s, trato);
   if (s.comentario) contenido = aplicarCambios(contenido, s.comentario);
   const memoria = [...(s.memoria ?? [])];
   if (s.anterior) memoria.push({ tema: s.tema, titulo: s.anterior.titulo, formato: s.formato, fecha: "" });
   contenido = sinRepetir(contenido, s.tema, memoria, trato);
   contenido.puntos = contenido.puntos.slice(0, MAX_PUNTOS[s.formato]);
+  // El carrusel pide 4 puntos como mínimo y la historia y el reel, 3: si el texto prearmado trae menos, se completa.
+  const minimo = { post: 0, carrusel: 4, historia: 3, reel: 3 }[s.formato];
+  if (contenido.puntos.length < minimo) {
+    for (const [titulo, texto] of consejosDe(s.estudio.rubro, trato)) {
+      if (contenido.puntos.length >= minimo) break;
+      if (!contenido.puntos.some((p) => p.titulo === titulo)) contenido.puntos.push({ titulo, texto });
+    }
+  }
+  // En los posts los puntos van solo con título; el texto de cada punto es del carrusel, la historia y el reel.
+  if (s.formato === "post") contenido.puntos = contenido.puntos.map((p) => ({ titulo: p.titulo }));
   return { contenido: conPerfil(contenido, s.estudio), origen: hallado ? "ejemplo" : "generico" };
 }

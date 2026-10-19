@@ -8,7 +8,7 @@ import { Cumplimiento } from "@/components/cumplimiento";
 import { MarcoInstagram } from "@/components/instagram/marco";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, CAMPO, COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
-import { revisar } from "@/lib/cumplimiento";
+import { hayBloqueo, revisar } from "@/lib/cumplimiento";
 import { fechaCorta, fechaLarga } from "@/lib/fechas";
 import { guionDe } from "@/lib/piezas";
 import { porRevisar, type Pieza } from "@/lib/tipos";
@@ -38,6 +38,8 @@ function Bandeja() {
   const lista = verTodas ? piezas : pendientes;
   const pieza = lista.find((p) => p.id === elegida) ?? lista[0] ?? null;
   const alertas = useMemo(() => (pieza ? revisar(pieza.contenido, estudio?.rubro) : []), [pieza, estudio?.rubro]);
+  // Solo las alertas que bloquean impiden aprobar; las que avisan se muestran pero dejan seguir.
+  const bloquea = hayBloqueo(alertas);
 
   if (!estudio) return null;
 
@@ -60,7 +62,7 @@ function Bandeja() {
   }
 
   function aprobar() {
-    if (!pieza || alertas.length > 0) return;
+    if (!pieza || bloquea) return;
     guardarPieza({ ...pieza, estado: "aprobada" }, "aprobada");
     setAviso(`¡Listo! “${pieza.tema}” sale el ${fechaCorta(pieza.fecha)} a las ${pieza.hora}. Ya la tenés en Entrega.`);
     if (!verTodas) siguienteDe(pieza);
@@ -149,7 +151,7 @@ function Bandeja() {
           <nav aria-label="Piezas" className="hidden flex-col gap-1.5 lg:flex">
             {lista.map((p) => {
               const activa = p.id === pieza.id;
-              const conAlerta = porRevisar(p) && revisar(p.contenido, estudio.rubro).length > 0;
+              const conAlerta = porRevisar(p) && hayBloqueo(revisar(p.contenido, estudio.rubro));
               return (
                 <button
                   key={p.id}
@@ -262,8 +264,8 @@ function Bandeja() {
                     <Boton
                       variante="primario"
                       onClick={aprobar}
-                      disabled={alertas.length > 0}
-                      title={alertas.length > 0 ? "No se puede aprobar hasta corregir las alertas" : undefined}
+                      disabled={bloquea}
+                      title={bloquea ? "No se puede aprobar hasta corregir las alertas" : undefined}
                       className="px-2"
                     >
                       <Icono nombre="check" className="size-4" />

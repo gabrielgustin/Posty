@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { CATEGORIAS, revisar, type Alerta } from "@/lib/cumplimiento";
+import { bloqueos, CATEGORIAS, hayBloqueo, revisar, type Alerta } from "@/lib/cumplimiento";
+import { guiaDelRubro } from "@/lib/rubros";
 import { FORMATOS, type Contenido, type Formato } from "@/lib/tipos";
 import { describirContexto } from "@/lib/contexto-mes";
 import { contenidoDeEjemplo } from "./ejemplos";
@@ -48,11 +49,13 @@ export function sistema(s: Solicitud): SistemaEnPartes {
   return {
     estable: `${OFICIO}
 
-Reglas de cumplimiento del rubro (una pieza que las rompe no se puede publicar)
-${reglasDe(s.estudio.rubro)}
+Reglas de cumplimiento del rubro (las que no dicen "recomendación" bloquean: una pieza que las rompe no se puede publicar)
+${reglasDe(s.estudio.rubro) || "- Sin reglas especiales."}
 Si el tema pedido coincide con un tema prohibido de la marca, escribí igual una pieza general sobre el área, sin tocar lo prohibido.
 
 ${FORMATO_DE_PIEZA}
+
+${guiaDelRubro(s.estudio.rubro)}
 
 Perfil de la marca
 ${describirPerfil(s.estudio)}`,
@@ -123,7 +126,7 @@ export async function generarTexto(pedida: Solicitud, alAvanzar?: (avance: Avanc
     let contenido = primero.contenido;
     uso = primero.uso;
     // Si el borrador no pasa el chequeo, se pide una sola corrección.
-    const alertas = contenido ? revisar(contenido, s.estudio.rubro) : [];
+    const alertas = contenido ? bloqueos(revisar(contenido, s.estudio.rubro)) : [];
     if (contenido && alertas.length > 0) {
       const segunda = await redactar(s, alertas, undefined, alAvanzar);
       uso = sumarUso(uso, segunda.uso);
@@ -138,7 +141,7 @@ export async function generarTexto(pedida: Solicitud, alAvanzar?: (avance: Avanc
         if (m.recuerdo && m.parecido >= UMBRAL_REPETIDO) {
           const otra = await redactar(s, undefined, `${m.recuerdo.tema} — ${m.recuerdo.titulo}`, alAvanzar);
           uso = sumarUso(uso, otra.uso);
-          if (otra.contenido && revisar(otra.contenido, s.estudio.rubro).length === 0) contenido = otra.contenido;
+          if (otra.contenido && !hayBloqueo(revisar(otra.contenido, s.estudio.rubro))) contenido = otra.contenido;
         }
       } catch (error) {
         // Sin esta revisión la pieza igual sirve: el chequeo de repetidos no debe frenar nada.

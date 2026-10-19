@@ -17,7 +17,7 @@ import {
   type Paso,
 } from "@/components/progreso-ia";
 import { Boton, CAMPO, Icono } from "@/components/ui";
-import { revisar } from "@/lib/cumplimiento";
+import { hayBloqueo, revisar } from "@/lib/cumplimiento";
 import { copiar, descargarTodo, descripcionDe } from "@/lib/exportar";
 import { fechaCorta } from "@/lib/fechas";
 import { FORMATOS, porRevisar, type Pieza } from "@/lib/tipos";
@@ -104,6 +104,9 @@ export function PiezasDelMes({
   const alertas =
     actual && estudio ? revisar(actual.contenido, estudio.rubro) : [];
 
+  // Solo las alertas que bloquean impiden aprobar; las que avisan se muestran pero dejan seguir.
+  const bloquea = hayBloqueo(alertas);
+
   const propio = borrador.id === (actual?.id ?? null);
   const pedido = propio ? borrador.texto : "";
   const confirmarTema = propio && borrador.tema;
@@ -134,7 +137,7 @@ export function PiezasDelMes({
   }
 
   function aprobar(pieza: Pieza) {
-    if (revisar(pieza.contenido, estudio!.rubro).length > 0) return;
+    if (hayBloqueo(revisar(pieza.contenido, estudio!.rubro))) return;
     guardarPieza({ ...pieza, estado: "aprobada" }, "aprobada");
     setAviso(`Aprobaste “${pieza.tema}”.`);
     siguientePorRevisar(pieza);
@@ -142,7 +145,7 @@ export function PiezasDelMes({
 
   function aprobarTodas() {
     const sinAlertas = porAprobar.filter(
-      (p) => revisar(p.contenido, estudio!.rubro).length === 0,
+      (p) => !hayBloqueo(revisar(p.contenido, estudio!.rubro)),
     );
     sinAlertas.forEach((p) =>
       guardarPieza({ ...p, estado: "aprobada" }, "aprobada"),
@@ -470,11 +473,11 @@ export function PiezasDelMes({
                       <Boton
                         variante="primario"
                         className="min-h-12 w-full"
-                        disabled={alertas.length > 0 || !!rehaciendo}
+                        disabled={bloquea || !!rehaciendo}
                         onClick={() => aprobar(actual)}
                       >
                         <Icono nombre="check" className="size-4" />
-                        {alertas.length > 0
+                        {bloquea
                           ? "Corregí lo marcado para aprobarla"
                           : "Me gusta, aprobar"}
                       </Boton>
@@ -494,7 +497,7 @@ export function PiezasDelMes({
                       </p>
                       <div className="mt-2.5 flex flex-wrap gap-1.5">
                         {(alertas.length > 0
-                          ? ["Corregí lo marcado por el chequeo", ...AJUSTES]
+                          ? [bloquea ? "Corregí lo marcado por el chequeo" : "Revisá las frases marcadas", ...AJUSTES]
                           : AJUSTES
                         ).map((a) => (
                           <button

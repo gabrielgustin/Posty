@@ -24,6 +24,18 @@ const AFINIDAD: Record<string, Categoria[]> = {
 };
 const AFINIDAD_BASE: Categoria[] = ["minimalista", "geometrico", "textura"];
 
+// Fondos afines por rubro, además de los que el propio fondo declara en su catálogo: completa a los rubros
+// que no tenían ninguno (Automotor, Servicios profesionales, Otro) o tenían uno solo.
+const AFINIDAD_POR_RUBRO: Record<string, string[]> = {
+  Automotor: ["franja-lateral", "diagonal-dividida", "rayas-anchas", "trama-diagonal", "conico-brillo"],
+  "Servicios profesionales": ["marco-fino", "lineas-finas", "esquina-acento", "cuadricula"],
+  Otro: ["liso-suave", "punto-focal", "velo-profundo", "degradado-marca"],
+  "Consultoría y negocios": ["lineas-finas", "cuadricula", "velo-profundo"],
+  "Fotografía y video": ["grano", "luz-lateral", "velo-profundo"],
+  "Logística y transporte": ["franja-lateral", "rayas-anchas", "diagonal-dividida"],
+  "ONG y fundaciones": ["ondas-suaves", "hojas", "punto-focal"],
+};
+
 export function categoriasDe(estudio: Pick<Estudio, "tipografia">): Categoria[] {
   return AFINIDAD[estudio.tipografia] ?? AFINIDAD_BASE;
 }
@@ -52,7 +64,7 @@ function puntaje(
   // Con una categoría preferida todos los candidatos son de ella: manda sobre la afinidad por tipografía.
   const afinidad = preferida ? 0 : categoriasDe(estudio).indexOf(def.categoria);
   let p = afinidad === -1 ? 0 : [2, 1.5, 1][afinidad];
-  if (def.rubros?.includes(estudio.rubro)) p += 1.5;
+  if (def.rubros?.includes(estudio.rubro) || AFINIDAD_POR_RUBRO[estudio.rubro]?.includes(def.id)) p += 1.5;
   p -= 3 * usados.filter((id) => id === def.id).length;
   if (ultimo && PORCATEGORIA.get(ultimo) === def.categoria) p -= 1;
   return p + azarDe(`${semilla}:${def.id}`) * 1.2;

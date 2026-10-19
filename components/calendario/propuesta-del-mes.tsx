@@ -318,6 +318,7 @@ export function PropuestaDelMes(props: Propiedades) {
                     {s.filas.map(({ idea, historia }) =>
                       historia ? (
                         <FilaHistoria
+                          rubro={estudio.rubro}
                           key={historia.id}
                           historia={historia}
                           bloqueada={ocupada}
@@ -470,11 +471,13 @@ export function PropuestaDelMes(props: Propiedades) {
 
 function FilaHistoria({
   historia,
+  rubro,
   bloqueada,
   onTipo,
   onQuitar,
 }: {
   historia: HistoriaPlan;
+  rubro?: string;
   bloqueada: boolean;
   onTipo(tipo: TipoHistoria): void;
   onQuitar(): void;
@@ -490,7 +493,7 @@ function FilaHistoria({
           <Icono nombre="historia" className="size-3.5" />
           Historia
         </span>
-        <span className="block truncate text-sm leading-snug">{describirHistoria(historia)}</span>
+        <span className="block truncate text-sm leading-snug">{describirHistoria(historia, rubro)}</span>
       </span>
       <select
         value={historia.tipo}

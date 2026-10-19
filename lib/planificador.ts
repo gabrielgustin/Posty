@@ -1,6 +1,7 @@
 import { hoyISO, semanasDelMes } from "@/lib/fechas";
 import { sobreElMismoTema, type Recuerdo } from "@/lib/memoria";
-import { esPublicacion, PLANES, type Contenido, type Estudio, type Formato, type Pieza } from "@/lib/tipos";
+import { invitacionDe } from "@/lib/rubros";
+import { esPublicacion, PLANES, type Contenido, type Estudio, type Formato, type Pieza, type Punto } from "@/lib/tipos";
 
 // Arma la planificación del mes según el plan contratado: cuántas
 // publicaciones, historias y reels faltan y en qué días conviene ubicarlos.
@@ -94,8 +95,33 @@ export function temasEnOrden(estudio: Estudio, memoria: Recuerdo[]) {
   return [...estudio.temasPermitidos].sort((a, b) => ultimoUso(a).localeCompare(ultimoUso(b)));
 }
 
+// Las historias muestran el título en letra grande: se recorta (sin cortar palabras) a lo que entra.
+export const MAX_TITULO_HISTORIA = 32;
+export function recortarTitulo(texto: string, max = MAX_TITULO_HISTORIA) {
+  const limpio = texto.replace(/\s+/g, " ").trim();
+  if (limpio.length <= max) return limpio;
+  const corte = limpio.slice(0, max + 1);
+  const espacio = corte.lastIndexOf(" ");
+  const base = espacio >= Math.floor(max / 2) ? corte.slice(0, espacio) : limpio.slice(0, max);
+  // Sin puntuación ni palabras sueltas al final («…cómo prepararlo en»).
+  return base.replace(/([\s,;:.\-–—¿?¡!]|\b(de|en|la|el|los|las|y|o|a|con|para|un|una|que|del|al|tu|su|por|se|entre|sin)\b)+$/i, "").trim();
+}
+
+// El aviso de «salió una publicación nueva» no repite siempre el mismo título.
+const TITULOS_DE_AVISO = ["Nuevo en el perfil", "Ya está publicado", "Mirá lo último", "Salió en el perfil", "Novedad en el feed", "Ya lo podés ver", "Recién publicado", "Pasate por el perfil", "Sumamos algo nuevo"];
+const TITULOS_DE_AVISO_USTED = ["Nuevo en el perfil", "Ya está publicado", "Vea lo último", "Salió en el perfil", "Novedad en el feed", "Ya lo puede ver", "Recién publicado", "Pásese por el perfil", "Sumamos algo nuevo"];
+const claveDe = (texto: string) => [...texto].reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+// Las historias llevan 3 puntos: si faltan, se completan con los de la invitación.
+function completarPuntos(puntos: Punto[], relleno: string[]): Punto[] {
+  const salida = puntos.slice(0, 3);
+  for (const titulo of relleno) if (salida.length < 3 && !salida.some((p) => p.titulo === titulo)) salida.push({ titulo });
+  return salida;
+}
+
 // Historia que acompaña a una publicación de la misma semana. Hay tres tipos:
-// un dato suelto de la publicación, el aviso de que salió y la invitación a consultar.
+// un dato suelto de la publicación, el aviso de que salió y la invitación a la acción del rubro
+// (consultar, reservar, comprar, inscribirse…).
 export function historiaDerivada(
   estudio: Estudio,
   base: Pick<Pieza, "tema" | "contenido">,
@@ -103,17 +129,21 @@ export function historiaDerivada(
   yaPublicada: boolean,
 ): { tema: string; contenido: Contenido } {
   const usted = estudio.voz.trato === "usted";
-  const { titulo, bajada, puntos, cierre, hashtags } = base.contenido;
+  const { titulo, bajada, cierre, hashtags } = base.contenido;
+  const invitacion = invitacionDe(estudio.rubro);
+  // Una publicación sin puntos (un lanzamiento, una promo) igual puede tener historias con 3 puntos.
+  const puntos = base.contenido.puntos.length > 0 ? base.contenido.puntos : invitacion.puntos[usted ? "usted" : "vos"].map((t): Punto => ({ titulo: t }));
   const pie = (texto: string) => [texto, estudio.aclaracion].filter(Boolean).join("\n\n");
   const variante = yaPublicada ? tipo % 3 : tipo % 2 === 0 ? 0 : 2;
+  const trato = usted ? "usted" : "vos";
 
   if (variante === 1) {
     return {
       tema: `Nueva publicación: ${base.tema}`,
       contenido: {
-        titulo: "Nuevo en el perfil",
-        bajada: titulo,
-        puntos: puntos.slice(0, 3).map((p) => ({ titulo: p.titulo })),
+        titulo: (usted ? TITULOS_DE_AVISO_USTED : TITULOS_DE_AVISO)[(claveDe(base.tema) + tipo) % TITULOS_DE_AVISO.length],
+        bajada: recortarTitulo(titulo, 70),
+        puntos: puntos.slice(0, 3).map((p) => ({ titulo: recortarTitulo(p.titulo) })),
         cierre: usted ? "Lea la publicación completa en nuestro perfil." : "Mirá la publicación completa en el perfil.",
         texto: pie(`${titulo}. ${usted ? "La publicación completa está en nuestro perfil." : "La publicación completa está en el perfil."}`),
         hashtags,
@@ -123,27 +153,26 @@ export function historiaDerivada(
 
   if (variante === 2) {
     return {
-      tema: `Consultas: ${base.tema}`,
+      tema: `${invitacion.prefijo}: ${base.tema}`,
       contenido: {
-        titulo: base.tema,
-        bajada: usted ? "¿Tiene dudas sobre este tema? Escríbanos." : "¿Tenés dudas sobre este tema? Escribinos.",
-        puntos: usted
-          ? [{ titulo: "Escríbanos" }, { titulo: "Cuéntenos su situación" }, { titulo: "Lo orientamos" }]
-          : [{ titulo: "Escribinos" }, { titulo: "Contanos tu situación" }, { titulo: "Te orientamos" }],
+        titulo: recortarTitulo(base.tema),
+        bajada: invitacion.bajada[trato],
+        puntos: invitacion.puntos[trato].map((t) => ({ titulo: t })),
         cierre: estudio.voz.llamado || cierre,
-        texto: pie(`${base.tema}. ${usted ? "Si tiene dudas, escríbanos." : "Si tenés dudas, escribinos."}`),
+        texto: pie(`${base.tema}. ${invitacion.frase[trato]}`),
         hashtags,
       },
     };
   }
 
-  const elegido = puntos[tipo % Math.max(1, puntos.length)] ?? { titulo: bajada };
+  const sinPuntos = base.contenido.puntos.length === 0;
+  const elegido: Punto = sinPuntos ? { titulo, texto: bajada } : (puntos[tipo % Math.max(1, puntos.length)] ?? { titulo: bajada });
   return {
     tema: `Dato rápido: ${base.tema}`,
     contenido: {
-      titulo: elegido.titulo,
-      bajada: elegido.texto ?? bajada,
-      puntos: puntos.filter((p) => p !== elegido).slice(0, 3).map((p) => ({ titulo: p.titulo })),
+      titulo: recortarTitulo(elegido.titulo),
+      bajada: recortarTitulo(elegido.texto ?? bajada, 70),
+      puntos: completarPuntos((sinPuntos ? puntos : puntos.filter((p) => p !== elegido)).map((p) => ({ titulo: recortarTitulo(p.titulo) })), invitacion.puntos[usted ? "usted" : "vos"]),
       cierre,
       texto: pie(`${elegido.titulo}. ${elegido.texto ?? bajada}`),
       hashtags,

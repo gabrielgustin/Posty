@@ -1,4 +1,5 @@
 import { DIAS_DE_PRUEBA, MARCAS_MINIMAS } from "@/lib/precios";
+import { objetivosIniciales, pilaresIniciales, temasIniciales } from "@/lib/rubros";
 import type { Estudio, Plan, Trato } from "@/lib/tipos";
 
 // Lógica de la inscripción (/alta): qué se pide, cómo se arma la cuenta y cómo se cobra.
@@ -206,16 +207,9 @@ export function armarEstudio(d: DatosAlta, slug: string): Estudio {
     areas: d.rubro ? [d.rubro] : [],
     diferenciales: [],
     publico: { descripcion: "", zona: "" },
-    objetivos: ["Generar consultas"],
-    pilares: ["Quiénes somos", "Consejos útiles", "Preguntas frecuentes"],
-    temasPermitidos: [
-      "Quiénes somos y qué hacemos",
-      "Cómo trabajamos, paso a paso",
-      "Las preguntas que más nos hacen",
-      "Un error común y cómo evitarlo",
-      "Qué tener en cuenta antes de consultarnos",
-      `Detrás de escena: un día en ${nombre}`,
-    ],
+    objetivos: objetivosIniciales(d.rubro),
+    pilares: pilaresIniciales(d.rubro),
+    temasPermitidos: temasIniciales(d.rubro, nombre),
     temasProhibidos: [],
     hashtagsFijos: [],
     aclaracion: "",

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
-import { revisar } from "@/lib/cumplimiento";
+import { hayBloqueo, revisar } from "@/lib/cumplimiento";
 import { DIAS_SEMANA, fechaCorta, fechaLarga, hoyISO, nombreMes, semanasDelMes } from "@/lib/fechas";
 import { guardarContexto, hayContexto, leerContexto, type ContextoMes } from "@/lib/contexto-mes";
 import { memoriaDe } from "@/lib/memoria";
@@ -48,7 +48,7 @@ function Ficha({
   onAbrir(): void;
   arrastrable?: boolean;
 }) {
-  const conAlerta = porRevisar(pieza) && revisar(pieza.contenido, rubro).length > 0;
+  const conAlerta = porRevisar(pieza) && hayBloqueo(revisar(pieza.contenido, rubro));
   return (
     <button
       type="button"
@@ -132,7 +132,7 @@ function Mes() {
   const huecos = huecosDelMes(estudio, piezas, anio, mes);
   // Publicaciones que ya estaban en el mes: las historias nuevas también pueden acompañarlas.
   const basesExistentes: BaseHistoria[] = delMes
-    .filter((p) => esPublicacion(p.formato) && p.estado !== "descartada" && revisar(p.contenido, estudio.rubro).length === 0)
+    .filter((p) => esPublicacion(p.formato) && p.estado !== "descartada" && !hayBloqueo(revisar(p.contenido, estudio.rubro)))
     .map((p) => ({ id: p.id, tema: p.tema, fecha: p.fecha }));
   const hayArmado = armado.tareas.length > 0;
   const listas = Object.values(armado.hechas).filter(Boolean).length;

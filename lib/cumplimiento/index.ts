@@ -1,11 +1,16 @@
+import { nivelesDe, tipoDeRubro, type Nivel } from "@/lib/rubros";
 import { normalizar } from "@/lib/texto";
 import type { Contenido } from "@/lib/tipos";
+import { patronesDe } from "./reglas";
 
-export type Categoria = "promesa" | "testimonio" | "comparacion" | "sensacionalismo";
+export type { Nivel };
+export type Categoria = "promesa" | "testimonio" | "comparacion" | "sensacionalismo" | "salud" | "antesydespues";
 
+// "bloquea": la pieza no se puede aprobar hasta corregirla. "avisa": se muestra el aviso y la persona decide.
 export interface Alerta {
   categoria: Categoria;
   frase: string;
+  nivel: Nivel;
 }
 
 export const CATEGORIAS: Record<Categoria, { nombre: string; motivo: string }> = {
@@ -25,81 +30,56 @@ export const CATEGORIAS: Record<Categoria, { nombre: string; motivo: string }> =
     nombre: "Lenguaje sensacionalista",
     motivo: "El tono debe ser informativo, sin urgencias ni exageraciones.",
   },
+  salud: {
+    nombre: "Cura o afirmación de salud",
+    motivo: "No se puede prometer que algo cura o elimina una dolencia si no está comprobado.",
+  },
+  antesydespues: {
+    nombre: "Antes y después",
+    motivo: "Las comparaciones de antes y después se leen como promesa de resultado y están mal vistas en este rubro.",
+  },
 };
 
-// Las expresiones se evalúan sobre el texto en minúsculas y sin tildes.
-const REGLAS: Record<Categoria, RegExp[]> = {
-  promesa: [
-    /\b(te |le |les )?garantiza(mos|do|da|dos|das|n)?\b/,
-    /\b(100|cien) ?(%|por ciento)/,
-    /\b(siempre )?ganamos\b/,
-    /\bnunca perd(emos|imos)\b/,
-    /\b(te|le|les) aseguramos\b/,
-    /\b(resultado|exito|cobro|triunfo)s? (asegurad|garantizad|segur)[oa]s?\b/,
-    /\bcobr(as|a|aras|ara) seguro\b/,
-    /\bseguro (vas a|va a) (ganar|cobrar)\b/,
-    /\bindemnizacion mas alta\b/,
-    /\bsin riesgo(s)?\b/,
-  ],
-  testimonio: [
-    /\b(un|una|nuestr[oa]s?|otr[oa]) client[ea]s?\b/,
-    /\btestimonio(s)?\b/,
-    /\b(el|un) caso de (un|una|nuestr)/,
-    /\bcaso(s)? (real(es)?|de exito)\b/,
-    /\bgracias a (ellos|nosotros|el estudio|nuestro estudio)\b/,
-    /\b(le|te|les) contamos el caso\b/,
-  ],
-  comparacion: [
-    /\b(el|los|la|las) mejor(es)? (estudio|abogad|firma|equipo)/,
-    /\botr[oa]s (estudios|abogados|abogadas|colegas|firmas)\b/,
-    /\ba diferencia de (otros|otras|los demas|la competencia)\b/,
-    /\bmejor(es)? que (otros|otras|los demas|la competencia|cualquier)/,
-    /\b(numero|nro\.?|n[°º]) ?(1|uno)\b/,
-    /\blider(es)? (en|del|de la)\b/,
-    /\bla competencia\b/,
-  ],
-  sensacionalismo: [
-    /\burgente\b/,
-    /\b(no te lo pierdas|imperdible|increible|impactante|escandal\w+)\b/,
-    /\bno (lo )?vas a (poder )?creer\b/,
-    /\bte estan (robando|estafando|mintiendo)\b/,
-    /\blo que (nadie|ningun abogado) te (cuenta|dice)\b/,
-    /\bultima oportunidad\b/,
-    /\bantes de que sea tarde\b/,
-    /!{2,}/,
-  ],
-};
-
-// Los rubros con reglas de publicidad profesional llevan el chequeo completo.
-// En el resto, los testimonios y las comparaciones son práctica habitual.
-const REGULADOS = [
-  "Estudio jurídico",
-  "Salud y bienestar",
-  "Odontología",
-  "Psicología y terapias",
-  "Estudio contable",
-];
-
+// Qué reglas se revisan en un rubro y con qué nivel. Sin rubro (o con uno desconocido) rige el chequeo
+// genérico: solo avisa del lenguaje de presión.
 export function categoriasDe(rubro?: string): Categoria[] {
-  return !rubro || REGULADOS.includes(rubro) ? ["promesa", "testimonio", "comparacion", "sensacionalismo"] : ["sensacionalismo"];
+  return Object.keys(nivelesDe(rubro)) as Categoria[];
 }
+
+export function nivelDe(categoria: Categoria, rubro?: string): Nivel | undefined {
+  return nivelesDe(rubro)[categoria];
+}
+
+// Frases como «sin dietas milagrosas» o «no garantizamos resultados» niegan la promesa, no la hacen.
+// En los rubros profesionales (jurídico y contable) el chequeo sigue siendo estricto, como siempre.
+const NEGACION = /\b(sin|no|nunca|ni|mitos? (de|sobre)|falsos?|enganos?|cuidado con|desconfia de|desconfie de)\s+$/;
+const negada = (plano: string, indice: number) => NEGACION.test(plano.slice(Math.max(0, indice - 25), indice));
 
 export function revisarTexto(texto: string, rubro?: string): Alerta[] {
   const plano = normalizar(texto);
   const alertas: Alerta[] = [];
-  for (const categoria of categoriasDe(rubro)) {
-    for (const regla of REGLAS[categoria]) {
+  const niveles = nivelesDe(rubro);
+  const estricto = tipoDeRubro(rubro).id === "profesional";
+  for (const categoria of Object.keys(niveles) as Categoria[]) {
+    const nivel = niveles[categoria]!;
+    for (const regla of patronesDe(categoria, rubro)) {
       const hallazgo = regla.exec(plano);
       if (!hallazgo) continue;
+      if (!estricto && categoria !== "sensacionalismo" && negada(plano, hallazgo.index)) continue;
       // Quitar tildes no cambia el largo, así que la posición vale para el original.
       const frase = texto.slice(hallazgo.index, hallazgo.index + hallazgo[0].length).trim();
       if (!alertas.some((a) => a.categoria === categoria && a.frase.toLowerCase() === frase.toLowerCase())) {
-        alertas.push({ categoria, frase });
+        alertas.push({ categoria, frase, nivel });
       }
     }
   }
   return alertas;
 }
+
+// Lo que impide aprobar y lo que solo avisa.
+export const bloqueos = (alertas: Alerta[]) => alertas.filter((a) => a.nivel === "bloquea");
+export const avisos = (alertas: Alerta[]) => alertas.filter((a) => a.nivel === "avisa");
+export const hayBloqueo = (alertas: Alerta[]) => alertas.some((a) => a.nivel === "bloquea");
 
 // Chequeo que corre sobre cada pieza antes de mostrarla.
 export function revisar(contenido: Contenido, rubro?: string): Alerta[] {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { revisarTexto } from "@/lib/cumplimiento";
+import { hayBloqueo, revisarTexto } from "@/lib/cumplimiento";
 import { fechaCorta } from "@/lib/fechas";
 import { parecido, sobreElMismoTema } from "@/lib/memoria";
 import { areaSugerida } from "@/lib/piezas";
@@ -213,7 +213,7 @@ function deEjemplo(c: Charla): Respuesta {
   if (prohibido) {
     return responder(`Ese tema está entre los que la marca decidió no tocar (“${prohibido}”). ¿Probamos con otro?`, b, ideas(c));
   }
-  if (revisarTexto(tema, c.estudio.rubro).length > 0) {
+  if (hayBloqueo(revisarTexto(tema, c.estudio.rubro))) {
     return responder(
       "Así planteado no pasaría el chequeo de cumplimiento: el contenido no puede prometer resultados, hablar de clientes ni compararse con otros. ¿Lo encaramos como un tema general?",
       b,

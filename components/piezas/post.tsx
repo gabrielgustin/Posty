@@ -105,7 +105,7 @@ export function PlantillaPost({
           </div>
         )}
 
-        {e.ver("puntos") && (
+        {e.ver("puntos") && puntos.length > 0 && (
           <div style={{ marginTop: 56, display: "flex", flexDirection: "column", gap: 22 }}>
             {puntos.slice(0, 4).map((punto, i) => (
               <div

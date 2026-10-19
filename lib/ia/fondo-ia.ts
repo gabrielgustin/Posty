@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ambienteDelRubro } from "@/lib/rubros";
 import type { Formato } from "@/lib/tipos";
 import { llamarDirecto, MODELO_FONDO_IA, PASOS_FONDO_IA, PRECIO_MEGAPIXEL_FONDO_IA, ErrorFal } from "./fal";
 import { pedirJSON, type Uso } from "./openrouter";
@@ -60,12 +61,12 @@ export function promptDeFondo(marca: MarcaFondo, formato: Formato, descripcion: 
   const idea = limpiarDescripcion(descripcion);
   const vertical = formato === "historia" || formato === "reel" ? "vertical 9:16" : "vertical 4:5";
   return [
-    `Fondo abstracto o textura suave para una publicación de redes sociales, composición ${vertical}.`,
+    `Fondo de ambiente, como una textura suave y desenfocada, para una publicación de redes sociales, composición ${vertical}.`,
     colores.length ? `Paleta de colores: ${colores.join(", ")}.` : "",
-    rubro ? `Ambiente acorde a una marca del rubro ${rubro}.` : "",
+    rubro ? `Ambiente acorde a una marca del rubro ${rubro}: ${ambienteDelRubro(marca.rubro)}.` : "",
     idea ? `Inspiración: ${idea}.` : "",
     "Dejá el centro y buena parte de la imagen despejados y de tono parejo, para poder escribir texto encima.",
-    "Estilo limpio, profesional, iluminación suave. Sin texto, letras, números, logos, marcas ni personas.",
+    "Estilo limpio, iluminación suave. Sin texto, letras, números, logos, marcas ni personas.",
   ]
     .filter(Boolean)
     .join(" ");

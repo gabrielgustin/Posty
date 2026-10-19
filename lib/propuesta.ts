@@ -1,6 +1,7 @@
 import { temasDelContexto, type ContextoMes } from "@/lib/contexto-mes";
 import { memoriaDe } from "@/lib/memoria";
-import { areaSugerida } from "@/lib/piezas";
+import { areaPorTurno, areaSugerida } from "@/lib/piezas";
+import { tipoDeRubro } from "@/lib/rubros";
 import { historiaDerivada, temasEnOrden, type Hueco } from "@/lib/planificador";
 import { esPublicacion, type Estudio, type Formato, type Pieza } from "@/lib/tipos";
 
@@ -33,7 +34,7 @@ export type AjustesHistorias = Record<string, TipoHistoria | "quitada">;
 export const TIPOS_HISTORIA: Record<TipoHistoria, string> = {
   dato: "Dato rápido",
   aviso: "Aviso de publicación nueva",
-  consulta: "Invitación a consultar",
+  consulta: "Invitación a escribirnos",
 };
 
 export interface HistoriaPlan {
@@ -81,9 +82,9 @@ export function planDeHistorias(huecos: Hueco[], bases: BaseHistoria[], ajustes:
   return plan;
 }
 
-export function describirHistoria(h: HistoriaPlan) {
+export function describirHistoria(h: HistoriaPlan, rubro?: string) {
   if (h.tipo === "aviso") return `Avisa que salió «${h.base.tema}»`;
-  if (h.tipo === "consulta") return `Invita a consultar sobre «${h.base.tema}»`;
+  if (h.tipo === "consulta") return `Invita a ${rubro ? tipoDeRubro(rubro).verbos[0] : "consultar"} sobre «${h.base.tema}»`;
   return `Un dato rápido de «${h.base.tema}»`;
 }
 
@@ -107,7 +108,7 @@ export function propuestaBase(estudio: Estudio, piezas: Pieza[], huecos: Hueco[]
         formato: h.formato,
         tema,
         enfoque: "",
-        area: areaSugerida(tema, estudio.areas) ?? estudio.areas[0] ?? "",
+        area: areaSugerida(tema, estudio.areas, estudio.rubro) ?? areaPorTurno(estudio.areas, n),
       };
     });
 }

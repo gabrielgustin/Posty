@@ -1,7 +1,7 @@
 // Métricas automáticas (gratis) sobre las piezas de un perfil: cumplimiento, largos, repetidos,
 // fugas jurídicas, especificidad y variedad. Todo es determinista: no llama a ningún servicio.
 // Los vectores para medir repetidos los pone quien llama (reales o falsos).
-import { revisar, revisarTexto, type Alerta } from "@/lib/cumplimiento";
+import { bloqueos, revisar, revisarTexto, type Alerta } from "@/lib/cumplimiento";
 import { coseno } from "@/lib/ia/openrouter";
 import { UMBRAL_REPETIDO } from "@/lib/ia/similitud";
 import { normalizar, palabrasClave, temaProhibido } from "@/lib/texto";
@@ -38,7 +38,7 @@ const textoCompleto = (p: Pieza) =>
 // ── Largos (espejo de FORMATO_DE_PIEZA en lib/ia/perfil.ts) ───────────────────
 const LIM = { titulo: 60, bajada: 70, cierre: 70 };
 const PUNTOS: Record<Formato, { min: number; max: number; titulo: number; texto: number }> = {
-  post: { min: 3, max: 4, titulo: 45, texto: 0 },
+  post: { min: 0, max: 4, titulo: 45, texto: 0 },
   carrusel: { min: 4, max: 5, titulo: 40, texto: 120 },
   historia: { min: 3, max: 3, titulo: 32, texto: 70 },
   reel: { min: 3, max: 3, titulo: 36, texto: 110 },
@@ -222,9 +222,10 @@ export function resumirPerfil(perfil: PerfilEval, piezas: PiezaEval[], vectores:
   let piezasConFalsoPositivo = 0;
   for (const p of piezas) {
     const alertas = revisar(p.pieza.contenido, rubro);
-    if (alertas.length) piezasConAlerta++;
+    const bloquean = bloqueos(alertas); // los avisos no impiden aprobar: solo los bloqueos cuentan como "con alerta"
+    if (bloquean.length) piezasConAlerta++;
     totalAlertas += alertas.length;
-    if (alertas.some((a) => esInocente(a.frase))) piezasConFalsoPositivo++;
+    if (bloquean.some((a) => esInocente(a.frase))) piezasConFalsoPositivo++;
     for (const a of alertas) {
       const clave = `${a.categoria}|${a.frase.toLowerCase()}`;
       const previa = frases.get(clave);

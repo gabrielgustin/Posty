@@ -1,4 +1,5 @@
-import { CATEGORIAS, categoriasDe } from "@/lib/cumplimiento";
+import { CATEGORIAS, nivelDe, categoriasDe, type Categoria } from "@/lib/cumplimiento";
+import { tipoDeRubro } from "@/lib/rubros";
 import { ejemplosAprobados, type Recuerdo } from "@/lib/memoria";
 import { FORMATOS } from "@/lib/tipos";
 import { describirPautas } from "./pautas";
@@ -71,22 +72,44 @@ export function describirEjemplos(memoria: Recuerdo[] = [], formato: string, can
   return `Así le gusta a la marca (piezas que ya aprobó; imitá el estilo, el largo y el ritmo, nunca el contenido):\n${filas.join("\n")}`;
 }
 
-const REGLAS: Record<string, string> = {
+const REGLAS: Record<Categoria, string> = {
   promesa: 'Nada de promesas ni garantías de resultado ("garantizamos", "seguro", porcentajes de éxito).',
   testimonio: "Nada de testimonios, clientes ni casos concretos, ni reales ni inventados.",
   comparacion: 'Nada de comparaciones con colegas o competidores, ni afirmaciones de superioridad ("el mejor", "líderes").',
   sensacionalismo: "Nada de sensacionalismo: sin urgencias, sin exageraciones, sin signos de exclamación repetidos.",
+  salud: "Nada de decir que algo cura, sana o elimina una dolencia, ni de resultados médicos o físicos prometidos.",
+  antesydespues: 'Nada de "antes y después" ni de mostrar una transformación como prueba de un resultado.',
 };
 
+// Variantes por rubro cuando la regla general no alcanza.
+const REGLAS_PROMESA: Record<string, string> = {
+  finanzas: 'Nada de rentabilidades, ganancias ni retornos "asegurados" o "garantizados", ni de "sin riesgo".',
+  fitness: 'Nada de kilos que se bajan en plazos fijos, de "sin esfuerzo", de "resultados garantizados" ni de milagros.',
+  salud: 'Nada de resultados "garantizados", "definitivos" o "para siempre", ni de "sin riesgo".',
+};
+
+// Reglas del rubro para la IA. Las que bloquean impiden publicar; las que avisan son recomendaciones.
 export function reglasDe(rubro: string) {
+  const tipo = tipoDeRubro(rubro).id;
   return categoriasDe(rubro)
-    .map((c) => `- ${REGLAS[c]} (${CATEGORIAS[c].nombre})`)
+    .map((c) => {
+      const texto = c === "promesa" ? (REGLAS_PROMESA[tipo] ?? REGLAS.promesa) : REGLAS[c];
+      return nivelDe(c, rubro) === "bloquea"
+        ? `- ${texto} (${CATEGORIAS[c].nombre})`
+        : `- ${texto.replace(/^Nada de/, "Evitá")} (${CATEGORIAS[c].nombre}; recomendación, no frena la pieza)`;
+    })
     .join("\n");
 }
 
 export const FORMATO_DE_PIEZA = `Formato de cada pieza
 - titulo: hasta 60 caracteres. bajada: hasta 70. cierre: hasta 70.
-- post: 3 o 4 puntos, solo con titulo (hasta 45 caracteres); texto vacío.
+- Elegí el tipo de pieza que pide el tema; no todo es una lista:
+  · educa (consejo, explicación, errores comunes, preguntas frecuentes): post con 3 o 4 puntos.
+  · producto o lanzamiento (algo nuevo, un servicio, un plato, una colección): post con 0 a 2 puntos; el protagonista es el título y la bajada.
+  · promo o novedad (solo con datos del perfil o de lo que la marca cuenta del mes): post con 0 a 2 puntos.
+  · detrás de escena o equipo: post con 0 a 2 puntos, tono cercano.
+  · comunidad (pregunta, invitación, fecha especial): post con 0 a 2 puntos.
+- post: solo con titulo en cada punto (hasta 45 caracteres); texto vacío. La cantidad de puntos depende del tipo de pieza (arriba).
 - carrusel: 4 o 5 puntos; titulo hasta 40 caracteres y texto hasta 120.
 - historia: 3 puntos; titulo hasta 32 caracteres y texto hasta 70.
 - reel: 3 puntos; titulo es lo que se lee en pantalla (hasta 36 caracteres) y texto es la frase que se dice en voz alta (hasta 110).
