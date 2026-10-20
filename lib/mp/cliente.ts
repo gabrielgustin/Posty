@@ -26,9 +26,9 @@ export async function estadoDeLaSuscripcion(cuentaId: string): Promise<{ estado:
 export async function pedirSuscripcion(cuentaId: string): Promise<{ url: string } | { error: string }> {
   try {
     const r = await fetch("/api/mp/suscribir", { method: "POST", headers: await cabeceras(), body: JSON.stringify({ cuentaId }) });
-    const dato = (await r.json().catch(() => ({}))) as { url?: string; error?: string };
+    const dato = (await r.json().catch(() => ({}))) as { url?: string; error?: string; detalle?: string };
     if (r.ok && dato.url) return { url: dato.url };
-    return { error: dato.error ?? "No pudimos abrir Mercado Pago. Probá de nuevo." };
+    return { error: `${dato.error ?? "No pudimos abrir Mercado Pago. Probá de nuevo."}${dato.detalle ? ` (${dato.detalle})` : ""}` };
   } catch {
     return { error: "No pudimos conectar. Probá de nuevo." };
   }

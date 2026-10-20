@@ -97,7 +97,12 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ url: mp.init_point, monto, gratisHasta: enFuturo ? perfil.pruebaHasta : null });
   } catch (e) {
     console.error("[mp] crear suscripción", e instanceof Error ? e.message : e);
-    return fallo(e instanceof ErrorMP && e.estado === 400 ? 400 : 502, "No pudimos conectar con Mercado Pago. Probá de nuevo en un rato.");
+    // El detalle (mensaje de Mercado Pago) solo lo ve quien es dueño de la cuenta; ayuda a diagnosticar la conexión.
+    const detalle = e instanceof Error ? e.message.slice(0, 200) : "";
+    return Response.json(
+      { error: "No pudimos conectar con Mercado Pago. Probá de nuevo en un rato.", detalle },
+      { status: e instanceof ErrorMP && e.estado === 400 ? 400 : 502 },
+    );
   }
 }
 
