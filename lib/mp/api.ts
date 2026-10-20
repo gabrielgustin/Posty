@@ -67,3 +67,7 @@ export const crearSuscripcion = (cuerpo: NuevaSuscripcion, idempotencia: string)
 export const obtenerSuscripcion = (id: string) => pedir<Suscripcion>(`/preapproval/${encodeURIComponent(id)}`);
 
 export const obtenerCobro = (id: string) => pedir<CobroDeSuscripcion>(`/authorized_payments/${encodeURIComponent(id)}`);
+
+// Cobros de una suscripción (más nuevos primero). Sirve para recuperar cobros si se perdió un aviso.
+export const listarCobros = async (preapprovalId: string) =>
+  (await pedir<{ results?: CobroDeSuscripcion[] }>(`/authorized_payments/search?preapproval_id=${encodeURIComponent(preapprovalId)}`)).results ?? [];

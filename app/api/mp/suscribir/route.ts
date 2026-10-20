@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { leerJSON } from "@/lib/ia/cuerpo";
 import { crearSuscripcion, ErrorMP, mpDisponible } from "@/lib/mp/api";
 import { montoMensual } from "@/lib/mp/monto";
+import { refrescarSuscripcion, sincronizarCuenta } from "@/lib/mp/sincronizar";
 import { hayClaveSecreta, supabaseServidor } from "@/lib/supabase/servidor";
 import { urlPublica } from "@/lib/sitio";
 import type { Plan } from "@/lib/tipos";
@@ -111,12 +112,19 @@ export async function GET(request: Request): Promise<Response> {
   const cuentaId = new URL(request.url).searchParams.get("cuentaId");
   const acceso = await dueno(request, cuentaId);
   if (acceso.error) return acceso.error;
-  const s = await supabaseServidor()
-    .from("suscripciones")
-    .select("estado, monto, creada")
-    .eq("cuenta_id", acceso.cuenta.id)
-    .order("creada", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const admin = supabaseServidor();
+  const ultima = () =>
+    admin.from("suscripciones").select("estado, monto, id_externo").eq("cuenta_id", acceso.cuenta.id).order("creada", { ascending: false }).limit(1).maybeSingle();
+  let s = await ultima();
+  // Al volver de Mercado Pago el aviso puede tardar o perderse: se consulta directo para mostrar el estado real.
+  if (s.data?.id_externo && (s.data.estado === "pendiente" || s.data.estado === "autorizada")) {
+    try {
+      await refrescarSuscripcion(admin, s.data.id_externo);
+      await sincronizarCuenta(admin, acceso.cuenta.id);
+      s = await ultima();
+    } catch (e) {
+      console.error("[mp] refrescar", e instanceof Error ? e.message : e);
+    }
+  }
   return Response.json({ estado: s.data?.estado ?? null, monto: s.data?.monto ?? null });
 }

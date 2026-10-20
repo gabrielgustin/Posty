@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EstadoCuenta } from "@/lib/tipos";
 import { COBRO_VIGENTE_DIAS, decidirEstado, estadoDeMP, GRACIA_DIAS, type EstadoSuscripcion } from "./estado";
-import { obtenerCobro, obtenerSuscripcion } from "./api";
+import { listarCobros, obtenerCobro, obtenerSuscripcion, type CobroDeSuscripcion } from "./api";
 
 const DIA_MS = 86_400_000;
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -23,8 +23,7 @@ export async function guardarSuscripcion(admin: SupabaseClient, idExterno: strin
 }
 
 // Registra el resultado de un cobro de la suscripción. Solo cuenta los finales: aprobado (pagado) o rechazado (vencido).
-export async function guardarCobro(admin: SupabaseClient, idCobro: string) {
-  const c = await obtenerCobro(idCobro);
+async function registrarCobro(admin: SupabaseClient, c: CobroDeSuscripcion) {
   const pago = c.payment;
   if (!pago || (pago.status !== "approved" && pago.status !== "rejected")) return undefined;
   const { data, error } = await admin
@@ -44,6 +43,17 @@ export async function guardarCobro(admin: SupabaseClient, idCobro: string) {
   });
   if (r.error) throw new Error(`registrar_cobro_mp: ${r.error.message}`);
   return data.cuenta_id as string;
+}
+
+export async function guardarCobro(admin: SupabaseClient, idCobro: string) {
+  return registrarCobro(admin, await obtenerCobro(idCobro));
+}
+
+// Vuelve a pedir a Mercado Pago el estado de la suscripción y todos sus cobros (red de seguridad del webhook).
+export async function refrescarSuscripcion(admin: SupabaseClient, idExterno: string) {
+  const cuentaId = await guardarSuscripcion(admin, idExterno);
+  for (const c of await listarCobros(idExterno)) await registrarCobro(admin, c);
+  return cuentaId;
 }
 
 // Aplica a la cuenta (y a sus marcas del plan Multimarcas) el estado que corresponde. Devuelve el nuevo o null.

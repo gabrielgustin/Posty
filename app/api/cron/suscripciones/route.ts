@@ -1,5 +1,5 @@
 import { mpDisponible } from "@/lib/mp/api";
-import { guardarSuscripcion, sincronizarCuenta } from "@/lib/mp/sincronizar";
+import { refrescarSuscripcion, sincronizarCuenta } from "@/lib/mp/sincronizar";
 import { hayClaveSecreta, supabaseServidor } from "@/lib/supabase/servidor";
 
 // Tarea diaria (vercel.json). Red de seguridad por si se perdió un aviso: vuelve a pedir a Mercado Pago el estado de
@@ -22,7 +22,7 @@ export async function GET(request: Request): Promise<Response> {
   for (const s of vivas.data) {
     if (!mpDisponible() || !s.id_externo) continue;
     try {
-      await guardarSuscripcion(admin, s.id_externo as string);
+      await refrescarSuscripcion(admin, s.id_externo as string);
     } catch (e) {
       resumen.errores++;
       console.error("[cron] suscripción", s.id_externo, e instanceof Error ? e.message : e);
