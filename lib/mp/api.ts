@@ -1,0 +1,69 @@
+// Llamadas al servidor de Mercado Pago. Solo servidor: MP_ACCESS_TOKEN nunca llega al navegador.
+const BASE = "https://api.mercadopago.com";
+
+export const mpDisponible = () => Boolean(process.env.MP_ACCESS_TOKEN);
+
+export class ErrorMP extends Error {
+  constructor(
+    mensaje: string,
+    readonly estado: number,
+  ) {
+    super(mensaje);
+  }
+}
+
+async function pedir<T>(ruta: string, init: RequestInit & { idempotencia?: string } = {}): Promise<T> {
+  const token = process.env.MP_ACCESS_TOKEN;
+  if (!token) throw new ErrorMP("Mercado Pago no está conectado.", 503);
+  const { idempotencia, ...resto } = init;
+  const r = await fetch(`${BASE}${ruta}`, {
+    ...resto,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      ...(idempotencia ? { "X-Idempotency-Key": idempotencia } : {}),
+    },
+    signal: AbortSignal.timeout(15_000),
+  });
+  const cuerpo = (await r.json().catch(() => ({}))) as T & { message?: string };
+  if (!r.ok) throw new ErrorMP(cuerpo.message ?? `Mercado Pago respondió ${r.status}.`, r.status);
+  return cuerpo;
+}
+
+export interface Suscripcion {
+  id: string;
+  status: string; // pending | authorized | paused | cancelled
+  external_reference?: string;
+  init_point?: string;
+  next_payment_date?: string;
+}
+
+export interface CobroDeSuscripcion {
+  id: number;
+  preapproval_id: string;
+  transaction_amount: number;
+  debit_date?: string;
+  payment?: { id: number; status: string }; // approved | rejected | …
+}
+
+export interface NuevaSuscripcion {
+  reason: string;
+  external_reference: string;
+  payer_email: string;
+  back_url: string;
+  auto_recurring: {
+    frequency: 1;
+    frequency_type: "months";
+    transaction_amount: number;
+    currency_id: "ARS";
+    start_date?: string;
+  };
+  status: "pending";
+}
+
+export const crearSuscripcion = (cuerpo: NuevaSuscripcion, idempotencia: string) =>
+  pedir<Suscripcion>("/preapproval", { method: "POST", body: JSON.stringify(cuerpo), idempotencia });
+
+export const obtenerSuscripcion = (id: string) => pedir<Suscripcion>(`/preapproval/${encodeURIComponent(id)}`);
+
+export const obtenerCobro = (id: string) => pedir<CobroDeSuscripcion>(`/authorized_payments/${encodeURIComponent(id)}`);

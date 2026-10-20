@@ -3,6 +3,9 @@
 // Días del primer mes gratis, antes del primer cobro.
 export const DIAS_DE_PRUEBA = 30;
 
+// Precio mensual de los planes individuales (Constante e Imparable). La consola /admin puede pisarlos (ajustes.precios).
+export const PRECIO_PLAN = { inicial: 30_000, avanzado: 45_000 } as const;
+
 // Plan Multimarcas: cada marca incluye 2 publicaciones y 3 historias por semana; el reel mensual es opcional.
 export const PRECIO_REEL_POR_MARCA = 7_500;
 

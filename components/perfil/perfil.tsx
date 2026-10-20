@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEstudio } from "@/components/proveedor-datos";
 import { GaleriaFotos } from "@/components/perfil/fotos";
+import { Suscripcion } from "@/components/perfil/suscripcion";
 import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
@@ -1075,6 +1076,10 @@ export function Perfil() {
                 );
               })}
             </div>
+          </Seccion>
+
+          <Seccion id="suscripcion" titulo="Cobro mensual" ayuda="Pagás con Mercado Pago. Sin permanencia: podés darte de baja cuando quieras.">
+            <Suscripcion estudio={estudio} />
           </Seccion>
 
           <Seccion

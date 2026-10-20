@@ -1,4 +1,4 @@
-import { formatoPesos, MARCAS_MINIMAS, precioCm } from "@/lib/precios";
+import { formatoPesos, MARCAS_MINIMAS, precioCm, PRECIO_PLAN } from "@/lib/precios";
 import { PLANES, type Estudio, type Pieza, type Plan, type Trato } from "@/lib/tipos";
 
 export const NOMBRE = "Posty";
@@ -7,7 +7,7 @@ export const NOMBRE = "Posty";
 // muestra una marca "Falta" en su lugar; al completarlo desaparece sola.
 
 // Precio mensual de cada plan, tal como se quiere mostrar. Ej.: "$ 45.000".
-export const PRECIOS: Record<Plan, string> = { inicial: formatoPesos(30_000), avanzado: formatoPesos(45_000) };
+export const PRECIOS: Record<Plan, string> = { inicial: formatoPesos(PRECIO_PLAN.inicial), avanzado: formatoPesos(PRECIO_PLAN.avanzado) };
 
 // WhatsApp de consultas, con código de país y sin signos (549 + código de área + número, sin el 15).
 // Solo se ofrece como contacto discreto en el pie: la suscripción se hace en la app (/alta).

@@ -1,5 +1,6 @@
 "use client";
 
+import { BotonSuscribir } from "@/components/perfil/suscripcion";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -208,7 +209,7 @@ function enlaceSumarMarcas(incluidas: number) {
   return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
 }
 
-function CuentaSuspendida({ nombre }: { nombre: string }) {
+function CuentaSuspendida({ nombre, cuentaId }: { nombre: string; cuentaId: string }) {
   const mensaje = `Hola, la cuenta ${nombre} figura suspendida en Posty. ¿Me pueden ayudar a reactivarla?`;
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-16">
@@ -219,6 +220,7 @@ function CuentaSuspendida({ nombre }: { nombre: string }) {
         reactivarla, escribinos y lo resolvemos.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
+        <BotonSuscribir cuentaId={cuentaId} etiqueta="Pagar y reactivar con Mercado Pago" />
         {WHATSAPP && (
           <a
             href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`}
@@ -289,7 +291,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const suspendida = estudio.estado === "suspendida";
   if (suspendida && dueno !== true) {
     // Mientras se consulta, no se muestra el panel para que no aparezca un instante.
-    return dueno === null ? <div className="min-h-dvh" /> : <CuentaSuspendida nombre={estudio.nombre} />;
+    return dueno === null ? <div className="min-h-dvh" /> : <CuentaSuspendida nombre={estudio.nombre} cuentaId={estudio.id} />;
   }
 
   return (
