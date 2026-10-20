@@ -43,3 +43,6 @@ next-env.d.ts
 
 # salida de los scripts de evaluación
 /scripts/salida/
+
+# grafo de conocimiento (graphify)
+/graphify-out/
