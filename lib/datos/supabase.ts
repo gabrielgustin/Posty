@@ -22,7 +22,7 @@ const aEstudio = (c: FilaCuenta): Estudio => ({
   estado: c.estado === "suspendida" || c.estado === "prueba" ? c.estado : "activa",
 });
 
-function aPerfil(e: Estudio): FilaCuenta["perfil"] {
+export function aPerfil(e: Estudio): FilaCuenta["perfil"] {
   const perfil: Partial<Estudio> = { ...e };
   delete perfil.id;
   delete perfil.slug;

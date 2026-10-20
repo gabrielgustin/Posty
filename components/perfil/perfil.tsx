@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEstudio } from "@/components/proveedor-datos";
@@ -9,6 +9,8 @@ import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
 import { eliminarAcceso } from "@/lib/accesos";
+import { esDueno } from "@/lib/admin/es-dueno";
+import { cambiarClaveConActual, emailDeLaSesion, validarClaveNueva } from "@/lib/clave";
 import { WHATSAPP } from "@/components/landing/contenido";
 import { descargar } from "@/lib/descarga";
 import { TIPOGRAFIAS } from "@/lib/marca";
@@ -105,7 +107,114 @@ function muestra(voz: Voz) {
   return texto;
 }
 
-// Descargar y eliminar los datos de la cuenta. Hoy viven en este navegador.
+const CAMPO_CLAVE = `${CAMPO} !text-[16px]`;
+
+const AVISOS_CLAVE = {
+  "actual-incorrecta": "La contraseña actual no es correcta.",
+  misma: "Elegí una distinta de la actual.",
+  debil: "Esa contraseña es muy fácil de adivinar. Probá con otra más larga.",
+  demasiados: "Probaste muchas veces. Esperá unos minutos y probá de nuevo.",
+  error: "No pudimos cambiar tu contraseña. Probá de nuevo en un rato.",
+} as const;
+
+// Cambiar la contraseña (pide la actual). Con la demostración no hay contraseña; si mira un administrador
+// la cuenta de un cliente, no se muestra.
+function CambiarClave() {
+  const { real } = useEstudio();
+  const [email, setEmail] = useState<string | null>(null);
+  const [dueno, setDueno] = useState(false);
+  const [ver, setVer] = useState(false);
+  const [enCurso, setEnCurso] = useState(false);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  useEffect(() => {
+    if (!real) return;
+    let vigente = true;
+    esDueno()
+      .then((v) => vigente && setDueno(v))
+      .catch(() => undefined);
+    emailDeLaSesion().then((e) => vigente && setEmail(e));
+    return () => {
+      vigente = false;
+    };
+  }, [real]);
+
+  if (!real) {
+    return (
+      <div>
+        <p className="text-sm font-medium">Tu contraseña</p>
+        <p className="mt-1 text-sm text-suave">En la demostración no hay contraseña para cambiar.</p>
+      </div>
+    );
+  }
+  if (dueno || !email) return null;
+
+  async function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formulario = e.currentTarget;
+    const datos = new FormData(formulario);
+    const actual = String(datos.get("actual") ?? "");
+    const nueva = String(datos.get("nueva") ?? "");
+    const v = validarClaveNueva(nueva, String(datos.get("repetida") ?? ""));
+    if (!v.ok) {
+      setAviso({
+        ok: false,
+        texto: v.motivo === "corta" ? "Tiene que tener al menos 8 caracteres." : "Las dos contraseñas no coinciden.",
+      });
+      return;
+    }
+    setAviso(null);
+    setEnCurso(true);
+    const r = await cambiarClaveConActual(actual, nueva);
+    setEnCurso(false);
+    if (r === "ok") {
+      formulario.reset();
+      setAviso({ ok: true, texto: "Listo: cambiaste tu contraseña y cerramos tus sesiones en otros dispositivos." });
+    } else setAviso({ ok: false, texto: AVISOS_CLAVE[r] });
+  }
+
+  const tipo = ver ? "text" : "password";
+  return (
+    <form onSubmit={enviar} className="flex flex-col gap-3">
+      <div>
+        <p className="text-sm font-medium">Tu contraseña</p>
+        <p className="mt-1 break-words text-sm text-suave">
+          Entrás con: <strong className="font-semibold text-tinta">{email}</strong>
+        </p>
+      </div>
+      <label className="block text-sm font-medium">
+        Contraseña actual
+        <input name="actual" type={tipo} autoComplete="current-password" required className={`${CAMPO_CLAVE} mt-1.5`} />
+      </label>
+      <label className="block text-sm font-medium">
+        Contraseña nueva
+        <input name="nueva" type={tipo} autoComplete="new-password" minLength={8} required className={`${CAMPO_CLAVE} mt-1.5`} />
+      </label>
+      <label className="block text-sm font-medium">
+        Repetí la contraseña nueva
+        <input name="repetida" type={tipo} autoComplete="new-password" minLength={8} required className={`${CAMPO_CLAVE} mt-1.5`} />
+      </label>
+      {aviso && (
+        <p
+          role={aviso.ok ? "status" : "alert"}
+          className={`rounded-xl px-4 py-3 text-sm text-tinta ${aviso.ok ? "bg-emerald-500/15" : "bg-coral/15"}`}
+        >
+          {aviso.texto}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Boton type="submit" variante="primario" disabled={enCurso}>
+          {enCurso ? "Cambiando…" : "Cambiar contraseña"}
+        </Boton>
+        <Boton onClick={() => setVer((v) => !v)} aria-pressed={ver}>
+          {ver ? "Ocultar contraseñas" : "Mostrar contraseñas"}
+        </Boton>
+      </div>
+    </form>
+  );
+}
+
+// Contraseña, descarga y eliminación de los datos de la cuenta.
 function MisDatos({ estudio }: { estudio: Estudio }) {
   const { piezas, historial, eliminarEstudio } = useEstudio();
   const router = useRouter();
@@ -133,7 +242,9 @@ function MisDatos({ estudio }: { estudio: Estudio }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
+      <CambiarClave />
+
+      <div className="border-t border-linea pt-6">
         <p className="text-sm font-medium">Descargá una copia de tus datos</p>
         <p className="mt-1 text-sm text-suave">
           Un archivo con tu perfil, tus publicaciones y tu historial, para que te lo lleves.

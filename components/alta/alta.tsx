@@ -27,7 +27,15 @@ import {
   type PlanElegido,
 } from "@/lib/alta";
 import { crearAcceso } from "@/lib/accesos";
-import { crearCuentaEnBase, guardarAltaPendiente, registrarse, registroReal } from "@/lib/auth";
+import { crearCuentaEnBase, guardarAltaPendiente, registrarse, registroReal, retomarAlta } from "@/lib/auth";
+import { LanzamientoCerrado } from "@/components/alta/cerrado";
+import {
+  formatearCodigo,
+  mensajeDeErrorAlta,
+  normalizarCodigo,
+  validarInvitacion,
+  type Invitacion,
+} from "@/lib/invitaciones";
 import { registrarAlta } from "@/lib/admin/almacen";
 import { repositorio } from "@/lib/datos";
 import { urlCorta } from "@/lib/sitio";
@@ -50,6 +58,11 @@ const OPCIONES: { id: PlanElegido; nombre: string; resumen: string }[] = [
     resumen: "Una cuenta por cada marca que llevás, todas desde el mismo panel.",
   },
 ];
+
+const resumenInvitacion = (d: DatosAlta) =>
+  d.plan === "community-manager"
+    ? `Tu invitación incluye Multimarcas, ${d.marcas} marcas${d.reel ? " con reel" : ""}`
+    : `Tu invitación incluye ${PLANES[d.plan].nombre}`;
 
 const nombreDelPlan = (plan: PlanElegido) => OPCIONES.find((o) => o.id === plan)?.nombre ?? "";
 const precioDe = (plan: PlanElegido, marcas = MARCAS_MINIMAS, reel = false) =>
@@ -112,10 +125,12 @@ export function Alta({
   planInicial,
   marcasIniciales,
   reelInicial = false,
+  invitacionInicial = "",
 }: {
   planInicial: PlanElegido;
   marcasIniciales?: number;
   reelInicial?: boolean;
+  invitacionInicial?: string;
 }) {
   const [paso, setPaso] = useState<Paso>("plan");
   const [datos, setDatos] = useState<DatosAlta>({
@@ -135,6 +150,10 @@ export function Alta({
   const [emailRepetido, setEmailRepetido] = useState(false);
   const [acepto, setAcepto] = useState(false);
   const [pendiente, setPendiente] = useState(false);
+  // Lanzamiento cerrado: con la base real, sin una invitación válida no se crea la cuenta.
+  const [codigo, setCodigo] = useState(formatearCodigo(invitacionInicial));
+  const [inv, setInv] = useState<Invitacion | null>(null);
+  const [validando, setValidando] = useState(registroReal && normalizarCodigo(invitacionInicial).length > 0);
   const titulo = useRef<HTMLHeadingElement>(null);
   const primeraVez = useRef(true);
 
@@ -147,6 +166,32 @@ export function Alta({
     titulo.current?.focus();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [paso]);
+
+  async function usarCodigo(texto: string) {
+    setValidando(true);
+    const r = await validarInvitacion(texto);
+    setInv(r);
+    if (r.estado === "valida" && r.plan) {
+      setDatos((d) => ({
+        ...d,
+        plan: r.plan!,
+        marcas: r.plan === "community-manager" ? Math.min(Math.max(r.marcas ?? MARCAS_MINIMAS, MARCAS_MINIMAS), MARCAS_MAXIMAS) : d.marcas,
+        reel: r.plan === "community-manager" && r.reel === true,
+        email: r.emailFijo ?? d.email,
+      }));
+    }
+    setValidando(false);
+  }
+
+  useEffect(() => {
+    if (registroReal && normalizarCodigo(invitacionInicial)) void Promise.resolve().then(() => usarCodigo(invitacionInicial));
+    // Solo al abrir el enlace.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const invitada = registroReal && inv?.estado === "valida";
+  const bloqueado = registroReal && !invitada;
+  const emailFijo = invitada ? inv?.emailFijo : undefined;
 
   const cambiar = <K extends keyof DatosAlta>(clave: K, valor: DatosAlta[K]) =>
     setDatos((d) => ({ ...d, [clave]: valor }));
@@ -180,19 +225,27 @@ export function Alta({
         // Cuenta real: primero la persona se registra y después se cobra.
         const registro = await registrarse(datos.email, datos.clave);
         if (registro.estado === "ya-existe") {
-          setEmailRepetido(true);
-          setPaso("marca");
+          // Alta a medias: si es la misma persona (misma contraseña) y no tiene cuenta, se la crea ahora.
+          const retomada = await retomarAlta(datos, codigo);
+          if (!retomada) {
+            setEmailRepetido(true);
+            setPaso("marca");
+            return;
+          }
+          await procesarPago({ plan: planMarca, email: datos.email.trim() });
+          setCreada({ slug: retomada, nombre: datos.nombre.trim() });
+          setPaso("listo");
           return;
         }
         if (registro.estado === "error") throw new Error("registro");
         await procesarPago({ plan: planMarca, email: datos.email.trim() });
         if (registro.estado === "confirmar-email") {
-          guardarAltaPendiente(datos);
+          guardarAltaPendiente(datos, codigo);
           setPendiente(true);
           setPaso("listo");
           return;
         }
-        const slug = await crearCuentaEnBase(datos);
+        const slug = await crearCuentaEnBase(datos, codigo);
         setCreada({ slug, nombre: datos.nombre.trim() });
         setPaso("listo");
         return;
@@ -209,10 +262,11 @@ export function Alta({
       registrarAlta(slug);
       setCreada({ slug, nombre: datos.nombre.trim() });
       setPaso("listo");
-    } catch {
+    } catch (error) {
       setErrorPago(
         registroReal
-          ? "No pudimos crear tu cuenta. Revisá que el email sea válido y probá de nuevo en un momento."
+          ? mensajeDeErrorAlta(error) ||
+              "No pudimos crear tu cuenta. Revisá que el email sea válido y probá de nuevo en un momento."
           : "No pudimos guardar tu cuenta en este navegador. Probá desde una ventana normal, no una privada.",
       );
     } finally {
@@ -241,7 +295,7 @@ export function Alta({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/marca/logo/posty-logo-horizontal.svg" alt="Posty" className="h-8 w-auto" />
           </Link>
-          {paso !== "listo" && (
+          {paso !== "listo" && !bloqueado && (
             <Link href="/ingresar" className="toque gap-1 text-sm text-suave transition hover:text-tinta">
               ¿Ya tenés cuenta? <span className="font-semibold text-tinta">Iniciar sesión</span>
             </Link>
@@ -250,10 +304,21 @@ export function Alta({
       </header>
 
       <div className="mx-auto max-w-3xl px-5 py-10 md:py-14">
-        {paso !== "listo" && <Indicador paso={paso} />}
+        {bloqueado && (
+          <LanzamientoCerrado
+            titulo={titulo}
+            estado={inv ? inv.estado : "sin-codigo"}
+            codigo={codigo}
+            validando={validando}
+            onCodigo={setCodigo}
+            onValidar={() => void usarCodigo(codigo)}
+          />
+        )}
+
+        {!bloqueado && paso !== "listo" && <Indicador paso={paso} />}
 
         {/* PASO 1 · PLAN */}
-        {paso === "plan" && (
+        {!bloqueado && paso === "plan" && (
           <section className="mt-10">
             <h1 ref={titulo} tabIndex={-1} className={tituloClase}>
               Elegí tu plan
@@ -262,7 +327,16 @@ export function Alta({
               Es una suscripción mensual. Podés cambiar de plan más adelante.
             </p>
 
-            <div role="radiogroup" aria-label="Plan" className="mt-8 flex flex-col gap-3">
+            {invitada && (
+              <div className="mt-8 rounded-2xl border border-tinta bg-panel p-5 ring-2 ring-tinta/10">
+                <p className="titulo text-lg">{resumenInvitacion(datos)}</p>
+                <p className="mt-1 text-[15px] leading-relaxed text-suave">
+                  Tu plan ya viene definido por la invitación: no hace falta elegir nada.
+                </p>
+              </div>
+            )}
+
+            <div role="radiogroup" aria-label="Plan" className={`mt-8 flex flex-col gap-3 ${invitada ? "hidden" : ""}`}>
               {OPCIONES.map((o) => {
                 const elegido = datos.plan === o.id;
                 const p = precioDe(o.id, datos.marcas, datos.reel);
@@ -310,7 +384,7 @@ export function Alta({
               })}
             </div>
 
-            {datos.plan === "community-manager" && (
+            {!invitada && datos.plan === "community-manager" && (
               <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-linea bg-panel p-4">
                 <div>
                   <p className="text-[15px] font-semibold">¿Cuántas marcas llevás?</p>
@@ -344,7 +418,7 @@ export function Alta({
               </div>
             )}
 
-            {datos.plan === "community-manager" && (
+            {!invitada && datos.plan === "community-manager" && (
               <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl border border-linea bg-panel p-4">
                 <input
                   type="checkbox"
@@ -370,7 +444,7 @@ export function Alta({
         )}
 
         {/* PASO 2 · TU MARCA */}
-        {paso === "marca" && (
+        {!bloqueado && paso === "marca" && (
           <section className="mt-10">
             <h1 ref={titulo} tabIndex={-1} className={tituloClase}>
               Contanos de tu marca
@@ -416,6 +490,7 @@ export function Alta({
                     inputMode="email"
                     autoComplete="email"
                     value={datos.email}
+                    readOnly={Boolean(emailFijo)}
                     onChange={(e) => {
                       setEmailRepetido(false);
                       cambiar("email", e.target.value);
@@ -478,7 +553,7 @@ export function Alta({
         )}
 
         {/* PASO 3 · PAGO */}
-        {paso === "pago" && (
+        {!bloqueado && paso === "pago" && (
           <section className="mt-10">
             <h1 ref={titulo} tabIndex={-1} className={tituloClase}>
               Revisá y empezá tu mes gratis

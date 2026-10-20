@@ -20,6 +20,10 @@ select u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticate
        'blindaje-' || left(u::text, 2) || '@example.invalid', '', now(), now()
 from unnest(array[current_setting('blindaje.a')::uuid, current_setting('blindaje.b')::uuid]) as u;
 
+-- Desde 20261023000000_invitaciones el alta exige invitación salvo registro abierto: acá se abre (dentro del
+-- BEGIN, se deshace con el ROLLBACK) para probar el resto del alta tal como era. Las invitaciones tienen su prueba.
+update public.ajustes set registro_abierto = true where id = 1;
+
 -- ── Persona A: alta Multimarcas sin reel ───────────────────────────────────────────────────────
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('blindaje.a'), 'role', 'authenticated')::text, true);
 set local role authenticated;

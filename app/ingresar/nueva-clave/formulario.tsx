@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { alAbrirseRecuperacion, cambiarClave, cuentaDeLaSesion, hayBaseDeDatos, haySesion } from "@/lib/auth";
+import { validarClaveNueva } from "@/lib/clave";
 import { clasesBoton } from "@/components/landing/base";
 
 const CAMPO =
@@ -37,12 +38,13 @@ export function FormularioNuevaClave() {
     const datos = new FormData(e.currentTarget);
     const clave = String(datos.get("clave") ?? "");
     const repetida = String(datos.get("repetida") ?? "");
-    if (clave.length < 8) {
-      setAviso("La contraseña tiene que tener al menos 8 caracteres.");
-      return;
-    }
-    if (clave !== repetida) {
-      setAviso("Las dos contraseñas no coinciden. Escribilas de nuevo.");
+    const v = validarClaveNueva(clave, repetida);
+    if (!v.ok) {
+      setAviso(
+        v.motivo === "corta"
+          ? "La contraseña tiene que tener al menos 8 caracteres."
+          : "Las dos contraseñas no coinciden. Escribilas de nuevo.",
+      );
       return;
     }
     setAviso("");

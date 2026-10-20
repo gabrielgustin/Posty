@@ -2,7 +2,8 @@ import { urlPublica } from "@/lib/sitio";
 import { salirDeAdmin } from "@/app/admin/acciones";
 import { hayBaseDeDatos, registroReal, supabase } from "@/lib/supabase/cliente";
 import { armarEstudio, slugLibre, type DatosAlta } from "@/lib/alta";
-import { repositorioSupabase } from "@/lib/datos/supabase";
+import { aPerfil, repositorioSupabase } from "@/lib/datos/supabase";
+import { esDireccionEnUso, normalizarCodigo } from "@/lib/invitaciones";
 
 // Ingreso y registro con Supabase (email y contraseña). Si la base no está configurada, nada
 // de esto corre y la app sigue con las cuentas de demostración.
@@ -95,15 +96,15 @@ export async function registrarse(
 // Alta que quedó a medias porque falta confirmar el email: se guarda y se completa al ingresar.
 const PENDIENTE = "posty:v1:alta-pendiente";
 
-export function guardarAltaPendiente(datos: DatosAlta) {
+export function guardarAltaPendiente(datos: DatosAlta, invitacion = "") {
   try {
     const { clave, ...sinClave } = datos;
     void clave;
-    localStorage.setItem(PENDIENTE, JSON.stringify(sinClave));
+    localStorage.setItem(PENDIENTE, JSON.stringify({ ...sinClave, invitacion: normalizarCodigo(invitacion) }));
   } catch {}
 }
 
-export function leerAltaPendiente(): Omit<DatosAlta, "clave"> | null {
+export function leerAltaPendiente(): (Omit<DatosAlta, "clave"> & { invitacion?: string }) | null {
   try {
     const crudo = localStorage.getItem(PENDIENTE);
     return crudo ? JSON.parse(crudo) : null;
@@ -118,20 +119,25 @@ export function borrarAltaPendiente() {
   } catch {}
 }
 
-// Crea la cuenta en la base a nombre de la persona ingresada. Si la dirección ya la tiene otra
-// marca (que esta persona no puede ver), prueba con un sufijo.
-export async function crearCuentaEnBase(datos: DatosAlta): Promise<string> {
+// Crea la cuenta en la base a nombre de la persona ingresada, con el código de invitación (la base
+// decide plan, marcas y reel). Solo reintenta con un sufijo si la dirección ya está en uso; cualquier
+// otro error (por ejemplo, de la invitación) se propaga con su mensaje.
+export async function crearCuentaEnBase(datos: DatosAlta, invitacion = ""): Promise<string> {
   const existentes = (await repositorioSupabase.listarEstudios()).map((e) => e.slug);
   const base = slugLibre(datos.nombre, existentes);
   let ultimo: unknown;
   for (let n = 0; n < 5; n++) {
     const slug = n === 0 ? base : `${base}-${n + 1}`;
-    try {
-      await repositorioSupabase.guardarEstudio(armarEstudio(datos, slug));
-      return slug;
-    } catch (error) {
-      ultimo = error;
-    }
+    const estudio = armarEstudio(datos, slug);
+    const { error } = await supabase().rpc("crear_cuenta", {
+      p_slug: slug,
+      p_plan: estudio.plan,
+      p_perfil: aPerfil(estudio),
+      p_invitacion: normalizarCodigo(invitacion) || null,
+    });
+    if (!error) return slug;
+    ultimo = new Error(error.message);
+    if (!esDireccionEnUso(ultimo)) throw ultimo;
   }
   throw ultimo;
 }
@@ -140,7 +146,17 @@ export async function crearCuentaEnBase(datos: DatosAlta): Promise<string> {
 export async function completarAltaPendiente(): Promise<string | null> {
   const pendiente = leerAltaPendiente();
   if (!pendiente) return null;
-  const slug = await crearCuentaEnBase({ ...pendiente, clave: "" });
+  const { invitacion, ...datos } = pendiente;
+  const slug = await crearCuentaEnBase({ ...datos, clave: "" }, invitacion ?? "");
   borrarAltaPendiente();
   return slug;
+}
+
+// Alta a medias: la persona ya se había registrado (signUp) pero la cuenta falló. Con la misma
+// contraseña entra y, si todavía no tiene cuenta, la crea con la invitación.
+export async function retomarAlta(datos: DatosAlta, invitacion: string): Promise<string | null> {
+  const sesion = await iniciarSesionConEmail(datos.email, datos.clave);
+  if (!sesion) return null;
+  if ((await cuentaDeLaSesion()) !== null) return null;
+  return crearCuentaEnBase(datos, invitacion);
 }

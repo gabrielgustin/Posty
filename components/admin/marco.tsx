@@ -20,13 +20,13 @@ export function MarcoAdmin({ children }: { children: React.ReactNode }) {
           >
             Finanzas
           </Link>
-          <span className="hidden flex-1 sm:block" />
           <Link
-            href="/alta"
-            className="hidden min-h-10 items-center rounded-xl px-3 text-sm font-medium text-suave hover:bg-realce hover:text-tinta sm:inline-flex"
+            href="/admin/invitaciones"
+            className="inline-flex min-h-10 items-center rounded-xl px-3 text-sm font-medium text-suave hover:bg-realce hover:text-tinta"
           >
-            Alta de un cliente
+            Invitaciones
           </Link>
+          <span className="hidden flex-1 sm:block" />
           <button
             type="button"
             onClick={() => void cerrarSesionCompleta()}
