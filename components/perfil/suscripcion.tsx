@@ -2,26 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { Boton, CAMPO } from "@/components/ui";
-import { emailDeLaSesion } from "@/lib/clave";
 import { cobroDisponible, estadoDeLaSuscripcion, pedirSuscripcion, type EstadoCobro } from "@/lib/mp/cliente";
 import { formatoPesos } from "@/lib/precios";
 import type { Estudio } from "@/lib/tipos";
 
 // Botón que lleva a Mercado Pago para autorizar el cobro mensual. Se usa en el Perfil y en la pantalla de cuenta en pausa.
-// Pide el correo de la cuenta de Mercado Pago: tiene que ser el mismo con el que se paga, y puede no ser el de Posty.
+// Mercado Pago solo deja pagar a la cuenta cuyo correo coincide, y puede no ser el de Posty: el campo arranca vacío y es
+// obligatorio, para que la persona lo escriba a propósito en lugar de aceptar uno por defecto.
+const CORREO_VALIDO = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+
 export function BotonSuscribir({ cuentaId, etiqueta = "Suscribirme con Mercado Pago" }: { cuentaId: string; etiqueta?: string }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
-  useEffect(() => {
-    if (cobroDisponible) void emailDeLaSesion().then((e) => e && setEmail((actual) => actual || e));
-  }, []);
+  const valido = CORREO_VALIDO.test(email.trim());
   if (!cobroDisponible) return null;
 
   async function ir() {
     setCargando(true);
     setError("");
-    const r = await pedirSuscripcion(cuentaId, email);
+    const r = await pedirSuscripcion(cuentaId, email.trim());
     if ("url" in r) {
       window.location.href = r.url;
       return;
@@ -31,25 +31,37 @@ export function BotonSuscribir({ cuentaId, etiqueta = "Suscribirme con Mercado P
   }
 
   return (
-    <div className="flex w-full max-w-md flex-col gap-3">
-      <label className="block text-sm font-medium">
-        Correo de tu cuenta de Mercado Pago
+    <div className="flex w-full max-w-md flex-col gap-4">
+      <div className="rounded-2xl border-2 border-coral bg-realce p-4">
+        <label htmlFor={`correo-mp-${cuentaId}`} className="block font-titulo text-base font-bold">
+          1. Escribí el correo de tu cuenta de Mercado Pago
+        </label>
+        <p className="mt-1 text-sm">
+          Es el correo con el que vas a <strong>iniciar sesión en Mercado Pago</strong> para pagar. Puede ser distinto del que usás en
+          Posty. Si no coincide, el pago va a fallar.
+        </p>
         <input
+          id={`correo-mp-${cuentaId}`}
           type="email"
           inputMode="email"
           autoComplete="email"
+          required
+          placeholder="tucorreo@ejemplo.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className={`${CAMPO} mt-1.5`}
+          aria-invalid={email !== "" && !valido}
+          className={`${CAMPO} mt-3`}
         />
-        <span className="mt-1 block text-sm font-normal text-suave">
-          Tiene que ser el correo con el que pagás en Mercado Pago. Si es distinto del de Posty, escribilo acá.
-        </span>
-      </label>
-      <div>
-        <Boton onClick={ir} disabled={cargando || !email.trim()}>
-          {cargando ? "Abriendo Mercado Pago…" : etiqueta}
-        </Boton>
+        {email !== "" && !valido && <p className="mt-1 text-sm text-tinta">Revisá el correo: no parece válido.</p>}
+      </div>
+      <div className="flex flex-col gap-2">
+        <p className="font-titulo text-base font-bold">2. Pagá con tarjeta en Mercado Pago</p>
+        <div>
+          <Boton onClick={ir} disabled={cargando || !valido}>
+            {cargando ? "Abriendo Mercado Pago…" : etiqueta}
+          </Boton>
+        </div>
+        {!valido && <p className="text-sm text-suave">Escribí primero el correo para habilitar el botón.</p>}
       </div>
       {error && (
         <p role="alert" className="text-sm text-tinta">
