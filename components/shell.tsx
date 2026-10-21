@@ -406,7 +406,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </main>
 
       <nav ref={barraRef} className="@container fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        <div className="grid grid-cols-3 @[26rem]:grid-cols-6">
+        {/* Una sola fila: cada botón ocupa lo que pide su texto y se reparten lo que sobra (entra hasta en 320 px). */}
+        <div className="flex">
         {SECCIONES.map((s) => {
           const activa = s.ruta === seccion;
           return (
@@ -414,7 +415,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               key={s.ruta}
               href={`/${estudio.slug}/${s.ruta}`}
               aria-current={activa ? "page" : undefined}
-              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center text-xs font-medium ${
+              className={`flex min-h-14 min-w-fit flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-xs font-medium ${
                 activa ? "text-tinta" : "text-suave"
               }`}
             >
