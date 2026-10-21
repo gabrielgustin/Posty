@@ -7,6 +7,7 @@ import { useEstudio } from "@/components/proveedor-datos";
 import { GaleriaFotos } from "@/components/perfil/fotos";
 import { Confirmacion } from "@/components/confirmacion";
 import { Suscripcion } from "@/components/perfil/suscripcion";
+import { cancelarCobro, cobroDisponible, estadoDeLaSuscripcion } from "@/lib/mp/cliente";
 import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
@@ -216,6 +217,11 @@ function CambiarClave() {
   );
 }
 
+// "2026-11-21" -> "21 de noviembre" (la fecha viene sin hora: se lee al mediodía UTC para que no cambie de día).
+function fechaCorta(dia: string) {
+  return new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${dia}T12:00:00Z`));
+}
+
 // Contraseña, descarga y eliminación de los datos de la cuenta.
 function MisDatos({ estudio }: { estudio: Estudio }) {
   const { piezas, historial, eliminarEstudio } = useEstudio();
@@ -223,6 +229,7 @@ function MisDatos({ estudio }: { estudio: Estudio }) {
   const [abierto, setAbierto] = useState(false);
   const [escrito, setEscrito] = useState("");
   const [borrando, setBorrando] = useState(false);
+  const [errorBaja, setErrorBaja] = useState("");
   const coincide = escrito.trim().toLowerCase() === estudio.nombre.trim().toLowerCase();
 
   function exportar() {
@@ -237,6 +244,14 @@ function MisDatos({ estudio }: { estudio: Estudio }) {
 
   async function eliminar() {
     setBorrando(true);
+    setErrorBaja("");
+    // Primero se cancela el cobro en Mercado Pago: si no se puede, no se borra nada (no se cobra a una cuenta borrada).
+    const baja = await cancelarCobro(estudio.id);
+    if (!baja.ok) {
+      setErrorBaja(baja.error);
+      setBorrando(false);
+      return;
+    }
     eliminarAcceso(estudio.slug);
     await eliminarEstudio(estudio.id);
     router.replace("/");
@@ -297,6 +312,11 @@ function MisDatos({ estudio }: { estudio: Estudio }) {
                 {borrando ? "Eliminando…" : "Eliminar definitivamente"}
               </Boton>
             </div>
+            {errorBaja && (
+              <p role="alert" className="mt-3 text-sm text-tinta">
+                {errorBaja}
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -541,8 +561,28 @@ function VistaPrevia({ estudio }: { estudio: Estudio }) {
 }
 
 export function Perfil() {
-  const [confirmandoBaja, setConfirmandoBaja] = useState(false);
   const { listo, estudio, guardarEstudio, real } = useEstudio();
+  const [confirmandoBaja, setConfirmandoBaja] = useState(false);
+  const [procesandoBaja, setProcesandoBaja] = useState(false);
+  const [errorBaja, setErrorBaja] = useState("");
+  // Hasta cuándo sigue activa la cuenta tras la baja (AAAA-MM-DD) y si el cobro quedó cancelado en Mercado Pago.
+  const [hastaBaja, setHastaBaja] = useState<string | null>(null);
+  const [cobroCancelado, setCobroCancelado] = useState(false);
+  const [versionCobro, setVersionCobro] = useState(0); // fuerza a «Cobro mensual» a volver a consultar
+
+  const idBaja = estudio?.bajaSolicitada ? estudio.id : null;
+  useEffect(() => {
+    if (!idBaja || !cobroDisponible) return;
+    let vivo = true;
+    void estadoDeLaSuscripcion(idBaja).then((d) => {
+      if (!vivo || !d) return;
+      setHastaBaja((antes) => antes ?? d.vigenteHasta);
+      setCobroCancelado(d.estado === "cancelada");
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [idBaja]);
   const archivo = useRef<HTMLInputElement>(null);
   const [verMasLlamados, setVerMasLlamados] = useState(false);
   const [otroObjetivo, setOtroObjetivo] = useState("");
@@ -1081,22 +1121,41 @@ export function Perfil() {
           </Seccion>
 
           <Seccion id="suscripcion" titulo="Cobro mensual" ayuda="Pagás con Mercado Pago. Sin permanencia: podés darte de baja cuando quieras.">
-            <Suscripcion estudio={estudio} />
+            <Suscripcion key={versionCobro} estudio={estudio} />
           </Seccion>
 
           <Seccion
             id="baja"
             titulo="Baja de la suscripción"
-            ayuda="Sin permanencia. Si pedís la baja, tu cuenta sigue activa hasta el final del mes que ya pagaste."
+            ayuda="Sin permanencia. Si pedís la baja, se cancela el cobro automático y tu cuenta sigue activa hasta el final del mes que ya pagaste."
           >
             {estudio.bajaSolicitada ? (
               <div className="flex flex-col gap-3">
                 <p className="rounded-xl bg-realce px-4 py-3 text-sm">
-                  Pediste la baja el <strong>{estudio.bajaSolicitada}</strong>. Tu cuenta sigue activa hasta el final del
-                  período pagado y después no se renueva.
+                  Pediste la baja el <strong>{fechaCorta(estudio.bajaSolicitada)}</strong>.{" "}
+                  {hastaBaja ? (
+                    <>
+                      Tu cuenta sigue activa hasta el <strong>{fechaCorta(hastaBaja)}</strong> y después no se renueva.
+                    </>
+                  ) : (
+                    "Tu cuenta sigue activa hasta el final del período pagado y después no se renueva."
+                  )}
                 </p>
                 <div>
-                  <Boton onClick={() => cambiar({ bajaSolicitada: undefined })}>Me arrepentí, sigo con Posty</Boton>
+                  <Boton
+                    onClick={() => {
+                      cambiar({ bajaSolicitada: undefined });
+                      setVersionCobro((v) => v + 1);
+                    }}
+                  >
+                    Me arrepentí, quiero seguir
+                  </Boton>
+                  {cobroCancelado && (
+                    <p className="mt-2 text-sm text-suave">
+                      El cobro automático ya se canceló: para seguir, volvé a suscribirte en «Cobro mensual»
+                      {hastaBaja ? `. No pagás dos veces: el próximo cobro será el ${fechaCorta(hastaBaja)}` : ""}.
+                    </p>
+                  )}
                 </div>
               </div>
             ) : (
@@ -1111,16 +1170,31 @@ export function Perfil() {
               titulo="¿Querés pedir la baja?"
               confirmar="Sí, pedir la baja"
               cancelar="No, seguir con Posty"
-              onCerrar={() => setConfirmandoBaja(false)}
-              onConfirmar={() => {
+              ocupado={procesandoBaja}
+              error={errorBaja}
+              onCerrar={() => {
+                setConfirmandoBaja(false);
+                setErrorBaja("");
+              }}
+              onConfirmar={async () => {
+                setProcesandoBaja(true);
+                setErrorBaja("");
+                // Primero se cancela el cobro en Mercado Pago; si falla, la baja no se registra y se avisa.
+                const r = await cancelarCobro(estudio.id);
+                setProcesandoBaja(false);
+                if (!r.ok) {
+                  setErrorBaja(r.error);
+                  return;
+                }
+                setHastaBaja(r.hasta);
+                setCobroCancelado(r.cancelado);
                 cambiar({ bajaSolicitada: new Date().toISOString().slice(0, 10) });
+                setVersionCobro((v) => v + 1);
                 setConfirmandoBaja(false);
               }}
             >
-              <p>
-                Tu cuenta sigue activa hasta el final del mes que ya pagaste y después no se renueva.
-              </p>
-              <p className="mt-2">Si te arrepentís, podés volver a activarla antes de esa fecha.</p>
+              <p>Se cancela el cobro automático. Tu cuenta sigue activa hasta el final del mes que ya pagaste y después no se renueva.</p>
+              <p className="mt-2">Si te arrepentís, podés volver a suscribirte sin pagar dos veces.</p>
             </Confirmacion>
           )}
 

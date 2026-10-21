@@ -74,7 +74,7 @@ export function BotonSuscribir({ cuentaId, etiqueta = "Suscribirme con Mercado P
 
 // Estado del cobro de la cuenta dentro del Perfil.
 export function Suscripcion({ estudio }: { estudio: Estudio }) {
-  const [datos, setDatos] = useState<{ estado: EstadoCobro; monto: number | null } | null | undefined>(undefined);
+  const [datos, setDatos] = useState<{ estado: EstadoCobro; monto: number | null; vigenteHasta: string | null } | null | undefined>(undefined);
   const esMarcaExtra = Boolean(estudio.grupo && estudio.grupo !== estudio.id);
 
   useEffect(() => {

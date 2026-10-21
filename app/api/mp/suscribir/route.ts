@@ -1,39 +1,16 @@
-import { createClient } from "@supabase/supabase-js";
 import { leerJSON } from "@/lib/ia/cuerpo";
-import { crearSuscripcion, ErrorMP, mpDisponible } from "@/lib/mp/api";
+import { dueno, fallo } from "@/lib/mp/acceso";
+import { crearSuscripcion, ErrorMP } from "@/lib/mp/api";
+import { inicioDeCobro } from "@/lib/mp/inicio";
 import { montoMensual } from "@/lib/mp/monto";
 import { refrescarSuscripcion, sincronizarCuenta } from "@/lib/mp/sincronizar";
-import { hayClaveSecreta, supabaseServidor } from "@/lib/supabase/servidor";
+import { supabaseServidor } from "@/lib/supabase/servidor";
 import { urlPublica } from "@/lib/sitio";
 import type { Plan } from "@/lib/tipos";
 
 // Suscripción mensual con Mercado Pago. Solo la persona dueña de la cuenta puede pedirla; el monto sale de la base
 // (plan y marcas de la cuenta), nunca del navegador. Devuelve el enlace de Mercado Pago donde autoriza el cobro.
 // La primera cobranza queda en el fin de la prueba (pruebaHasta): el primer mes es gratis.
-const fallo = (estado: number, error: string) => Response.json({ error }, { status: estado });
-const MARGEN_MS = 10 * 60_000; // start_date debe estar en el futuro
-
-async function dueno(request: Request, cuentaId: unknown) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const clave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!url || !clave || !hayClaveSecreta || !mpDisponible()) return { error: fallo(503, "El cobro todavía no está conectado.") };
-  if (!token) return { error: fallo(401, "Ingresá a tu cuenta para suscribirte.") };
-  if (typeof cuentaId !== "string" || !cuentaId) return { error: fallo(400, "Falta indicar la cuenta.") };
-
-  const base = createClient(url, clave, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
-  const usuario = await base.auth.getUser(token);
-  if (usuario.error || !usuario.data.user) return { error: fallo(401, "Tu sesión venció. Volvé a ingresar.") };
-  // La seguridad por fila solo deja ver las cuentas y membresías de esta persona.
-  const [cuenta, rol] = await Promise.all([
-    base.from("cuentas").select("id, plan, estado, perfil").eq("id", cuentaId).maybeSingle(),
-    base.from("miembros").select("rol").eq("cuenta_id", cuentaId).eq("usuario_id", usuario.data.user.id).maybeSingle(),
-  ]);
-  if (cuenta.error || !cuenta.data) return { error: fallo(403, "Esa cuenta no es tuya.") };
-  if (rol.data?.rol !== "dueno") return { error: fallo(403, "Solo quien creó la cuenta puede suscribirla.") };
-  return { cuenta: cuenta.data, email: usuario.data.user.email ?? "" };
-}
-
 export async function POST(request: Request): Promise<Response> {
   const lectura = await leerJSON(request, 2_000);
   if (!lectura.ok) return lectura.respuesta;
@@ -60,8 +37,9 @@ export async function POST(request: Request): Promise<Response> {
   const ajustes = await admin.from("ajustes").select("precios").eq("id", 1).maybeSingle();
   const monto = montoMensual(cuenta.plan as Plan, perfil, ajustes.data as { precios?: Record<string, number | null> } | null);
 
-  const inicio = perfil.pruebaHasta ? new Date(`${perfil.pruebaHasta}T12:00:00-03:00`) : null;
-  const enFuturo = inicio && inicio.getTime() > Date.now() + MARGEN_MS;
+  // Si se dio de baja con un período ya pagado, el cobro nuevo arranca cuando ese período termina.
+  const anterior = await admin.from("suscripciones").select("vigente_hasta").eq("cuenta_id", cuenta.id).not("vigente_hasta", "is", null).order("creada", { ascending: false }).limit(1).maybeSingle();
+  const inicio = inicioDeCobro(perfil.pruebaHasta, anterior.data?.vigente_hasta as string | undefined);
 
   try {
     const mp = await crearSuscripcion(
@@ -75,7 +53,7 @@ export async function POST(request: Request): Promise<Response> {
           frequency_type: "months",
           transaction_amount: monto,
           currency_id: "ARS",
-          ...(enFuturo ? { start_date: inicio.toISOString() } : {}),
+          ...(inicio ? { start_date: inicio.toISOString() } : {}),
         },
         status: "pending",
       },
@@ -99,7 +77,7 @@ export async function POST(request: Request): Promise<Response> {
       console.error("[mp] guardar suscripción", g.error.message);
       return fallo(500, "No pudimos guardar la suscripción. Probá de nuevo.");
     }
-    return Response.json({ url: mp.init_point, monto, gratisHasta: enFuturo ? perfil.pruebaHasta : null });
+    return Response.json({ url: mp.init_point, monto, gratisHasta: inicio ? inicio.toISOString().slice(0, 10) : null });
   } catch (e) {
     console.error("[mp] crear suscripción", e instanceof Error ? e.message : e);
     // El detalle (mensaje de Mercado Pago) solo lo ve quien es dueño de la cuenta; ayuda a diagnosticar la conexión.
@@ -118,7 +96,7 @@ export async function GET(request: Request): Promise<Response> {
   if (acceso.error) return acceso.error;
   const admin = supabaseServidor();
   const ultima = () =>
-    admin.from("suscripciones").select("estado, monto, id_externo").eq("cuenta_id", acceso.cuenta.id).order("creada", { ascending: false }).limit(1).maybeSingle();
+    admin.from("suscripciones").select("estado, monto, id_externo, vigente_hasta").eq("cuenta_id", acceso.cuenta.id).order("creada", { ascending: false }).limit(1).maybeSingle();
   let s = await ultima();
   // Al volver de Mercado Pago el aviso puede tardar o perderse: se consulta directo para mostrar el estado real.
   if (s.data?.id_externo && (s.data.estado === "pendiente" || s.data.estado === "autorizada")) {
@@ -130,5 +108,5 @@ export async function GET(request: Request): Promise<Response> {
       console.error("[mp] refrescar", e instanceof Error ? e.message : e);
     }
   }
-  return Response.json({ estado: s.data?.estado ?? null, monto: s.data?.monto ?? null });
+  return Response.json({ estado: s.data?.estado ?? null, monto: s.data?.monto ?? null, vigenteHasta: s.data?.vigente_hasta ?? null });
 }

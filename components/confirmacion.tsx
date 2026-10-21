@@ -12,6 +12,8 @@ export function Confirmacion({
   confirmar,
   cancelar = "Cancelar",
   icono = "pausa",
+  ocupado = false,
+  error = "",
   onConfirmar,
   onCerrar,
 }: {
@@ -20,21 +22,25 @@ export function Confirmacion({
   confirmar: string;
   cancelar?: string;
   icono?: string;
+  ocupado?: boolean; // mientras se procesa: botones apagados y no se cierra con Escape ni tocando el fondo
+  error?: string;
   onConfirmar(): void;
   onCerrar(): void;
 }) {
   const id = useId();
   // El padre pasa funciones nuevas en cada render: se guarda la última para no reabrir el efecto (foco y desplazamiento).
   const cerrar = useRef(onCerrar);
+  const ocupadoRef = useRef(ocupado);
   useEffect(() => {
     cerrar.current = onCerrar;
+    ocupadoRef.current = ocupado;
   });
 
   useEffect(() => {
     const anterior = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && cerrar.current();
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && !ocupadoRef.current && cerrar.current();
     document.addEventListener("keydown", tecla);
     return () => {
       document.removeEventListener("keydown", tecla);
@@ -49,7 +55,7 @@ export function Confirmacion({
         type="button"
         aria-label={cancelar}
         tabIndex={-1}
-        onClick={onCerrar}
+        onClick={() => !ocupado && onCerrar()}
         className="absolute inset-0 animate-[aparecer_.2s_ease-out] bg-tinta/55 backdrop-blur-[2px]"
       />
       <div
@@ -68,12 +74,17 @@ export function Confirmacion({
         <div id={`${id}-texto`} className="mt-2 text-[15px] leading-relaxed text-suave">
           {children}
         </div>
+        {error && (
+          <p role="alert" className="mt-4 rounded-xl bg-realce px-4 py-3 text-sm text-tinta">
+            {error}
+          </p>
+        )}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Boton autoFocus onClick={onCerrar} className="min-h-11 sm:min-w-28">
+          <Boton autoFocus disabled={ocupado} onClick={onCerrar} className="min-h-11 sm:min-w-28">
             {cancelar}
           </Boton>
-          <Boton variante="primario" onClick={onConfirmar} className="min-h-11">
-            {confirmar}
+          <Boton variante="primario" disabled={ocupado} onClick={onConfirmar} className="min-h-11">
+            {ocupado ? "Un momento…" : confirmar}
           </Boton>
         </div>
       </div>

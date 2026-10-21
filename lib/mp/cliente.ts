@@ -13,7 +13,7 @@ export const cobroDisponible = hayBaseDeDatos;
 
 export type EstadoCobro = "pendiente" | "autorizada" | "pausada" | "cancelada" | null;
 
-export async function estadoDeLaSuscripcion(cuentaId: string): Promise<{ estado: EstadoCobro; monto: number | null } | null> {
+export async function estadoDeLaSuscripcion(cuentaId: string): Promise<{ estado: EstadoCobro; monto: number | null; vigenteHasta: string | null } | null> {
   try {
     const r = await fetch(`/api/mp/suscribir?cuentaId=${encodeURIComponent(cuentaId)}`, { headers: await cabeceras() });
     return r.ok ? await r.json() : null;
@@ -31,5 +31,22 @@ export async function pedirSuscripcion(cuentaId: string, email?: string): Promis
     return { error: `${dato.error ?? "No pudimos abrir Mercado Pago. Probá de nuevo."}${dato.detalle ? ` (${dato.detalle})` : ""}` };
   } catch {
     return { error: "No pudimos conectar. Probá de nuevo." };
+  }
+}
+
+// Cancela el cobro en Mercado Pago (baja automática). `hasta` = último día del período pagado (AAAA-MM-DD) si lo hay; `cancelado` = había una suscripción y quedó cancelada.
+// Con la base conectada es obligatorio que salga bien: si falla, quien llama no debe registrar la baja ni borrar nada.
+export async function cancelarCobro(cuentaId: string): Promise<{ ok: true; hasta: string | null; cancelado: boolean } | { ok: false; error: string }> {
+  if (!cobroDisponible) return { ok: true, hasta: null, cancelado: false }; // demo local: no hay cobro que cancelar
+  try {
+    // Sin sesión (demo con la base conectada) tampoco hay cobro: no se llama al servidor.
+    const { data } = await supabase().auth.getSession();
+    if (!data.session) return { ok: true, hasta: null, cancelado: false };
+    const r = await fetch("/api/mp/baja", { method: "POST", headers: await cabeceras(), body: JSON.stringify({ cuentaId }) });
+    const dato = (await r.json().catch(() => ({}))) as { ok?: boolean; hasta?: string | null; suscripcion?: boolean; error?: string };
+    if (r.ok && dato.ok) return { ok: true, hasta: dato.hasta ?? null, cancelado: dato.suscripcion === true };
+    return { ok: false, error: dato.error ?? "No pudimos cancelar el cobro. Probá de nuevo." };
+  } catch {
+    return { ok: false, error: "No pudimos conectar. Probá de nuevo." };
   }
 }

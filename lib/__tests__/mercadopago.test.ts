@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { decidirEstado, estadoDeMP } from "@/lib/mp/estado";
 import { verificarFirma } from "@/lib/mp/firma";
+import { inicioDeCobro } from "@/lib/mp/inicio";
 import { montoMensual } from "@/lib/mp/monto";
 
 const firmar = (secreto: string, id: string, req: string, ts: string) =>
@@ -67,5 +68,21 @@ describe("monto mensual", () => {
     expect(montoMensual("avanzado", { marcasContratadas: 3 }, null)).toBe(75_000);
     expect(montoMensual("avanzado", { marcasContratadas: 3, reelMensual: true }, null)).toBe(97_500);
     expect(montoMensual("avanzado", { marcasContratadas: 7 }, null)).toBe(170_000);
+  });
+});
+
+describe("inicio del cobro", () => {
+  const ahora = Date.parse("2026-10-21T12:00:00-03:00");
+  it("sin prueba ni período pagado, cobra desde ya", () => {
+    expect(inicioDeCobro(undefined, null, ahora)).toBeNull();
+    expect(inicioDeCobro("2026-10-01", "2026-10-15", ahora)).toBeNull(); // fechas pasadas
+  });
+  it("usa la fecha futura más lejana entre prueba y período pagado", () => {
+    expect(inicioDeCobro("2026-11-10", null, ahora)?.toISOString().slice(0, 10)).toBe("2026-11-10");
+    expect(inicioDeCobro("2026-11-10", "2026-11-21", ahora)?.toISOString().slice(0, 10)).toBe("2026-11-21");
+    expect(inicioDeCobro(undefined, "2026-11-21", ahora)?.toISOString().slice(0, 10)).toBe("2026-11-21");
+  });
+  it("una fecha dentro del margen de 10 minutos ya no cuenta como futura", () => {
+    expect(inicioDeCobro(undefined, "2026-10-21", Date.parse("2026-10-21T11:55:00-03:00"))).toBeNull();
   });
 });
