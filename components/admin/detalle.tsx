@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useAdmin } from "@/components/admin/usar-admin";
 import { Dato, EtiquetaCobro, EtiquetaCuenta, Estimado, EtiquetaMovimiento, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { Boton, CAMPO, EtiquetaEstado, Tarjeta } from "@/components/ui";
+import { Selector } from "@/components/selector";
 import { armarMensaje, enlaceWhatsAppCliente, MENSAJES, type TipoMensaje } from "@/lib/admin/mensajes";
 import { CATEGORIAS_USO, dolares, NOMBRE_CATEGORIA, nombreMes, pesos } from "@/lib/admin/metricas";
 import { formatoPesos, precioCm } from "@/lib/precios";
@@ -335,17 +336,12 @@ export function DetalleCliente() {
           <h2 className="text-lg font-semibold tracking-tight">Plan y contacto</h2>
           <label className="mt-4 block text-sm font-medium">
             Plan de la cuenta
-            <select
-              value={estudio.plan}
-              onChange={(e) => cambiarPlan(estudio, e.target.value as Plan)}
-              className={`${CAMPO} mt-1.5`}
-            >
-              {(Object.keys(PLANES) as Plan[]).map((p) => (
-                <option key={p} value={p}>
-                  {PLANES[p].nombre} · {PLANES[p].resumen}
-                </option>
-              ))}
-            </select>
+            <Selector
+              valor={estudio.plan}
+              onCambio={(plan) => cambiarPlan(estudio, plan)}
+              className="mt-1.5"
+              opciones={(Object.keys(PLANES) as Plan[]).map((p) => ({ valor: p, etiqueta: `${PLANES[p].nombre} · ${PLANES[p].resumen}` }))}
+            />
           </label>
           {estudio.marcasContratadas && (
             <p className="mt-4 rounded-xl bg-realce px-3 py-2 text-sm">

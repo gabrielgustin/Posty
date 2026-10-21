@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Boton, CAMPO } from "@/components/ui";
+import { Selector } from "@/components/selector";
 import { esMes, type DatosFinanzas, type MesAAAAMM } from "@/lib/admin/finanzas";
 import {
   borrarCostoFijo,
@@ -190,10 +191,16 @@ export function EditorCostosFijos({ datos, puedeGuardar, recargar }: Comun) {
         <Campo etiqueta="Concepto"><input value={f.concepto} onChange={set("concepto")} maxLength={120} className={CAMPO} placeholder="Ej.: Cuota del monotributo" /></Campo>
         <Campo etiqueta="Monto"><input value={f.monto} onChange={set("monto")} inputMode="decimal" className={CAMPO} placeholder="Ej.: 68000" /></Campo>
         <Campo etiqueta="Moneda">
-          <select value={f.moneda} onChange={set("moneda")} className={`${CAMPO} min-h-11`}>
-            <option value="ARS">Pesos (ARS)</option>
-            <option value="USD">Dólares (USD)</option>
-          </select>
+          <Selector
+            valor={f.moneda}
+            onCambio={(moneda) => setF((x) => ({ ...x, moneda }))}
+            ariaLabel="Moneda"
+            className="min-h-11"
+            opciones={[
+              { valor: "ARS", etiqueta: "Pesos (ARS)" },
+              { valor: "USD", etiqueta: "Dólares (USD)" },
+            ]}
+          />
         </Campo>
         <Campo etiqueta="Desde (AAAA-MM)"><input value={f.desde} onChange={set("desde")} inputMode="numeric" maxLength={7} className={CAMPO} placeholder="2026-10" /></Campo>
         <Campo etiqueta="Hasta (opcional, AAAA-MM)"><input value={f.hasta} onChange={set("hasta")} inputMode="numeric" maxLength={7} className={CAMPO} placeholder="Vacío si sigue" /></Campo>

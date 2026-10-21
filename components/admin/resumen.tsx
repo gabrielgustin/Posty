@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useAdmin } from "@/components/admin/usar-admin";
 import { Dato, EtiquetaCobro, EtiquetaCuenta, Estimado, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { CAMPO, Encabezado, Tarjeta } from "@/components/ui";
+import { Selector } from "@/components/selector";
 import { CATEGORIAS_USO, dolares, NOMBRE_CATEGORIA, NOMBRE_PLAN, sumarConsumo, nombreMes, pesos, type Rentabilidad } from "@/lib/admin/metricas";
 import { precioCm } from "@/lib/precios";
 import { PLANES, type Plan } from "@/lib/tipos";
@@ -244,15 +245,21 @@ export function Resumen() {
           aria-label="Buscar clientes"
           className={`${CAMPO} max-w-sm flex-1`}
         />
-        <select value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)} aria-label="Filtrar clientes" className={`${CAMPO} w-auto`}>
-          <option value="todos">Todos</option>
-          <option value="activos">Activos</option>
-          <option value="baja">De baja</option>
-          <option value="gratis">En mes gratis</option>
-          <option value="vencidos">Con cobro vencido</option>
-          <option value="pidieron">Pidieron la baja</option>
-          <option value="atencion">Piden atención</option>
-        </select>
+        <Selector<typeof filtro>
+          valor={filtro}
+          onCambio={setFiltro}
+          ariaLabel="Filtrar clientes"
+          className="w-auto"
+          opciones={[
+            { valor: "todos", etiqueta: "Todos" },
+            { valor: "activos", etiqueta: "Activos" },
+            { valor: "baja", etiqueta: "De baja" },
+            { valor: "gratis", etiqueta: "En mes gratis" },
+            { valor: "vencidos", etiqueta: "Con cobro vencido" },
+            { valor: "pidieron", etiqueta: "Pidieron la baja" },
+            { valor: "atencion", etiqueta: "Piden atención" },
+          ]}
+        />
         <button
           type="button"
           onClick={exportar}

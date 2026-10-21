@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Boton, CAMPO, Icono } from "@/components/ui";
+import { Selector } from "@/components/selector";
 import type { ContextoMes } from "@/lib/contexto-mes";
 import { fechaCorta, semanasDelMes } from "@/lib/fechas";
 import { PanelProgreso, porcentajeDe } from "@/components/progreso-ia";
@@ -495,19 +496,15 @@ function FilaHistoria({
         </span>
         <span className="line-clamp-2 break-words text-sm leading-snug sm:block sm:truncate">{describirHistoria(historia, rubro)}</span>
       </span>
-      <select
-        value={historia.tipo}
+      <Selector
+        chico
+        valor={historia.tipo}
         disabled={bloqueada}
-        onChange={(e) => onTipo(e.target.value as TipoHistoria)}
-        aria-label={`Tipo de historia del ${fechaCorta(historia.fecha)}`}
-        className="order-last mb-1 min-h-11 w-full min-w-0 rounded-lg sm:order-none sm:mb-0 sm:w-auto sm:max-w-36 sm:shrink-0 md:min-h-0 rounded-lg border border-linea bg-panel px-2 py-1.5 text-xs disabled:opacity-40"
-      >
-        {tipos.map((t) => (
-          <option key={t} value={t}>
-            {TIPOS_HISTORIA[t]}
-          </option>
-        ))}
-      </select>
+        onCambio={onTipo}
+        ariaLabel={`Tipo de historia del ${fechaCorta(historia.fecha)}`}
+        opciones={tipos.map((t) => ({ valor: t, etiqueta: TIPOS_HISTORIA[t] }))}
+        className="order-last mb-1 min-h-11 w-full min-w-0 sm:order-none sm:mb-0 sm:w-auto sm:max-w-36 sm:shrink-0 md:min-h-0"
+      />
       <button
         type="button"
         onClick={onQuitar}
@@ -681,13 +678,12 @@ function EditorIdea({
       </label>
       <label className="block">
         <span className="mb-1 block text-xs text-suave">Día</span>
-        <select value={borrador.fecha} onChange={(e) => setBorrador({ ...borrador, fecha: e.target.value })} className={CAMPO}>
-          {dias.map((d) => (
-            <option key={d} value={d}>
-              {fechaCorta(d)}
-            </option>
-          ))}
-        </select>
+        <Selector
+          valor={borrador.fecha}
+          onCambio={(fecha) => setBorrador({ ...borrador, fecha })}
+          ariaLabel="Día"
+          opciones={dias.map((d) => ({ valor: d, etiqueta: fechaCorta(d) }))}
+        />
       </label>
       {idea.formato === "reel" ? (
         areas.length > 0 && <SelectorArea areas={areas} valor={borrador.area} onCambio={(area) => setBorrador({ ...borrador, area })} />
@@ -731,14 +727,12 @@ function SelectorArea({ areas, valor, onCambio }: { areas: string[]; valor: stri
   return (
     <label className="block">
       <span className="mb-1 block text-xs text-suave">Área o servicio</span>
-      <select value={valor} onChange={(e) => onCambio(e.target.value)} className={CAMPO}>
-        {!areas.includes(valor) && valor && <option value={valor}>{valor}</option>}
-        {areas.map((a) => (
-          <option key={a} value={a}>
-            {a}
-          </option>
-        ))}
-      </select>
+      <Selector
+        valor={valor}
+        onCambio={onCambio}
+        ariaLabel="Área o servicio"
+        opciones={[...(!areas.includes(valor) && valor ? [valor] : []), ...areas].map((a) => ({ valor: a, etiqueta: a }))}
+      />
     </label>
   );
 }

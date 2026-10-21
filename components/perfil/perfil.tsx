@@ -11,6 +11,7 @@ import { cancelarCobro, cobroDisponible, estadoDeLaSuscripcion } from "@/lib/mp/
 import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
+import { Selector } from "@/components/selector";
 import { eliminarAcceso } from "@/lib/accesos";
 import { esDueno } from "@/lib/admin/es-dueno";
 import { cambiarClaveConActual, emailDeLaSesion, validarClaveNueva } from "@/lib/clave";
@@ -663,11 +664,12 @@ export function Perfil() {
                 <input className={CAMPO} value={estudio.bajada} onChange={(e) => cambiar({ bajada: e.target.value })} />
               </Campo>
               <Campo etiqueta="Rubro">
-                <select className={CAMPO} value={estudio.rubro} onChange={(e) => cambiar({ rubro: e.target.value })}>
-                  {rubros.map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </select>
+                <Selector
+                  valor={estudio.rubro}
+                  onCambio={(rubro) => cambiar({ rubro })}
+                  ariaLabel="Rubro"
+                  opciones={rubros.map((r) => ({ valor: r, etiqueta: r }))}
+                />
               </Campo>
               <Campo
                 etiqueta="Usuario de Instagram"

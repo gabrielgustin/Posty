@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useEstudio } from "@/components/proveedor-datos";
 import { WHATSAPP } from "@/components/landing/contenido";
 import { Boton, CAMPO, Encabezado, Tarjeta } from "@/components/ui";
+import { Selector } from "@/components/selector";
 import { armarEstudio, DATOS_VACIOS, PALETAS, slugLibre } from "@/lib/alta";
 import { repositorio } from "@/lib/datos";
 import { RUBROS } from "@/lib/tipos";
@@ -128,14 +129,13 @@ export function AgregarMarca() {
             <label htmlFor="marca-rubro" className={ETIQUETA}>
               ¿A qué se dedica?
             </label>
-            <select id="marca-rubro" className={CAMPO} value={rubro} onChange={(e) => setRubro(e.target.value)}>
-              <option value="">Elegí un rubro</option>
-              {RUBROS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+            <Selector
+              id="marca-rubro"
+              valor={rubro}
+              onCambio={setRubro}
+              placeholder="Elegí un rubro"
+              opciones={RUBROS.map((r) => ({ valor: r, etiqueta: r }))}
+            />
           </div>
           <div>
             <label htmlFor="marca-areas" className={ETIQUETA}>

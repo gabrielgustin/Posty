@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useDatos } from "@/components/proveedor-datos";
 import { Boton, Encabezado, Tarjeta } from "@/components/ui";
+import { Selector } from "@/components/selector";
 import {
   contarRegistrosSinCuenta,
   crearInvitacion,
@@ -223,11 +224,16 @@ export function Invitaciones() {
         <form onSubmit={crear} className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium">
             Plan
-            <select className={`${CAMPO} mt-1.5`} value={plan} onChange={(e) => setPlan(e.target.value as PlanForm)}>
-              <option value="inicial">Constante</option>
-              <option value="avanzado">Imparable</option>
-              <option value="multi">Multimarcas</option>
-            </select>
+            <Selector<PlanForm>
+              valor={plan}
+              onCambio={setPlan}
+              className="mt-1.5"
+              opciones={[
+                { valor: "inicial", etiqueta: "Constante" },
+                { valor: "avanzado", etiqueta: "Imparable" },
+                { valor: "multi", etiqueta: "Multimarcas" },
+              ]}
+            />
           </label>
           {plan === "multi" ? (
             <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -253,11 +259,12 @@ export function Invitaciones() {
           </label>
           <label className="block text-sm font-medium">
             La invitación vence en
-            <select className={`${CAMPO} mt-1.5`} value={diasValidez} onChange={(e) => setDiasValidez(Number(e.target.value))}>
-              {[3, 7, 14, 30].map((d) => (
-                <option key={d} value={d}>{d} días</option>
-              ))}
-            </select>
+            <Selector
+              valor={String(diasValidez)}
+              onCambio={(d) => setDiasValidez(Number(d))}
+              className="mt-1.5"
+              opciones={[3, 7, 14, 30].map((d) => ({ valor: String(d), etiqueta: `${d} días` }))}
+            />
           </label>
           <label className="block text-sm font-medium">
             Días de prueba gratis (0 a 90)

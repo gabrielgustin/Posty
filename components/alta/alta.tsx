@@ -15,6 +15,7 @@ import {
   precioCm,
 } from "@/lib/precios";
 import { Icono } from "@/components/ui";
+import { Selector } from "@/components/selector";
 import {
   armarEstudio,
   DATOS_VACIOS,
@@ -473,14 +474,13 @@ export function Alta({
                 </Campo>
 
                 <Campo etiqueta="¿A qué se dedica?" error={errores.rubro}>
-                  <select className={CAMPO} value={datos.rubro} onChange={(e) => cambiar("rubro", e.target.value)}>
-                    <option value="">Elegí un rubro</option>
-                    {RUBROS.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
+                  <Selector
+                    valor={datos.rubro}
+                    onCambio={(rubro) => cambiar("rubro", rubro)}
+                    placeholder="Elegí un rubro"
+                    ariaLabel="¿A qué se dedica?"
+                    opciones={RUBROS.map((r) => ({ valor: r, etiqueta: r }))}
+                  />
                 </Campo>
 
                 <Campo etiqueta="Tu email" error={errores.email} ayuda="Acá te escribimos por tu cuenta.">
