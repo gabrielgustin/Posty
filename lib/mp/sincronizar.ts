@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EstadoCuenta } from "@/lib/tipos";
 import { COBRO_VIGENTE_DIAS, decidirEstado, estadoDeMP, GRACIA_DIAS, type EstadoSuscripcion } from "./estado";
-import { listarCobros, obtenerCobro, obtenerSuscripcion, type CobroDeSuscripcion } from "./api";
+import { listarCobros, obtenerCobro, obtenerPago, obtenerSuscripcion, type CobroDeSuscripcion } from "./api";
 
 const DIA_MS = 86_400_000;
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -42,7 +42,25 @@ async function registrarCobro(admin: SupabaseClient, c: CobroDeSuscripcion) {
     p_fecha: (c.debit_date ?? new Date().toISOString()).slice(0, 10),
   });
   if (r.error) throw new Error(`registrar_cobro_mp: ${r.error.message}`);
+  if (pago.status === "approved") await guardarComision(admin, pago.id);
   return data.cuenta_id as string;
+}
+
+// Anota la comisión real y el neto de un cobro aprobado (los usa el análisis financiero). Una sola vez por cobro y sin
+// romper el cobro si falla: la comisión se puede completar en la próxima consulta.
+async function guardarComision(admin: SupabaseClient, idPago: number) {
+  const referencia = `mp-${idPago}`;
+  try {
+    const f = await admin.from("cobros").select("comision").eq("referencia", referencia).maybeSingle();
+    if (f.error || !f.data || f.data.comision != null) return;
+    const p = await obtenerPago(idPago);
+    const neto = p.transaction_details?.net_received_amount;
+    const comision = (p.fee_details ?? []).reduce((s, x) => s + x.amount, 0);
+    if (neto == null) return; // todavía sin liquidar: se reintenta la próxima vez
+    await admin.from("cobros").update({ comision, neto }).eq("referencia", referencia);
+  } catch (e) {
+    console.error("[mp] comisión", referencia, e instanceof Error ? e.message : e);
+  }
 }
 
 export async function guardarCobro(admin: SupabaseClient, idCobro: string) {

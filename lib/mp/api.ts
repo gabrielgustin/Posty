@@ -71,3 +71,12 @@ export const obtenerCobro = (id: string) => pedir<CobroDeSuscripcion>(`/authoriz
 // Cobros de una suscripción (más nuevos primero). Sirve para recuperar cobros si se perdió un aviso.
 export const listarCobros = async (preapprovalId: string) =>
   (await pedir<{ results?: CobroDeSuscripcion[] }>(`/authorized_payments/search?preapproval_id=${encodeURIComponent(preapprovalId)}`)).results ?? [];
+
+export interface PagoMP {
+  status: string;
+  transaction_details?: { net_received_amount?: number };
+  fee_details?: { amount: number; fee_payer?: string }[];
+}
+
+// Pago ya acreditado: de acá salen la comisión real de Mercado Pago y lo que efectivamente recibimos.
+export const obtenerPago = (id: string | number) => pedir<PagoMP>(`/v1/payments/${encodeURIComponent(String(id))}`);
