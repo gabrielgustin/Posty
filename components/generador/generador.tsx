@@ -62,9 +62,10 @@ function ElegirPieza() {
               <li key={p.id}>
                 <Link
                   href={`/${marca.slug}/generador?pieza=${p.id}`}
-                  className="flex items-center gap-3 rounded-2xl border border-linea bg-panel p-3 transition hover:bg-realce"
+                  className="flex h-full items-center gap-3 rounded-2xl border border-linea bg-panel p-3 transition hover:bg-realce"
                 >
-                  <span className="w-16 shrink-0">
+                  {/* Marco vertical fijo: historias y reels lo llenan, y los posts quedan centrados. Así todas las tarjetas miden lo mismo. */}
+                  <span className="flex aspect-[9/16] w-16 shrink-0 items-center justify-center rounded-lg bg-realce">
                     <Miniatura estudio={marca} pieza={p} className="rounded-lg" />
                   </span>
                   <span className="min-w-0">
