@@ -23,9 +23,9 @@ export async function estadoDeLaSuscripcion(cuentaId: string): Promise<{ estado:
 }
 
 // Devuelve el enlace de Mercado Pago donde la persona autoriza el cobro, o el motivo del fallo.
-export async function pedirSuscripcion(cuentaId: string): Promise<{ url: string } | { error: string }> {
+export async function pedirSuscripcion(cuentaId: string, email?: string): Promise<{ url: string } | { error: string }> {
   try {
-    const r = await fetch("/api/mp/suscribir", { method: "POST", headers: await cabeceras(), body: JSON.stringify({ cuentaId }) });
+    const r = await fetch("/api/mp/suscribir", { method: "POST", headers: await cabeceras(), body: JSON.stringify({ cuentaId, email }) });
     const dato = (await r.json().catch(() => ({}))) as { url?: string; error?: string; detalle?: string };
     if (r.ok && dato.url) return { url: dato.url };
     return { error: `${dato.error ?? "No pudimos abrir Mercado Pago. Probá de nuevo."}${dato.detalle ? ` (${dato.detalle})` : ""}` };

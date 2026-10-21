@@ -1,21 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Boton } from "@/components/ui";
+import { Boton, CAMPO } from "@/components/ui";
+import { emailDeLaSesion } from "@/lib/clave";
 import { cobroDisponible, estadoDeLaSuscripcion, pedirSuscripcion, type EstadoCobro } from "@/lib/mp/cliente";
 import { formatoPesos } from "@/lib/precios";
 import type { Estudio } from "@/lib/tipos";
 
 // Botón que lleva a Mercado Pago para autorizar el cobro mensual. Se usa en el Perfil y en la pantalla de cuenta en pausa.
+// Pide el correo de la cuenta de Mercado Pago: tiene que ser el mismo con el que se paga, y puede no ser el de Posty.
 export function BotonSuscribir({ cuentaId, etiqueta = "Suscribirme con Mercado Pago" }: { cuentaId: string; etiqueta?: string }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
+  useEffect(() => {
+    if (cobroDisponible) void emailDeLaSesion().then((e) => e && setEmail((actual) => actual || e));
+  }, []);
   if (!cobroDisponible) return null;
 
   async function ir() {
     setCargando(true);
     setError("");
-    const r = await pedirSuscripcion(cuentaId);
+    const r = await pedirSuscripcion(cuentaId, email);
     if ("url" in r) {
       window.location.href = r.url;
       return;
@@ -25,9 +31,23 @@ export function BotonSuscribir({ cuentaId, etiqueta = "Suscribirme con Mercado P
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-full max-w-md flex-col gap-3">
+      <label className="block text-sm font-medium">
+        Correo de tu cuenta de Mercado Pago
+        <input
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className={`${CAMPO} mt-1.5`}
+        />
+        <span className="mt-1 block text-sm font-normal text-suave">
+          Tiene que ser el correo con el que pagás en Mercado Pago. Si es distinto del de Posty, escribilo acá.
+        </span>
+      </label>
       <div>
-        <Boton onClick={ir} disabled={cargando}>
+        <Boton onClick={ir} disabled={cargando || !email.trim()}>
           {cargando ? "Abriendo Mercado Pago…" : etiqueta}
         </Boton>
       </div>

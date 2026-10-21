@@ -37,7 +37,7 @@ async function dueno(request: Request, cuentaId: unknown) {
 export async function POST(request: Request): Promise<Response> {
   const lectura = await leerJSON(request, 2_000);
   if (!lectura.ok) return lectura.respuesta;
-  const c = lectura.dato as { cuentaId?: unknown } | null;
+  const c = lectura.dato as { cuentaId?: unknown; email?: unknown } | null;
   const acceso = await dueno(request, c?.cuentaId);
   if (acceso.error) return acceso.error;
   const { cuenta } = acceso;
@@ -46,7 +46,11 @@ export async function POST(request: Request): Promise<Response> {
   // Las marcas extra del plan Multimarcas se cobran junto con la cuenta principal.
   if (perfil.grupo && perfil.grupo !== cuenta.id) return fallo(400, "Esta marca se cobra desde tu cuenta principal.");
   // Para probar con un comprador de prueba de Mercado Pago (su correo debe ser el del comprador de prueba).
-  const email = process.env.MP_EMAIL_PAGADOR_PRUEBA || acceso.email;
+  // Mercado Pago solo deja pagar a la cuenta cuyo correo coincide: la persona puede usar en Mercado Pago un correo
+  // distinto del de Posty, así que lo elige ella (por defecto, el de su sesión).
+  const elegido = typeof c?.email === "string" ? c.email.trim().toLowerCase() : "";
+  if (elegido && !/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(elegido)) return fallo(400, "Revisá el correo: no parece válido.");
+  const email = process.env.MP_EMAIL_PAGADOR_PRUEBA || elegido.slice(0, 120) || acceso.email;
   if (!email) return fallo(400, "Tu cuenta no tiene un correo asociado.");
 
   const admin = supabaseServidor();
