@@ -34,6 +34,7 @@ import {
   formatearCodigo,
   mensajeDeErrorAlta,
   normalizarCodigo,
+  registroEstaAbierto,
   validarInvitacion,
   type Invitacion,
 } from "@/lib/invitaciones";
@@ -155,6 +156,8 @@ export function Alta({
   const [codigo, setCodigo] = useState(formatearCodigo(invitacionInicial));
   const [inv, setInv] = useState<Invitacion | null>(null);
   const [validando, setValidando] = useState(registroReal && normalizarCodigo(invitacionInicial).length > 0);
+  // Registro abierto: null = todavía no se sabe. Con el registro abierto no hace falta invitación.
+  const [abierto, setAbierto] = useState<boolean | null>(registroReal ? null : false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const primeraVez = useRef(true);
 
@@ -185,13 +188,20 @@ export function Alta({
   }
 
   useEffect(() => {
+    if (registroReal) void registroEstaAbierto().then(setAbierto);
+  }, []);
+
+  useEffect(() => {
     if (registroReal && normalizarCodigo(invitacionInicial)) void Promise.resolve().then(() => usarCodigo(invitacionInicial));
     // Solo al abrir el enlace.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const invitada = registroReal && inv?.estado === "valida";
-  const bloqueado = registroReal && !invitada;
+  const verificando = registroReal && !invitada && abierto === null;
+  const bloqueado = registroReal && !invitada && abierto !== true;
+  // Con el registro abierto solo cuenta el código si es una invitación válida: uno viejo o mal escrito no debe frenar el alta.
+  const codigoUsado = invitada ? codigo : "";
   const emailFijo = invitada ? inv?.emailFijo : undefined;
 
   const cambiar = <K extends keyof DatosAlta>(clave: K, valor: DatosAlta[K]) =>
@@ -227,7 +237,7 @@ export function Alta({
         const registro = await registrarse(datos.email, datos.clave);
         if (registro.estado === "ya-existe") {
           // Alta a medias: si es la misma persona (misma contraseña) y no tiene cuenta, se la crea ahora.
-          const retomada = await retomarAlta(datos, codigo);
+          const retomada = await retomarAlta(datos, codigoUsado);
           if (!retomada) {
             setEmailRepetido(true);
             setPaso("marca");
@@ -241,12 +251,12 @@ export function Alta({
         if (registro.estado === "error") throw new Error("registro");
         await procesarPago({ plan: planMarca, email: datos.email.trim() });
         if (registro.estado === "confirmar-email") {
-          guardarAltaPendiente(datos, codigo);
+          guardarAltaPendiente(datos, codigoUsado);
           setPendiente(true);
           setPaso("listo");
           return;
         }
-        const slug = await crearCuentaEnBase(datos, codigo);
+        const slug = await crearCuentaEnBase(datos, codigoUsado);
         setCreada({ slug, nombre: datos.nombre.trim() });
         setPaso("listo");
         return;
@@ -305,7 +315,9 @@ export function Alta({
       </header>
 
       <div className="mx-auto max-w-3xl px-5 py-10 md:py-14">
-        {bloqueado && (
+        {verificando && <div className="min-h-[40dvh]" aria-busy="true" />}
+
+        {bloqueado && !verificando && (
           <LanzamientoCerrado
             titulo={titulo}
             estado={inv ? inv.estado : "sin-codigo"}

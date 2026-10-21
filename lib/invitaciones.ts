@@ -37,6 +37,16 @@ function planDe(valor: unknown): PlanElegido | undefined {
   return undefined;
 }
 
+// ¿Está abierto el registro (sin invitación)? Ante cualquier duda responde que no: lo seguro es no dejar entrar.
+export async function registroEstaAbierto(): Promise<boolean> {
+  try {
+    const { data, error } = await supabase().rpc("registro_esta_abierto");
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function validarInvitacion(codigo: string): Promise<Invitacion> {
   const c = normalizarCodigo(codigo);
   if (!c) return { estado: "invalida" };
