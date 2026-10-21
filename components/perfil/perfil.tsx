@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEstudio } from "@/components/proveedor-datos";
 import { GaleriaFotos } from "@/components/perfil/fotos";
+import { Confirmacion } from "@/components/confirmacion";
 import { Suscripcion } from "@/components/perfil/suscripcion";
 import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
@@ -540,6 +541,7 @@ function VistaPrevia({ estudio }: { estudio: Estudio }) {
 }
 
 export function Perfil() {
+  const [confirmandoBaja, setConfirmandoBaja] = useState(false);
   const { listo, estudio, guardarEstudio, real } = useEstudio();
   const archivo = useRef<HTMLInputElement>(null);
   const [verMasLlamados, setVerMasLlamados] = useState(false);
@@ -1099,18 +1101,28 @@ export function Perfil() {
               </div>
             ) : (
               <div>
-                <Boton
-                  onClick={() => {
-                    const aviso =
-                      "¿Pedir la baja? Tu cuenta sigue activa hasta el final del mes pagado y después no se renueva. Podés arrepentirte antes de esa fecha.";
-                    if (window.confirm(aviso)) cambiar({ bajaSolicitada: new Date().toISOString().slice(0, 10) });
-                  }}
-                >
-                  Pedir la baja
-                </Boton>
+                <Boton onClick={() => setConfirmandoBaja(true)}>Pedir la baja</Boton>
               </div>
             )}
           </Seccion>
+
+          {confirmandoBaja && (
+            <Confirmacion
+              titulo="¿Querés pedir la baja?"
+              confirmar="Sí, pedir la baja"
+              cancelar="No, seguir con Posty"
+              onCerrar={() => setConfirmandoBaja(false)}
+              onConfirmar={() => {
+                cambiar({ bajaSolicitada: new Date().toISOString().slice(0, 10) });
+                setConfirmandoBaja(false);
+              }}
+            >
+              <p>
+                Tu cuenta sigue activa hasta el final del mes que ya pagaste y después no se renueva.
+              </p>
+              <p className="mt-2">Si te arrepentís, podés volver a activarla antes de esa fecha.</p>
+            </Confirmacion>
+          )}
 
           <Seccion id="datos" titulo="Mis datos" ayuda="Tu información es tuya: te la podés llevar o borrar cuando quieras.">
             <MisDatos estudio={estudio} />
