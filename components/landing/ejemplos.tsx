@@ -68,7 +68,7 @@ export function Ejemplos() {
     <Seccion
       id="ejemplos"
       titulo="Se adapta a tu marca, sea cual sea tu rubro"
-      bajada={`Estas cuatro marcas son inventadas. Las piezas salen de las mismas plantillas de ${NOMBRE}: cambian el logo, los colores, la tipografía y la forma de hablar.`}
+      bajada={`La primera es la cuenta real de ${NOMBRE}. Las otras tres marcas son inventadas y sus piezas salen de las mismas plantillas: cambian el logo, los colores, la tipografía y la forma de hablar.`}
     >
       <div role="tablist" aria-label="Rubros de ejemplo" className="flex flex-wrap gap-2">
         {EJEMPLOS.map((e, i) => (
@@ -108,7 +108,7 @@ export function Ejemplos() {
             <Etiqueta>Historia · dura 24 horas</Etiqueta>
           </div>
           <div className={tarjeta}>
-            <Reel marca={marca} pieza={ejemplo.reel} />
+            <Reel marca={marca} pieza={ejemplo.reel} video={ejemplo.video} poster={ejemplo.poster} />
             <Etiqueta>Reel · video corto · plan {PLANES.avanzado.nombre}</Etiqueta>
           </div>
         </div>

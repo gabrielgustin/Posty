@@ -84,7 +84,7 @@ export const PREGUNTAS: { pregunta: string; respuesta: string; falta?: string }[
   { pregunta: "¿Cómo cancelo la suscripción?", respuesta: CONDICIONES.cancelacion, falta: "cómo se cancela" },
 ];
 
-// Marcas y piezas de ejemplo. Son inventadas: muestran cómo cambian las mismas
+// Marcas y piezas de ejemplo. Salvo Posty (cuenta real), son inventadas: muestran cómo cambian las mismas
 // plantillas del panel según el perfil de cada marca.
 export type PiezaEjemplo = Pick<Pieza, "id" | "formato" | "area" | "contenido">;
 
@@ -95,6 +95,9 @@ export interface Ejemplo {
   carrusel: PiezaEjemplo;
   historia: PiezaEjemplo;
   reel: PiezaEjemplo;
+  // Solo la cuenta real de Posty: el reel ya es un video hecho.
+  video?: string;
+  poster?: string;
 }
 
 function marca(
@@ -407,27 +410,38 @@ export const TILO: Ejemplo = {
   ),
 };
 
-// Reel de lanzamiento de @posty.ok (pieza posty-lr01 de la cuenta propia): se usa en la portada con su
-// video real. shortcut: el video vive en el depósito público de Supabase, si se mueve hay que actualizar la URL.
-const REEL_POSTY = "https://zhsbwjdqwgbugnsdnpdp.supabase.co/storage/v1/object/public/fotos/posty/plan-lanzamiento/posty-lr01";
-export const POSTY = {
+// Cuenta propia de Posty (@posty.ok): piezas reales del plan de lanzamiento, ya diseñadas (placas) en el
+// depósito público de Supabase. shortcut: si se mueven o borran esos archivos hay que actualizar la URL.
+const REAL = "https://zhsbwjdqwgbugnsdnpdp.supabase.co/storage/v1/object/public/fotos/posty/plan-lanzamiento";
+const placas = (id: string, n: number) => Array.from({ length: n }, (_, i) => `${REAL}/${id}/0${i + 1}.png`);
+const conPlacas = (p: PiezaEjemplo, id: string, n: number): PiezaEjemplo => ({
+  ...p,
+  contenido: { ...p.contenido, placas: placas(id, n) },
+});
+
+export const POSTY: Ejemplo = {
   marca: marca(
     {
       id: "posty",
       nombre: "Posty",
       bajada: "Contenido para redes",
-      rubro: "Marketing",
+      rubro: "Posty",
       usuario: "posty.ok",
       logo: { tipo: "imagen", src: "/marca/logo/posty-isotipo-blanco.svg" },
-      colores: { primario: "#1F3A34", secundario: "#FF6B4A", acento: "#FF6B4A", fondo: "#FFF6EC" },
-      tipografia: "bitter",
-      tipografiaTexto: "dmsans",
+      colores: { primario: "#1F3A34", secundario: "#FF6B4A", acento: "#FFC857", fondo: "#FFF6EC" },
+      tipografia: "poppins",
+      tipografiaTexto: "inter",
     },
     "vos",
   ),
+  tono: ["Cercano", "Directo"],
+  post: conPlacas(pieza("posty-lf03", "post", "Lanzamiento", "¿Cuántas veces dijiste “mañana subo algo”?", "", [], ""), "posty-lf03", 1),
+  carrusel: conPlacas(pieza("posty-lf01", "carrusel", "Lanzamiento", "Hola. Somos Posty.", "", [], ""), "posty-lf01", 7),
+  historia: conPlacas(pieza("posty-ls01", "historia", "Lanzamiento", "Ya podés probar Posty", "", [], ""), "posty-ls01", 1),
   reel: pieza("posty-lr01", "reel", "Lanzamiento", "¿Cuántas veces dijiste “mañana subo algo”?", "", [], ""),
-  video: `${REEL_POSTY}/reel.mp4`,
-  poster: `${REEL_POSTY}/portada.jpg`,
+  video: `${REAL}/posty-lr01/reel.mp4`,
+  poster: `${REAL}/posty-lr01/portada.jpg`,
 };
 
-export const EJEMPLOS = [LUMBRE, ALBA, NOGAL, TILO];
+// ALBA (belleza) queda solo para la portada: el selector arranca con Posty y sigue con Gastronomía.
+export const EJEMPLOS = [POSTY, LUMBRE, NOGAL, TILO];
