@@ -12,6 +12,8 @@
 - **Estados de la cuenta**: los decide `lib/mp/estado.ts` (ver §4).
 - **Comisión real**: cada cobro aprobado guarda `comision` y `neto` (los lee `/admin/finanzas`).
 
+- **Marca blanca (revendedores, p. ej. `tucontenido.com.ar`)**: sus cuentas (`perfil.revendedor`) nacen `activa`, sin prueba ni suscripción de Mercado Pago; el revendedor les cobra aparte. El Perfil no muestra el cobro ni la baja y `POST /api/mp/suscribir` las rechaza (403). Como no tienen suscripción, la tarea diaria no las toca; la administración las suspende a mano.
+
 ## 2. Piezas del código
 
 | Qué | Dónde |

@@ -18,7 +18,10 @@ export async function POST(request: Request): Promise<Response> {
   const acceso = await dueno(request, c?.cuentaId);
   if (acceso.error) return acceso.error;
   const { cuenta } = acceso;
-  const perfil = (cuenta.perfil ?? {}) as { grupo?: string; marcasContratadas?: number; reelMensual?: boolean; pruebaHasta?: string };
+  const perfil = (cuenta.perfil ?? {}) as { grupo?: string; marcasContratadas?: number; reelMensual?: boolean; pruebaHasta?: string; revendedor?: string };
+
+  // Marca blanca: las cuentas de un revendedor no pagan por Mercado Pago (el revendedor les cobra aparte).
+  if (perfil.revendedor) return fallo(403, "Esta cuenta no se cobra por Mercado Pago.");
 
   // Las marcas extra del plan Multimarcas se cobran junto con la cuenta principal.
   if (perfil.grupo && perfil.grupo !== cuenta.id) return fallo(400, "Esta marca se cobra desde tu cuenta principal.");
