@@ -169,8 +169,12 @@ export function LogoEstudio({
   );
 }
 
-// Una placa ya diseñada (imagen subida), al tamaño real de la pieza. La escala la pone `Escalado`.
+// Una placa ya diseñada (imagen o video subido), al tamaño real de la pieza. La escala la pone `Escalado`.
+export const esVideo = (src: string) => /\.(mp4|webm|mov)(\?|$)/i.test(src);
+
 export function PlacaPropia({ src, ancho, alto }: { src: string; ancho: number; alto: number }) {
+  const estilo = { display: "block", width: ancho, height: alto, objectFit: "cover" } as const;
+  if (esVideo(src)) return <video src={src} width={ancho} height={alto} style={estilo} autoPlay muted loop playsInline preload="metadata" />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" width={ancho} height={alto} style={{ display: "block", width: ancho, height: alto, objectFit: "cover" }} />;
+  return <img src={src} alt="" width={ancho} height={alto} loading="lazy" decoding="async" style={estilo} />;
 }

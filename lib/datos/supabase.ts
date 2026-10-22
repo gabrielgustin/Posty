@@ -13,7 +13,7 @@ interface FilaCuenta {
   perfil: Omit<Estudio, "id" | "slug" | "plan" | "estado">;
 }
 
-const aEstudio = (c: FilaCuenta): Estudio => ({
+export const aEstudio = (c: FilaCuenta): Estudio => ({
   ...c.perfil,
   id: c.id,
   slug: c.slug,
@@ -31,7 +31,7 @@ export function aPerfil(e: Estudio): FilaCuenta["perfil"] {
   return perfil as FilaCuenta["perfil"];
 }
 
-const aPieza = (f: Record<string, unknown>): Pieza => ({
+export const aPieza = (f: Record<string, unknown>): Pieza => ({
   id: f.id as string,
   estudioId: f.cuenta_id as string,
   formato: f.formato as Pieza["formato"],
