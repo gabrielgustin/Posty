@@ -19,6 +19,15 @@ Si `pnpm` no responde, usá `npx pnpm …`. Sin configurar nada abre la demo loc
 
 Copiá `.env.example` como `.env.local`. Cada variable está explicada ahí: clave de IA, Supabase, registro real, secreto de la consola y cobro. Sin clave de IA se usan los textos de ejemplo.
 
+## Mapa rápido (para no leer todo de cero)
+
+- Landing y alta: `app/page.tsx`, `components/landing/`, `app/alta/`, `app/ingresar/`.
+- Panel de cada cuenta: `app/[cuenta]/…`, `components/`, `lib/` (datos solo por `Repositorio` en `lib/datos`).
+- Consola del dueño (`/admin`): `app/admin/` (resumen, `clientes/[slug]`, `finanzas`, `invitaciones`), `components/admin/`, `lib/admin/`.
+- IA: solo en servidor, `app/api/*` y `lib/ia`.
+- Base de datos: `supabase/migrations/` y pruebas en `supabase/tests/`.
+- Mapa del código generado con Graphify en `graphify-out/` (no está en git): `graphify update . --force` lo refresca sin gastar cuota.
+
 ## Más información
 
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): cómo está armado, datos, IA, entornos y lo pendiente.
