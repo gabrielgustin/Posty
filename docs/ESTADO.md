@@ -97,7 +97,7 @@ Cuentas existentes en la base: `cambel` (Imparable, cuenta de prueba "Red Juríd
 **Otros**: video 16:9 y sonido, revisión legal de términos y privacidad, factura electrónica, publicación directa en Instagram (requiere app aprobada por Meta).
 
 ## 6. Decisiones ya tomadas (no reabrir sin motivo)
-Una app y no monorepo · Supabase en vez de Neon · una base para todas las cuentas · perfil de la marca en `jsonb` · cuenta en la URL · plantillas React exportadas a PNG · Nano Banana Pro descartado por costo (65 % del gasto) · **topes por tipo en la base, no en el servidor** · cuentas nuevas en `prueba` · una cuenta por persona · rubros no regulados avisan en vez de bloquear · Mercado Pago al final. · registro abierto al público sin revisión legal y con Vercel Hobby (Gabriel, 2026-10-21) · baja automática cancelando en Mercado Pago
+Una app y no monorepo · Supabase en vez de Neon · una base para todas las cuentas · perfil de la marca en `jsonb` · cuenta en la URL · plantillas React exportadas a PNG · Nano Banana Pro descartado por costo (65 % del gasto) · **topes por tipo en la base, no en el servidor** · cuentas nuevas en `prueba` · una cuenta por persona · rubros no regulados avisan en vez de bloquear · Mercado Pago al final. · registro abierto al público sin revisión legal y con Vercel Hobby (Gabriel, 2026-10-21) · baja automática cancelando en Mercado Pago · **sin destacadas automáticas** (Gabriel, 2026-10-22: no se ofrecen; las de `posty` son manuales) · reel de clientes como está (fondo animado con texto)
 
 ## 7. Cómo verificar y probar sin gastar
 - `pnpm verificar` → lint, pruebas, tipos y build con **salida corta** (usar una sola vez al final de una tanda).
