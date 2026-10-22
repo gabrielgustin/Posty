@@ -31,7 +31,6 @@ Primer revendedor: **Tu Contenido**, en `tucontenido.com.ar`.
 
 ## Límites conocidos
 
-- La página 404 general conserva el título de Posty en la pestaña.
 - Algunos nombres internos dicen "posty" (claves del navegador como `posty:tema`, la cookie de admin). Solo se ven con las herramientas de desarrollador.
 - `/admin` (resumen y finanzas) suma estas cuentas como si pagaran el precio de Posty. Falta separarlas si el revendedor paga otro precio.
 - Multimarcas no se ofrece en el alta de revendedores (solo Constante e Imparable).
