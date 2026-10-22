@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton, COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
 import { hayBloqueo, revisar } from "@/lib/cumplimiento";
+import { DiaAbierto } from "@/components/calendario/dia-abierto";
 import { DIAS_SEMANA, fechaCorta, fechaLarga, hoyISO, nombreMes, semanasDelMes } from "@/lib/fechas";
 import { guardarContexto, hayContexto, leerContexto, type ContextoMes } from "@/lib/contexto-mes";
 import { memoriaDe } from "@/lib/memoria";
@@ -37,16 +38,22 @@ function mesInicial(piezas: Pieza[]) {
   return { anio, mes: mes - 1 };
 }
 
+// Cuántas piezas se dibujan dentro de un casillero del día; el resto se ve en la ventana del día.
+const MAX_FICHAS = 3;
+
 function Ficha({
   pieza,
   rubro,
   onAbrir,
   arrastrable,
+  compacta = false,
 }: {
   pieza: Pieza;
   rubro: string;
   onAbrir(): void;
   arrastrable?: boolean;
+  // Una sola línea (hora y título): para los días con varias piezas.
+  compacta?: boolean;
 }) {
   const conAlerta = porRevisar(pieza) && hayBloqueo(revisar(pieza.contenido, rubro));
   return (
@@ -59,11 +66,18 @@ function Ficha({
       }}
       onClick={onAbrir}
       title={`${FORMATOS[pieza.formato]} · ${pieza.tema} · ${ESTADOS[pieza.estado]}`}
-      className={`flex w-full items-start gap-1.5 rounded-lg bg-realce px-2 py-1.5 text-left text-xs transition hover:ring-2 hover:ring-tinta/15 ${
+      className={`flex w-full ${compacta ? "items-center" : "items-start"} gap-1.5 rounded-lg bg-realce px-2 py-1.5 text-left text-xs transition hover:ring-2 hover:ring-tinta/15 ${
         pieza.estado === "descartada" ? "opacity-55" : ""
       }`}
     >
-      <span className={`mt-1 size-2 shrink-0 rounded-full ${COLOR_ESTADO[pieza.estado].punto}`} />
+      <span className={`${compacta ? "" : "mt-1"} size-2 shrink-0 rounded-full ${COLOR_ESTADO[pieza.estado].punto}`} />
+      {compacta ? (
+        <span className="flex min-w-0 flex-1 items-center gap-1">
+          <Icono nombre={pieza.formato} className="size-3.5 shrink-0 text-suave" />
+          <span className="truncate font-medium">{pieza.tema}</span>
+          {conAlerta && <Icono nombre="alerta" className="ml-auto size-3.5 shrink-0 text-red-600" />}
+        </span>
+      ) : (
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1 text-xs text-suave">
           <Icono nombre={pieza.formato} className="size-3.5" />
@@ -74,6 +88,7 @@ function Ficha({
           {pieza.tema}
         </span>
       </span>
+      )}
     </button>
   );
 }
@@ -99,6 +114,9 @@ function Mes() {
   // Propuesta aprobada que espera la elección de "¿Cómo querés tus placas?" antes de armarse.
   const [placas, setPlacas] = useState<{ ideas: Idea[]; historias: HistoriaPlan[]; ctx: ContextoMes; usarFotos: boolean; mes: string } | null>(null);
   const [viendoPiezas, setViendoPiezas] = useState(false);
+  // Día cuyas piezas no entran en el casillero: se ven todas en una ventana. Y si se muestran las descartadas.
+  const [diaCompleto, setDiaCompleto] = useState<string | null>(null);
+  const [verDescartadas, setVerDescartadas] = useState(false);
   // Si el servidor tiene conectado el servicio de imágenes y video.
   const [medios, setMedios] = useState(false);
   useEffect(() => {
@@ -108,7 +126,10 @@ function Mes() {
 
   const prefijo = `${anio}-${String(mes + 1).padStart(2, "0")}`;
   const delMes = useMemo(() => piezas.filter((p) => p.fecha.startsWith(prefijo)), [piezas, prefijo]);
-  const visibles = formato ? delMes.filter((p) => p.formato === formato) : delMes;
+  const descartadas = delMes.filter((p) => p.estado === "descartada").length;
+  // Las descartadas no se dibujan en el calendario salvo que se pidan: con muchas piezas del mismo día, estorban.
+  const deLaVista = verDescartadas ? delMes : delMes.filter((p) => p.estado !== "descartada");
+  const visibles = formato ? deLaVista.filter((p) => p.formato === formato) : deLaVista;
   const porDia = useMemo(() => {
     const mapa = new Map<string, Pieza[]>();
     for (const p of visibles) mapa.set(p.fecha, [...(mapa.get(p.fecha) ?? []), p]);
@@ -353,15 +374,32 @@ function Mes() {
                   >
                     {Number(fecha.slice(8))}
                   </span>
-                  <div className="mt-1 flex justify-center gap-1 md:hidden">
+                  <div className="mt-1 flex items-center justify-center gap-1 md:hidden">
                     {delDia.slice(0, 3).map((p) => (
                       <span key={p.id} className={`size-1.5 rounded-full ${COLOR_ESTADO[p.estado].punto}`} />
                     ))}
+                    {delDia.length > 3 && <span className="text-[10px] font-semibold leading-none text-suave">+{delDia.length - 3}</span>}
                   </div>
                   <div className="mt-1.5 hidden flex-col gap-1 md:flex" onClick={(e) => e.stopPropagation()}>
-                    {delDia.map((p) => (
-                      <Ficha key={p.id} pieza={p} rubro={estudio.rubro} arrastrable={p.estado !== "publicada"} onAbrir={() => setAbierta(p.id)} />
+                    {delDia.slice(0, MAX_FICHAS).map((p) => (
+                      <Ficha
+                        key={p.id}
+                        pieza={p}
+                        rubro={estudio.rubro}
+                        compacta={delDia.length > 2}
+                        arrastrable={p.estado !== "publicada"}
+                        onAbrir={() => setAbierta(p.id)}
+                      />
                     ))}
+                    {delDia.length > MAX_FICHAS && (
+                      <button
+                        type="button"
+                        onClick={() => setDiaCompleto(fecha)}
+                        className="rounded-lg px-2 py-1 text-left text-xs font-semibold text-suave transition hover:bg-realce hover:text-tinta"
+                      >
+                        +{delDia.length - MAX_FICHAS} más
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -369,9 +407,19 @@ function Mes() {
           </div>
         ))}
       </Tarjeta>
-      <p className="mt-3 hidden text-xs text-suave md:block">
-        Arrastrá una pieza a otro día para reprogramarla.
-      </p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="hidden text-xs text-suave md:block">Arrastrá una pieza a otro día para reprogramarla.</p>
+        {descartadas > 0 && (
+          <button
+            type="button"
+            aria-pressed={verDescartadas}
+            onClick={() => setVerDescartadas((v) => !v)}
+            className="inline-flex min-h-10 items-center rounded-full border border-linea bg-panel px-3.5 text-xs font-medium text-suave transition hover:text-tinta"
+          >
+            {verDescartadas ? "Ocultar" : "Ver"} descartadas ({descartadas})
+          </button>
+        )}
+      </div>
 
       <section className="mt-6 md:hidden">
         <div className="mb-3 flex items-center justify-between">
@@ -413,6 +461,18 @@ function Mes() {
           </ul>
         )}
       </section>
+
+      {diaCompleto && (
+        <DiaAbierto
+          fecha={diaCompleto}
+          piezas={porDia.get(diaCompleto) ?? []}
+          onAbrir={(id) => {
+            setDiaCompleto(null);
+            setAbierta(id);
+          }}
+          onCerrar={() => setDiaCompleto(null)}
+        />
+      )}
 
       {seleccionada && <PanelPieza key={seleccionada.id} pieza={seleccionada} medios={medios} onCerrar={() => setAbierta(null)} />}
 
