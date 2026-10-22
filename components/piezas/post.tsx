@@ -4,7 +4,7 @@ import { fuentes, paleta, variantePorId } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
 import { ajusteLibre, margenesDeBloque } from "./libre";
-import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
+import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo, TituloResaltado, Vinietas } from "./fondo";
 
 export const POST = { ancho: 1080, alto: 1350 };
 
@@ -103,7 +103,7 @@ export function PlantillaPost({
               ...alinear(e.alineacion("titulo")),
             }}
           >
-            {titulo}
+            <TituloResaltado titulo={titulo} resaltado={pieza.contenido.resaltado} colores={p} />
           </div>
         )}
         {e.ver("bajada") && (

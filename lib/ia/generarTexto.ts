@@ -1,3 +1,4 @@
+import { partirTitulo } from "@/lib/resaltado";
 import { z } from "zod";
 import { bloqueos, CATEGORIAS, hayBloqueo, revisar, type Alerta } from "@/lib/cumplimiento";
 import { guiaDelRubro } from "@/lib/rubros";
@@ -15,8 +16,9 @@ export { MODELO, motivoDeError } from "./openrouter";
 
 export const EsquemaPieza = z.object({
   titulo: z.string(),
+  resaltado: z.string(), // una palabra del título para el marcador; vacío si no hay una clara
   bajada: z.string(),
-  puntos: z.array(z.object({ titulo: z.string(), texto: z.string() })),
+  puntos: z.array(z.object({ titulo: z.string(), texto: z.string(), rotulo: z.string() })),
   cierre: z.string(),
   texto: z.string(),
   hashtags: z.array(z.string()),
@@ -40,9 +42,16 @@ Que sea de esta marca y de ninguna otra
 - Un tema ya tratado solo vuelve con un ángulo que no esté en las piezas anteriores (otra pregunta, otro paso, otro error, otro público).`;
 
 export function limpiar(salida: z.infer<typeof EsquemaPieza>, formato: Formato): Contenido {
+  const { resaltado, ...resto } = salida;
   return {
-    ...salida,
-    puntos: salida.puntos.slice(0, MAX_PUNTOS[formato]).map((p) => (p.texto.trim() ? p : { titulo: p.titulo })),
+    ...resto,
+    // El marcador se descarta si la palabra no está en el título tal cual.
+    ...(partirTitulo(salida.titulo, resaltado) ? { resaltado: resaltado.trim() } : {}),
+    puntos: salida.puntos.slice(0, MAX_PUNTOS[formato]).map(({ titulo, texto, rotulo }) => ({
+      titulo,
+      ...(texto.trim() ? { texto } : {}),
+      ...(formato === "carrusel" && rotulo.trim() ? { rotulo: rotulo.trim().toUpperCase() } : {}),
+    })),
     hashtags: salida.hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)),
   };
 }

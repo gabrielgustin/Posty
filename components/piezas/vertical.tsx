@@ -5,7 +5,8 @@ import type { Escena } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
 import { ajusteLibre } from "./libre";
-import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
+import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo, TituloResaltado, Vinietas } from "./fondo";
+import { lineasDe } from "@/lib/resaltado";
 import { tamanioTitulo } from "./post";
 
 export const VERTICAL = { ancho: 1080, alto: 1920 };
@@ -134,7 +135,7 @@ export function EscenaVertical({
                 ...alinear(e.alineacion("titulo")),
               })}
             >
-              {titulo}
+              <TituloResaltado titulo={titulo} resaltado={pieza.contenido.resaltado} colores={p} />
             </div>
           )}
           {e.ver("bajada") && (
@@ -181,9 +182,13 @@ export function EscenaVertical({
 
       {escena.tipo === "punto" && (
         <div style={{ position: "relative" }}>
-          <div style={entra({ fontFamily: f.titulo, fontSize: 300 * e.tam("puntos"), fontWeight: 700, lineHeight: 0.85, color: p.acento, letterSpacing: "-0.05em" })}>
-            {String(escena.indice + 1).padStart(2, "0")}
-          </div>
+          {escena.punto.rotulo ? (
+            <div style={entra({ fontSize: 44 * e.tam("puntos"), fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: p.suave })}>{escena.punto.rotulo}</div>
+          ) : (
+            <div style={entra({ fontFamily: f.titulo, fontSize: 300 * e.tam("puntos"), fontWeight: 700, lineHeight: 0.85, color: p.acento, letterSpacing: "-0.05em" })}>
+              {String(escena.indice + 1).padStart(2, "0")}
+            </div>
+          )}
           <div
             style={entra({
               marginTop: 64,
@@ -197,10 +202,16 @@ export function EscenaVertical({
           >
             {escena.punto.titulo}
           </div>
-          {escena.punto.texto && (
-            <div style={entra({ marginTop: 44, fontSize: 50 * e.tam("puntos"), lineHeight: 1.32, color: p.suave, textWrap: "pretty" })}>
-              {escena.punto.texto}
+          {escena.punto.texto && lineasDe(escena.punto.texto).length > 1 ? (
+            <div style={entra({ marginTop: 44, fontSize: 54 * e.tam("puntos"), lineHeight: 1.3, color: p.texto })}>
+              <Vinietas texto={escena.punto.texto} acento={p.acento} tam={54 * e.tam("puntos")} />
             </div>
+          ) : (
+            escena.punto.texto && (
+              <div style={entra({ marginTop: 44, fontSize: 50 * e.tam("puntos"), lineHeight: 1.32, color: p.suave, textWrap: "pretty" })}>
+                {escena.punto.texto}
+              </div>
+            )
           )}
         </div>
       )}

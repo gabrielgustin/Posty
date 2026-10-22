@@ -113,10 +113,14 @@ export interface Pauta {
 export interface Punto {
   titulo: string;
   texto?: string;
+  // Rótulo corto sobre el título («PASO 2», «ERROR 1»). Con rótulo, la lámina no lleva el número grande.
+  rotulo?: string;
 }
 
 export interface Contenido {
   titulo: string;
+  // Una palabra del título que se destaca con marcador (la que da el giro). Opcional: sin ella, el título va liso.
+  resaltado?: string;
   bajada: string;
   puntos: Punto[];
   cierre: string;

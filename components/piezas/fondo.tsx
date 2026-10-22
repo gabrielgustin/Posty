@@ -7,6 +7,7 @@ import { centroDe, estadoDeCapa, matrizASvg } from "@/lib/fondos/movimiento";
 import { alAvanzarCuadro, faseDelReloj } from "@/lib/fondos/reproduccion";
 import { movimientoDeFondo, svgDeFondo } from "@/lib/fondos/registro";
 import type { Lienzo } from "@/lib/fondos/tipos";
+import { estiloMarcador, lineasDe, partirTitulo } from "@/lib/resaltado";
 import type { Contenido, Estudio } from "@/lib/tipos";
 
 type FondoCodigo = Extract<FondoDiseno, { tipo: "codigo" }>;
@@ -161,6 +162,34 @@ export function FondoDeCodigo({
     <div ref={caja} data-fondo-codigo="" style={{ position: "absolute", inset: 0, zIndex: -1, overflow: "hidden" }}>
       {svg && <div style={{ position: "absolute", inset: 0, lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: svg }} />}
       {oscurecer > 0 && <div style={{ position: "absolute", inset: 0, background: `rgba(0,0,0,${oscurecer})` }} />}
+    </div>
+  );
+}
+
+// Título con una palabra destacada con marcador (usa el acento de la marca, con el contraste ajustado).
+export function TituloResaltado({ titulo, resaltado, colores }: { titulo: string; resaltado?: string; colores: { texto: string; fondo: string; acento: string } }) {
+  const partes = partirTitulo(titulo, resaltado);
+  const estilo = partes && estiloMarcador(colores);
+  if (!partes || !estilo) return <>{titulo}</>;
+  return (
+    <>
+      {partes[0]}
+      <span style={estilo}>{partes[1]}</span>
+      {partes[2]}
+    </>
+  );
+}
+
+// Texto con un renglón por viñeta; `tam` es el tamaño de la letra.
+export function Vinietas({ texto, acento, tam }: { texto: string; acento: string; tam: number }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: tam * 0.45 }}>
+      {lineasDe(texto).map((l, i) => (
+        <div key={i} style={{ display: "flex", gap: tam * 0.5, alignItems: "flex-start" }}>
+          <span style={{ flexShrink: 0, width: tam * 0.3, height: tam * 0.3, marginTop: tam * 0.5, borderRadius: "50%", background: acento }} />
+          <span>{l}</span>
+        </div>
+      ))}
     </div>
   );
 }

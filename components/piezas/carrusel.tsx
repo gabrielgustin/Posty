@@ -4,7 +4,8 @@ import { fuentes, paleta } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
 import { ajusteLibre, margenesDeBloque } from "./libre";
-import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
+import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo, TituloResaltado, Vinietas } from "./fondo";
+import { lineasDe } from "@/lib/resaltado";
 import { POST, tamanioTitulo } from "./post";
 
 // Una lámina del carrusel (1080 × 1350). La 0 es la portada, la última el cierre
@@ -119,7 +120,7 @@ export function LaminaCarrusel({
                 textWrap: "balance",
               }}
             >
-              {titulo}
+              <TituloResaltado titulo={titulo} resaltado={pieza.contenido.resaltado} colores={p} />
             </div>
           )}
           {e.ver("bajada") && (
@@ -177,14 +178,22 @@ export function LaminaCarrusel({
         </span>
       </div>
       <div style={{ marginTop: "auto", marginBottom: 100 }}>
-        <div style={{ fontFamily: f.titulo, fontSize: 200 * e.tam("puntos"), fontWeight: 700, lineHeight: 0.9, color: p.acento, letterSpacing: "-0.04em" }}>
-          {String(indice).padStart(2, "0")}
-        </div>
+        {punto.rotulo ? (
+          <div style={{ fontSize: 34 * e.tam("puntos"), fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: p.suave }}>{punto.rotulo}</div>
+        ) : (
+          <div style={{ fontFamily: f.titulo, fontSize: 200 * e.tam("puntos"), fontWeight: 700, lineHeight: 0.9, color: p.acento, letterSpacing: "-0.04em" }}>
+            {String(indice).padStart(2, "0")}
+          </div>
+        )}
         <div style={{ marginTop: 48, fontFamily: f.titulo, fontSize: 78 * e.tam("puntos"), fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", textWrap: "balance" }}>
           {punto.titulo}
         </div>
-        {punto.texto && (
-          <div style={{ marginTop: 34, fontSize: 42 * e.tam("puntos"), lineHeight: 1.35, color: p.suave, textWrap: "pretty" }}>{punto.texto}</div>
+        {punto.texto && lineasDe(punto.texto).length > 1 ? (
+          <div style={{ marginTop: 34, fontSize: 46 * e.tam("puntos"), lineHeight: 1.3, color: p.texto }}>
+            <Vinietas texto={punto.texto} acento={p.acento} tam={46 * e.tam("puntos")} />
+          </div>
+        ) : (
+          punto.texto && <div style={{ marginTop: 34, fontSize: 42 * e.tam("puntos"), lineHeight: 1.35, color: p.suave, textWrap: "pretty" }}>{punto.texto}</div>
         )}
       </div>
       {pie}

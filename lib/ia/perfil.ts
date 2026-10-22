@@ -111,6 +111,7 @@ export function reglasDe(rubro: string) {
 
 export const FORMATO_DE_PIEZA = `Formato de cada pieza
 - titulo: hasta 60 caracteres. bajada: hasta 70. cierre: hasta 70.
+- resaltado: UNA sola palabra del título, escrita igual que en el título, la que da el giro o lo que más importa (nunca el nombre de la marca); vacío si ninguna se destaca.
 - Elegí el tipo de pieza que pide el tema; no todo es una lista:
   · educa (consejo, explicación; los errores que la marca ve en su trabajo, las preguntas que le hacen a ella, cómo lo hace ella): post con 3 o 4 puntos.
   · producto o lanzamiento (algo nuevo, un servicio, un plato, una colección): post con 0 a 2 puntos; el protagonista es el título y la bajada.
@@ -118,7 +119,8 @@ export const FORMATO_DE_PIEZA = `Formato de cada pieza
   · detrás de escena o equipo: post con 0 a 2 puntos, tono cercano.
   · comunidad (pregunta, invitación, fecha especial): post con 0 a 2 puntos.
 - post: solo con titulo en cada punto (hasta 45 caracteres); texto vacío. La cantidad de puntos depende del tipo de pieza (arriba).
-- carrusel: 4 o 5 puntos; titulo hasta 40 caracteres y texto hasta 120.
+- carrusel: 4 o 5 puntos; titulo hasta 40 caracteres y texto hasta 120. Cada punto lleva rotulo (hasta 14 caracteres, en mayúsculas: «PASO 2», «ERROR 1», «CLAVE», «TIP»; si son pasos o errores, numerados). Si un punto tiene varias ideas cortas, el texto son 2 o 3 viñetas, una por renglón (separadas por salto de línea), de hasta 36 caracteres cada una; si no, una sola frase.
+- rotulo vacío en post, historia y reel.
 - historia: 3 puntos; titulo hasta 32 caracteres y texto hasta 70.
 - reel: 3 puntos; titulo es lo que se lee en pantalla (hasta 36 caracteres) y texto es la frase que se dice en voz alta (hasta 110).
 - texto: el pie de la publicación, en 2 o 3 párrafos breves separados por una línea en blanco. Si la marca tiene una aclaración de cierre, el último párrafo es exactamente esa aclaración.

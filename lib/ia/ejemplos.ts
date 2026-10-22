@@ -340,5 +340,8 @@ export function contenidoDeEjemplo(s: Solicitud): Resultado {
   }
   // En los posts los puntos van solo con título; el texto de cada punto es del carrusel, la historia y el reel.
   if (s.formato === "post") contenido.puntos = contenido.puntos.map((p) => ({ titulo: p.titulo }));
+  // Sin IA tampoco falta el marcador: la palabra más larga del título (de 6 letras o más).
+  const larga = contenido.titulo.split(/[\s,.:;¿?¡!]+/).filter((w) => w.length >= 6).sort((a, b) => b.length - a.length)[0];
+  if (larga && !contenido.resaltado) contenido.resaltado = larga;
   return { contenido: conPerfil(contenido, s.estudio), origen: hallado ? "ejemplo" : "generico" };
 }
