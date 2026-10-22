@@ -437,7 +437,7 @@ export const POSTY: Ejemplo = {
   tono: ["Cercano", "Directo"],
   post: conPlacas(pieza("posty-lf03", "post", "Lanzamiento", "¿Cuántas veces dijiste “mañana subo algo”?", "", [], ""), "posty-lf03", 1),
   carrusel: conPlacas(pieza("posty-lf01", "carrusel", "Lanzamiento", "Hola. Somos Posty.", "", [], ""), "posty-lf01", 7),
-  historia: conPlacas(pieza("posty-ls01", "historia", "Lanzamiento", "Ya podés probar Posty", "", [], ""), "posty-ls01", 1),
+  historia: conPlacas(pieza("posty-ld1", "historia", "Lanzamiento", "Cómo funciona", "", [], ""), "posty-ld1", 6),
   reel: pieza("posty-lr01", "reel", "Lanzamiento", "¿Cuántas veces dijiste “mañana subo algo”?", "", [], ""),
   video: `${REAL}/posty-lr01/reel.mp4`,
   poster: `${REAL}/posty-lr01/portada.jpg`,

@@ -50,24 +50,45 @@ export function Historia({
   pieza,
   escena = "portada",
   controles = true,
+  animada = false,
   className = "",
-}: PropsVertical & { escena?: "portada" | "lista" }) {
+}: PropsVertical & { escena?: "portada" | "lista"; animada?: boolean }) {
+  const escenas = escenasDe(pieza);
+  const total = escenas.length;
+  const [actual, setActual] = useState(0);
+
+  // Con animada la historia pasa sola por todas sus escenas, como una de verdad.
+  useEffect(() => {
+    if (!animada || total < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const reloj = setInterval(() => setActual((i) => (i + 1) % total), DURACION.historia);
+    return () => clearInterval(reloj);
+  }, [animada, total]);
+
   return (
     <div
       className={`${MARCO} ${CONTENEDOR} ${className}`}
-      style={{ background: marca.colores[escena === "lista" ? "fondo" : "primario"] }}
+      style={{ background: marca.colores[escena === "lista" && !animada ? "fondo" : "primario"] }}
     >
       <Escalado ancho={VERTICAL.ancho} alto={VERTICAL.alto}>
-        <EscenaVertical estudio={marca} pieza={pieza} escena={{ tipo: escena }} />
+        <EscenaVertical
+          key={animada ? actual : "fija"}
+          estudio={marca}
+          pieza={pieza}
+          escena={animada ? escenas[actual] : { tipo: escena }}
+          animada={animada}
+        />
       </Escalado>
 
       {controles && (
         <>
           <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/35 to-transparent p-[4cqw] pb-[12cqw] text-white">
             <div className="flex gap-[1.6cqw]">
-              <span className="h-[0.9cqw] flex-1 rounded-full bg-white" />
-              <span className="h-[0.9cqw] flex-1 rounded-full bg-white" />
-              <span className="h-[0.9cqw] flex-1 rounded-full bg-white/40" />
+              {Array.from({ length: animada ? total : 3 }, (_, i) => (
+                <span
+                  key={i}
+                  className={`h-[0.9cqw] flex-1 rounded-full ${i <= (animada ? actual : 1) ? "bg-white" : "bg-white/40"}`}
+                />
+              ))}
             </div>
             <div className="mt-[3cqw] flex items-center gap-[2.4cqw]">
               <Avatar marca={marca} className="w-[9cqw]" />

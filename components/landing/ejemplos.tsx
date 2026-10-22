@@ -70,7 +70,7 @@ export function Ejemplos() {
       titulo="Se adapta a tu marca, sea cual sea tu rubro"
       bajada={`La primera es la cuenta real de ${NOMBRE}. Las otras tres marcas son inventadas y sus piezas salen de las mismas plantillas: cambian el logo, los colores, la tipografía y la forma de hablar.`}
     >
-      <div role="tablist" aria-label="Rubros de ejemplo" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Rubros de ejemplo" className="sin-barra -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
         {EJEMPLOS.map((e, i) => (
           <button
             key={e.marca.id}
@@ -104,7 +104,7 @@ export function Ejemplos() {
             <Etiqueta>Carrusel · se desliza</Etiqueta>
           </div>
           <div className={tarjeta}>
-            <Historia marca={marca} pieza={ejemplo.historia} escena="lista" />
+            <Historia marca={marca} pieza={ejemplo.historia} escena="lista" animada />
             <Etiqueta>Historia · dura 24 horas</Etiqueta>
           </div>
           <div className={tarjeta}>

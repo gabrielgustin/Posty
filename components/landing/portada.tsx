@@ -1,6 +1,6 @@
 import { Icono } from "@/components/ui";
 import { BotonInicio, clasesBoton } from "./base";
-import { ALBA, NOGAL, NOMBRE, POSTY } from "./contenido";
+import { ALBA, NOMBRE, POSTY, TILO } from "./contenido";
 import { Historia, PublicacionFeed, Reel } from "./piezas";
 
 const CLAVES = [
@@ -63,7 +63,7 @@ export function Portada() {
             <Reel marca={POSTY.marca} pieza={POSTY.reel} video={POSTY.video} poster={POSTY.poster} />
           </div>
           <div className="mt-[8cqw] -ml-[2.5cqw] rotate-6" style={{ width: "31.5cqw" }}>
-            <Historia marca={NOGAL.marca} pieza={NOGAL.historia} />
+            <Historia marca={TILO.marca} pieza={TILO.historia} animada />
           </div>
         </div>
       </div>
