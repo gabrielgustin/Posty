@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEstudio } from "@/components/proveedor-datos";
+import { EVENTO_RECORRIDO, Recorrido } from "@/components/recorrido/recorrido";
 import { LogoEstudio } from "@/components/piezas/base";
 import { cupoDeMarcas } from "@/components/marcas/cupo";
 import { WHATSAPP } from "@/components/landing/contenido";
@@ -143,14 +144,17 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
                 Agregar marca ({cupo.usadas} de {cupo.incluidas})
               </button>
             )}
-            <span
-              aria-disabled="true"
-              className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg p-2 text-sm text-suave opacity-70"
+            <button
+              type="button"
+              onClick={() => {
+                setAbierto(false);
+                window.dispatchEvent(new Event(EVENTO_RECORRIDO));
+              }}
+              className="flex w-full items-center gap-3 rounded-lg p-2 text-sm text-suave hover:bg-realce hover:text-tinta"
             >
               <Icono nombre="comentario" className="size-4" />
-              Ayuda
-              <span className="ml-auto rounded-full bg-realce px-2 py-0.5 text-xs font-medium">Pronto</span>
-            </span>
+              Ayuda: recorrido guiado
+            </button>
             <button
               type="button"
               onClick={() => void cerrarSesionCompleta()}
@@ -344,14 +348,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
               Volver a Administración
             </Link>
           )}
-          <span
-            aria-disabled="true"
-            className="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-suave opacity-70"
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(EVENTO_RECORRIDO))}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-suave transition hover:bg-realce hover:text-tinta"
           >
             <Icono nombre="comentario" />
-            Ayuda
-            <span className="ml-auto rounded-full bg-realce px-2 py-0.5 text-xs font-medium">Pronto</span>
-          </span>
+            Ayuda: recorrido guiado
+          </button>
           <button
             type="button"
             onClick={() => void cerrarSesionCompleta()}
@@ -435,6 +439,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         })}
         </div>
       </nav>
+      {/* La administración que mira una cuenta ajena no lo ve solo (y no lo marca como visto). */}
+      <Recorrido estudio={estudio} automatico={dueno === false} />
     </div>
   );
 }

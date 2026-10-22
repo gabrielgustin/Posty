@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EVENTO_RECORRIDO } from "@/components/recorrido/recorrido";
 import { Boton, Icono, Tarjeta } from "@/components/ui";
 import { pendientes } from "@/lib/perfil";
 import type { Estudio, Evento, Pieza } from "@/lib/tipos";
@@ -83,6 +84,13 @@ export function PrimerosPasos({
         <h2 className="text-base font-bold">Tu primer mes, en 4 pasos</h2>
         <span className="text-xs tabular-nums text-suave">{hechos} de 4</span>
       </div>
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event(EVENTO_RECORRIDO))}
+        className="mt-1 min-h-10 text-sm font-medium text-suave underline underline-offset-4 hover:text-tinta"
+      >
+        Ver el recorrido guiado
+      </button>
       <ol className="mt-4 flex flex-col gap-3">
         {pasos.map((paso, i) => {
           const esActual = i === actual;
