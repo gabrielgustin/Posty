@@ -5,7 +5,8 @@ import { cambiarClaveRevendedor, crearCuentaRevendedor, type Resultado } from "@
 import { EtiquetaCuenta } from "@/components/admin/comun";
 import { Boton, CAMPO, Encabezado, Tarjeta } from "@/components/ui";
 import { PLATAFORMAS, REVENDEDORES } from "@/lib/plataforma";
-import { PLANES } from "@/lib/tipos";
+import { Selector } from "@/components/selector";
+import { PLANES, RUBROS } from "@/lib/tipos";
 
 export type CuentaRevendedor = { id: string; nombre: string; plan: string; estado: string; revendedor: string; email: string };
 
@@ -29,6 +30,7 @@ function Campo({ etiqueta, children }: { etiqueta: string; children: React.React
 
 function NuevaCuenta() {
   const [estado, accion, enCurso] = useActionState(crearCuentaRevendedor, null);
+  const [rubro, setRubro] = useState("");
   return (
     <Tarjeta className="p-5">
       <h2 className="font-titulo text-lg font-bold">Nueva cuenta</h2>
@@ -52,8 +54,14 @@ function NuevaCuenta() {
         <Campo etiqueta="Nombre de la marca">
           <input name="nombre" required maxLength={80} className={CAMPO} />
         </Campo>
-        <Campo etiqueta="Rubro (opcional)">
-          <input name="rubro" maxLength={80} className={CAMPO} />
+        <Campo etiqueta="Rubro">
+          <input type="hidden" name="rubro" value={rubro} />
+          <Selector
+            valor={rubro}
+            onCambio={setRubro}
+            placeholder="Elegí un rubro"
+            opciones={RUBROS.map((r) => ({ valor: r, etiqueta: r }))}
+          />
         </Campo>
         <Campo etiqueta="Email para ingresar">
           <input name="email" type="email" required autoComplete="off" className={CAMPO} />

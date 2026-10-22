@@ -5,7 +5,7 @@ import { armarEstudio, DATOS_VACIOS, slugLibre } from "@/lib/alta";
 import { haySesionAdmin } from "@/lib/admin/sesion";
 import { REVENDEDORES } from "@/lib/plataforma";
 import { hayClaveSecreta, supabaseServidor } from "@/lib/supabase/servidor";
-import type { Plan } from "@/lib/tipos";
+import { RUBROS, type Plan } from "@/lib/tipos";
 
 // Marca blanca: las cuentas de un revendedor se dan de alta solo desde acá, sin mails (el usuario queda
 // confirmado) y la clave la cambia la administración. Todo con la clave secreta y solo con sesión de /admin.
@@ -35,6 +35,7 @@ export async function crearCuentaRevendedor(_anterior: Resultado, datos: FormDat
   if (!REVENDEDORES.includes(revendedor as (typeof REVENDEDORES)[number])) return { ok: false, error: "Elegí un revendedor." };
   if (plan !== "inicial" && plan !== "avanzado") return { ok: false, error: "Elegí un plan." };
   if (!nombre) return { ok: false, error: "Escribí el nombre de la marca." };
+  if (!(RUBROS as readonly string[]).includes(rubro)) return { ok: false, error: "Elegí un rubro de la lista." };
   if (!EMAIL.test(email)) return { ok: false, error: "El email no es válido." };
   if (clave.length < CLAVE_MINIMA) return { ok: false, error: `La contraseña tiene que tener al menos ${CLAVE_MINIMA} caracteres.` };
 

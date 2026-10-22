@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Revendedores, type CuentaRevendedor } from "@/components/admin/revendedores";
 import { haySesionAdmin } from "@/lib/admin/sesion";
 import { hayClaveSecreta, supabaseServidor } from "@/lib/supabase/servidor";
@@ -32,7 +33,16 @@ async function cargar(): Promise<{ cuentas: CuentaRevendedor[]; error?: string }
   return { cuentas };
 }
 
-export default async function PaginaRevendedores() {
+async function Contenido() {
   const { cuentas, error } = await cargar();
   return <Revendedores cuentas={cuentas} error={error} />;
+}
+
+// Los datos se piden al abrir la página: van dentro de Suspense (lo exige Next para no bloquear la ruta).
+export default function PaginaRevendedores() {
+  return (
+    <Suspense fallback={<p className="text-sm text-suave">Cargando…</p>}>
+      <Contenido />
+    </Suspense>
+  );
 }
