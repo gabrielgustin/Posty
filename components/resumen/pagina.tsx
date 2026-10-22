@@ -2,14 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Escalado } from "@/components/piezas/base";
-import { LaminaCarrusel } from "@/components/piezas/carrusel";
 import { Miniatura } from "@/components/piezas/miniatura";
-import { PlantillaPost, POST } from "@/components/piezas/post";
-import { EscenaVertical, VERTICAL } from "@/components/piezas/vertical";
+import { escenasDe } from "@/lib/piezas";
+import { TiraDePlacas } from "@/components/resumen/placas";
+import { TelefonoPerfil } from "@/components/resumen/telefono";
 import { EtiquetaEstado, EtiquetaFormato, Icono, Tarjeta } from "@/components/ui";
 import { fechaCorta, hoyISO } from "@/lib/fechas";
-import { escenasDe, laminasDe } from "@/lib/piezas";
 import { armarResumen, sumarDias, type Resumen } from "@/lib/resumen";
 import { FORMATOS, type Estudio, type Formato, type Pieza } from "@/lib/tipos";
 
@@ -63,7 +61,7 @@ export function PaginaResumen({ estudio, piezas, publico = false }: { estudio: E
 
       <Portada estudio={estudio} r={r} publico={publico} />
       {r.destacadas.length > 0 && <Destacadas estudio={estudio} piezas={r.destacadas} />}
-      <Grilla estudio={estudio} piezas={r.grilla} />
+      <Grilla estudio={estudio} piezas={r.grilla} destacadas={r.destacadas} publico={publico} />
       <Temas temas={r.temas} total={r.total} />
       {r.semanas.map((s, i) => (
         <Semana key={s.lunes} numero={i + 1} lunes={s.lunes} piezas={s.piezas} estudio={estudio} publico={publico} />
@@ -144,36 +142,6 @@ function ProximaPieza({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
   );
 }
 
-// Una placa de la pieza, a su tamaño de vista previa. Cada pieza trae sus placas en orden.
-function Placa({ estudio, pieza, indice }: { estudio: Estudio; pieza: Pieza; indice: number }) {
-  if (pieza.formato === "historia" || pieza.formato === "reel") {
-    return (
-      <Escalado ancho={VERTICAL.ancho} alto={VERTICAL.alto} className="rounded-lg border border-linea">
-        <EscenaVertical estudio={estudio} pieza={pieza} escena={escenasDe(pieza)[indice]} />
-      </Escalado>
-    );
-  }
-  return (
-    <Escalado ancho={POST.ancho} alto={POST.alto} className="rounded-lg border border-linea">
-      {pieza.formato === "carrusel" ? <LaminaCarrusel estudio={estudio} pieza={pieza} indice={indice} /> : <PlantillaPost estudio={estudio} pieza={pieza} />}
-    </Escalado>
-  );
-}
-
-function TiraDePlacas({ estudio, pieza }: { estudio: Estudio; pieza: Pieza }) {
-  const vertical = pieza.formato === "historia" || pieza.formato === "reel";
-  const cantidad = vertical ? escenasDe(pieza).length : pieza.formato === "carrusel" ? laminasDe(pieza) : 1;
-  return (
-    <ul className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2 sin-barra" aria-label={`Placas de ${pieza.tema}`}>
-      {Array.from({ length: cantidad }, (_, i) => (
-        <li key={i} className={`shrink-0 snap-start ${vertical ? "w-24 sm:w-28" : "w-32 sm:w-40"}`}>
-          <Placa estudio={estudio} pieza={pieza} indice={i} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function Destacadas({ estudio, piezas }: { estudio: Estudio; piezas: Pieza[] }) {
   return (
     <Tarjeta className="p-5 md:p-6">
@@ -205,29 +173,20 @@ function Destacadas({ estudio, piezas }: { estudio: Estudio; piezas: Pieza[] }) 
   );
 }
 
-function Grilla({ estudio, piezas }: { estudio: Estudio; piezas: Pieza[] }) {
-  const hoy = hoyISO();
+function Grilla({ estudio, piezas, destacadas, publico }: { estudio: Estudio; piezas: Pieza[]; destacadas: Pieza[]; publico: boolean }) {
   if (piezas.length === 0) return null;
   return (
-    <Tarjeta className="p-5 md:p-6">
+    <Tarjeta className="overflow-hidden p-5 md:p-6">
       <h2 id="grilla" className="scroll-mt-20 font-titulo text-lg font-bold tracking-tight">
         Así se va a ver el perfil
       </h2>
-      <p className="mt-1 text-sm text-suave">Las publicaciones del feed, de la más nueva a la más vieja, como en Instagram.</p>
-      <ul className="mx-auto mt-4 grid max-w-md grid-cols-3 gap-1">
-        {piezas.map((p) => (
-          <li key={p.id} className="relative flex aspect-[4/5] items-center overflow-hidden bg-realce">
-            <span className="w-full">
-              <Miniatura estudio={estudio} pieza={p} />
-            </span>
-            {p.estado !== "publicada" && (
-              <span className={`absolute left-1 top-1 rounded-full px-1.5 py-0.5 text-xs font-semibold ${p.fecha < hoy ? "bg-amber-100 text-amber-900" : "bg-panel/90 text-tinta"}`}>
-                {fechaCorta(p.fecha).replace(/^\S+\s/, "")}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
+      <p className="mt-1 text-sm text-suave">
+        Tu perfil de Instagram con las publicaciones del plan, de la más nueva a la más vieja. Deslizá dentro del teléfono y tocá una
+        publicación para verla.
+      </p>
+      <div className="mt-6 pb-4">
+        <TelefonoPerfil estudio={estudio} publicaciones={piezas} destacadas={destacadas} publico={publico} />
+      </div>
     </Tarjeta>
   );
 }
