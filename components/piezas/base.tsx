@@ -168,3 +168,9 @@ export function LogoEstudio({
     </div>
   );
 }
+
+// Una placa ya diseñada (imagen subida), al tamaño real de la pieza. La escala la pone `Escalado`.
+export function PlacaPropia({ src, ancho, alto }: { src: string; ancho: number; alto: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" width={ancho} height={alto} style={{ display: "block", width: ancho, height: alto, objectFit: "cover" }} />;
+}

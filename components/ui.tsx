@@ -120,6 +120,7 @@ const TRAZOS: Record<string, React.ReactNode> = {
   ),
   flecha: <path d="M5 12h14m0 0l-5-5m5 5l-5 5" />,
   plan: <path d="M4 7h16M4 12h16M4 17h10" />,
+  resumen: <path d="M4 20V10m6 10V4m6 16v-7m4 7H2" />,
 
 };
 

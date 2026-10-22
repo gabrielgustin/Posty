@@ -2,7 +2,7 @@
 
 import { fuentes, paleta, variantePorId } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
-import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
+import { FondoFoto, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
 import { ajusteLibre, margenesDeBloque } from "./libre";
 import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
 
@@ -24,6 +24,13 @@ export function PlantillaPost({
   pieza: Pick<Pieza, "id" | "area" | "contenido">;
   refNodo?: React.Ref<HTMLDivElement>;
 }) {
+  const placa = pieza.contenido.placas?.[0];
+  if (placa)
+    return (
+      <div ref={refNodo}>
+        <PlacaPropia src={placa} ancho={POST.ancho} alto={POST.alto} />
+      </div>
+    );
   // Con diseño, manda el diseño: fondo, variante, colores, tamaños y, en la portada, visibilidad y alineación.
   const e = estiloDe(pieza.contenido);
   const codigo = e.codigo;

@@ -40,7 +40,7 @@ function cuando(fecha: string) {
   return { texto: `Faltan ${dias} días`, color: "bg-realce text-suave" };
 }
 
-function BotonCopiar({ texto, children }: { texto: string; children: React.ReactNode }) {
+export function BotonCopiar({ texto, children }: { texto: string; children: React.ReactNode }) {
   const [copiado, setCopiado] = useState(false);
   return (
     <Boton

@@ -2,7 +2,7 @@
 
 import { fuentes, paleta } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
-import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
+import { FondoFoto, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
 import { ajusteLibre, margenesDeBloque } from "./libre";
 import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
 import { POST, tamanioTitulo } from "./post";
@@ -18,6 +18,8 @@ export function LaminaCarrusel({
   pieza: Pick<Pieza, "area" | "contenido">;
   indice: number;
 }) {
+  const placa = pieza.contenido.placas?.[indice];
+  if (placa) return <PlacaPropia src={placa} ancho={POST.ancho} alto={POST.alto} />;
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
   const total = puntos.length + 2;
   const esPortada = indice === 0;

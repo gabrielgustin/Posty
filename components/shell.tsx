@@ -19,6 +19,7 @@ const SECCIONES = [
   { ruta: "generador", nombre: "Corrector AI", corto: "Corregir", icono: "generar" },
   { ruta: "aprobacion", nombre: "Aprobación", corto: "Aprobar", icono: "aprobar" },
   { ruta: "entrega", nombre: "Entrega", corto: "Entrega", icono: "entrega" },
+  { ruta: "resumen", nombre: "Resumen", corto: "Resumen", icono: "resumen" },
   { ruta: "historial", nombre: "Historial", corto: "Historial", icono: "historial" },
 ];
 
@@ -406,8 +407,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </main>
 
       <nav ref={barraRef} className="@container fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {/* Una sola fila: cada botón ocupa lo que pide su texto y se reparten lo que sobra (entra hasta en 320 px). */}
-        <div className="flex">
+        {/* Una sola fila: cada botón ocupa lo que pide su texto y se reparten lo que sobra. Si no entran (celulares muy
+            angostos), pasan a una segunda fila en vez de cortar el texto. */}
+        <div className="flex flex-wrap">
         {SECCIONES.map((s) => {
           const activa = s.ruta === seccion;
           return (

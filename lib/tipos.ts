@@ -123,6 +123,11 @@ export interface Contenido {
   imagen?: string;
   // Reel (plan Imparable): clip animado del fondo, creado con IA. El texto se le superpone al exportar.
   video?: string;
+  // Placas ya diseñadas fuera de la app (imágenes subidas, en orden): la pieza se muestra y se descarga tal cual,
+  // sin plantilla ni diseño. Sus textos están dentro de la imagen: no se editan desde la app.
+  placas?: string[];
+  // Video final ya editado (p. ej. un reel con música): se descarga tal cual.
+  videoListo?: string;
   // Diseño de la placa (fondo, colores y posición de los textos). Las piezas viejas no lo tienen y se
   // dibujan con el diseño por defecto (lib/diseno/por-defecto.ts).
   diseno?: DisenoPieza;

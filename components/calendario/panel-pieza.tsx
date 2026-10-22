@@ -10,6 +10,7 @@ import { fechaCorta, fechaLarga } from "@/lib/fechas";
 import { PLANES, porRevisar, type Pieza } from "@/lib/tipos";
 import { FondoIAPieza } from "./fondo-ia";
 import { MediosDeLaPieza } from "./medios-de-la-pieza";
+import { tienePlacas } from "@/lib/piezas";
 
 const ENLACE =
   "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition";
@@ -94,13 +95,13 @@ export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; 
         )}
 
         <div className="mt-5 flex flex-col gap-2">
-          {!cerrada && (
+          {!cerrada && !tienePlacas(pieza) && (
             <Link href={`/${estudio.slug}/generador?pieza=${pieza.id}`} className={`${ENLACE} bg-coral font-titulo font-bold text-sobre-coral hover:brightness-95`}>
               <Icono nombre="editar" className="size-4" />
               Cambiar esta pieza
             </Link>
           )}
-          {!cerrada && (
+          {!cerrada && !tienePlacas(pieza) && (
             <button type="button" onClick={() => setEditando(true)} className={`${ENLACE} border border-linea hover:bg-realce`}>
               <Icono nombre="editar" className="size-4" />
               Editar diseño

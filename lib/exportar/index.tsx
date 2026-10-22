@@ -39,6 +39,8 @@ export async function imagenesDe(
   indices?: number[],
   opciones: { sobreVideo?: boolean; soloTexto?: boolean } = {},
 ): Promise<Imagen[]> {
+  const placas = pieza.contenido.placas;
+  if (placas?.length) return placasDe(estudio, pieza, placas, indices);
   const vertical = esVertical(pieza);
   const medida = vertical ? VERTICAL : POST;
   const escenas = vertical ? escenasDe(pieza) : [];
@@ -99,6 +101,21 @@ export async function imagenesDe(
     raiz.unmount();
     taller.remove();
   }
+}
+
+// Placas ya diseñadas: se bajan los archivos originales, sin volver a dibujarlos.
+async function placasDe(estudio: Estudio, pieza: Pieza, placas: string[], indices?: number[]): Promise<Imagen[]> {
+  const base = nombreBase(estudio, pieza);
+  const pedidos = indices ?? placas.map((_, i) => i);
+  return Promise.all(
+    pedidos.map(async (i) => {
+      const r = await fetch(placas[i]);
+      if (!r.ok) throw new Error("No se pudo bajar una de las placas.");
+      const extension = placas[i].split("?")[0].split(".").pop() || "png";
+      const numero = String(i + 1).padStart(2, "0");
+      return { nombre: placas.length > 1 ? `${base}-${numero}.${extension}` : `${base}.${extension}`, blob: await r.blob() };
+    }),
+  );
 }
 
 // El fondo de la marca de un reel, sin texto, como imagen lista para animar: su color primario con formas
@@ -210,6 +227,12 @@ export async function videoDe(
   pieza: Pieza,
   alAvanzar?: (porcentaje: number) => void,
 ): Promise<{ blob: Blob; nombre: string }> {
+  // Video ya editado (p. ej. un reel con música): se baja el archivo original.
+  if (pieza.contenido.videoListo) {
+    const r = await fetch(pieza.contenido.videoListo);
+    if (!r.ok) throw new Error("No se pudo bajar el video.");
+    return { blob: await r.blob(), nombre: `${nombreBase(estudio, pieza)}.mp4` };
+  }
   const elegido = typeof MediaRecorder === "undefined" ? null : elegirFormatoVideo((f) => MediaRecorder.isTypeSupported(f));
   const formato = elegido?.mime;
   if (!elegido || !formato) throw new Error("Este navegador no puede grabar video. Descargá las imágenes y el guion.");

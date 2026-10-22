@@ -24,7 +24,7 @@ import {
 } from "@/components/ui";
 import { hayBloqueo, revisar } from "@/lib/cumplimiento";
 import { fechaCorta, fechaLarga } from "@/lib/fechas";
-import { guionDe } from "@/lib/piezas";
+import { guionDe, tienePlacas } from "@/lib/piezas";
 import { porRevisar, type Pieza } from "@/lib/tipos";
 
 const PEDIDOS_RAPIDOS = [
@@ -340,7 +340,8 @@ function Bandeja() {
                 </Tarjeta>
 
                 {pieza.estado !== "publicada" &&
-                  pieza.estado !== "descartada" && (
+                  pieza.estado !== "descartada" &&
+                  !tienePlacas(pieza) && (
                     <button
                       type="button"
                       onClick={() => setEditandoDiseno(true)}
@@ -351,7 +352,7 @@ function Bandeja() {
                     </button>
                   )}
 
-                {revisable && modo === null && (
+                {revisable && modo === null && !tienePlacas(pieza) && (
                   <Link
                     href={`/${estudio.slug}/generador?pieza=${pieza.id}`}
                     className="toque inline-flex items-center gap-2 self-start text-sm text-suave underline underline-offset-4 hover:text-tinta"

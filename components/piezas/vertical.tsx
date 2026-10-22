@@ -3,7 +3,7 @@
 import { fuentes, paleta, type Variante } from "@/lib/marca";
 import type { Escena } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
-import { FondoFoto, LogoEstudio, SOBRE_FOTO, Simbolo } from "./base";
+import { FondoFoto, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
 import { ajusteLibre } from "./libre";
 import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo } from "./fondo";
 import { tamanioTitulo } from "./post";
@@ -28,6 +28,9 @@ export function EscenaVertical({
   // Escena sin fondo, con texto claro, para superponerla a un clip de video al exportar el reel.
   sobreVideo?: boolean;
 }) {
+  const placas = pieza.contenido.placas;
+  if (placas?.length)
+    return <PlacaPropia src={placas[escena.tipo === "placa" ? escena.indice : 0]} ancho={VERTICAL.ancho} alto={VERTICAL.alto} />;
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
   const e = estiloDe(pieza.contenido);
   const libre = ajusteLibre(pieza.contenido);

@@ -14,7 +14,7 @@ import { imagenParaGuia } from "@/lib/fotos";
 import { consultarIA, conversarCon } from "@/lib/ia/cliente";
 import { MAX_IMAGENES_GUIA, type Borrador, type Mensaje, type Origen } from "@/lib/ia/tipos";
 import { memoriaDe, sobreElMismoTema } from "@/lib/memoria";
-import { guionDe, horarioSugerido } from "@/lib/piezas";
+import { guionDe, horarioSugerido, tienePlacas } from "@/lib/piezas";
 import { FORMATOS, PLANES, type Pieza } from "@/lib/tipos";
 
 interface Burbuja extends Mensaje {
@@ -35,7 +35,8 @@ function ElegirPieza() {
   const { estudio, piezas } = useEstudio();
   const marca = estudio!;
   const lista = piezas
-    .filter((p) => p.estado !== "publicada" && p.estado !== "descartada")
+    // Las piezas con placas ya diseñadas no se corrigen acá: su texto está dentro de la imagen.
+    .filter((p) => p.estado !== "publicada" && p.estado !== "descartada" && !tienePlacas(p))
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
   return (
     <>
