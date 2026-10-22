@@ -30,6 +30,8 @@ function Campo({ etiqueta, children }: { etiqueta: string; children: React.React
 
 function NuevaCuenta() {
   const [estado, accion, enCurso] = useActionState(crearCuentaRevendedor, null);
+  const [revendedor, setRevendedor] = useState<string>(REVENDEDORES[0]);
+  const [plan, setPlan] = useState("inicial");
   const [rubro, setRubro] = useState("");
   return (
     <Tarjeta className="p-5">
@@ -37,19 +39,23 @@ function NuevaCuenta() {
       <p className="mt-1 text-sm text-suave">Queda activa, sin prueba ni cobro por Mercado Pago, y no se manda ningún mail.</p>
       <form action={accion} className="mt-4 grid gap-4 sm:grid-cols-2">
         <Campo etiqueta="Revendedor">
-          <select name="revendedor" className={CAMPO} defaultValue={REVENDEDORES[0]}>
-            {REVENDEDORES.map((r) => (
-              <option key={r} value={r}>
-                {PLATAFORMAS[r].nombre} ({PLATAFORMAS[r].dominio})
-              </option>
-            ))}
-          </select>
+          <input type="hidden" name="revendedor" value={revendedor} />
+          <Selector
+            valor={revendedor}
+            onCambio={setRevendedor}
+            opciones={REVENDEDORES.map((r) => ({ valor: r, etiqueta: `${PLATAFORMAS[r].nombre} (${PLATAFORMAS[r].dominio})` }))}
+          />
         </Campo>
         <Campo etiqueta="Plan">
-          <select name="plan" className={CAMPO} defaultValue="inicial">
-            <option value="inicial">{PLANES.inicial.nombre}</option>
-            <option value="avanzado">{PLANES.avanzado.nombre}</option>
-          </select>
+          <input type="hidden" name="plan" value={plan} />
+          <Selector
+            valor={plan}
+            onCambio={setPlan}
+            opciones={[
+              { valor: "inicial", etiqueta: PLANES.inicial.nombre },
+              { valor: "avanzado", etiqueta: PLANES.avanzado.nombre },
+            ]}
+          />
         </Campo>
         <Campo etiqueta="Nombre de la marca">
           <input name="nombre" required maxLength={80} className={CAMPO} />
