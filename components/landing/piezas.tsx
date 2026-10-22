@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Escalado, LogoEstudio } from "@/components/piezas/base";
 import { LaminaCarrusel } from "@/components/piezas/carrusel";
 import { PlantillaPost, POST } from "@/components/piezas/post";
@@ -36,6 +36,9 @@ function Avatar({ marca, className = "" }: { marca: Estudio; className?: string 
 }
 
 interface PropsVertical extends Props {
+  // Video ya hecho (mp4): se ve en lugar de las escenas dibujadas, con su portada mientras carga.
+  video?: string;
+  poster?: string;
   // Con false se ve solo la pieza, sin los controles de Instagram (portada, donde es decorativa).
   controles?: boolean;
 }
@@ -88,22 +91,44 @@ export function Historia({
 
 // Reel en reproducción continua, con los controles de Reels: etiqueta arriba, acciones al costado,
 // autor, texto y audio abajo, y una línea fina de avance. No lleva las barras segmentadas de las historias.
-export function Reel({ marca, pieza, controles = true, className = "" }: PropsVertical) {
+export function Reel({ marca, pieza, video, poster, controles = true, className = "" }: PropsVertical) {
   const escenas = escenasDe(pieza);
   const total = escenas.length;
   const [actual, setActual] = useState(0);
+  const refVideo = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      refVideo.current?.pause();
+      return;
+    }
+    if (video) return;
     const reloj = setInterval(() => setActual((i) => (i + 1) % total), DURACION.reel);
     return () => clearInterval(reloj);
-  }, [total]);
+  }, [total, video]);
 
   return (
-    <div className={`${MARCO} ${CONTENEDOR} ${className}`} style={{ background: marca.colores.primario }}>
-      <Escalado ancho={VERTICAL.ancho} alto={VERTICAL.alto}>
-        <EscenaVertical key={actual} estudio={marca} pieza={pieza} escena={escenas[actual]} animada />
-      </Escalado>
+    <div
+      className={`${MARCO} ${CONTENEDOR} ${video ? "aspect-[9/16]" : ""} ${className}`}
+      style={{ background: marca.colores.primario }}
+    >
+      {video ? (
+        <video
+          ref={refVideo}
+          src={video}
+          poster={poster}
+          className="absolute inset-0 size-full object-cover"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+        />
+      ) : (
+        <Escalado ancho={VERTICAL.ancho} alto={VERTICAL.alto}>
+          <EscenaVertical key={actual} estudio={marca} pieza={pieza} escena={escenas[actual]} animada />
+        </Escalado>
+      )}
 
       {controles && (
         <>
@@ -130,12 +155,14 @@ export function Reel({ marca, pieza, controles = true, className = "" }: PropsVe
             <p className="mt-[1.6cqw] truncate pr-[12cqw] text-[3.6cqw] opacity-80">♪ Audio original · {marca.usuario}</p>
           </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[0.9cqw] bg-white/30">
-            <div
-              className="h-full bg-white transition-[width] ease-linear"
-              style={{ width: `${((actual + 1) / total) * 100}%`, transitionDuration: `${DURACION.reel}ms` }}
-            />
-          </div>
+          {!video && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[0.9cqw] bg-white/30">
+              <div
+                className="h-full bg-white transition-[width] ease-linear"
+                style={{ width: `${((actual + 1) / total) * 100}%`, transitionDuration: `${DURACION.reel}ms` }}
+              />
+            </div>
+          )}
         </>
       )}
     </div>

@@ -407,4 +407,27 @@ export const TILO: Ejemplo = {
   ),
 };
 
+// Reel de lanzamiento de @posty.ok (pieza posty-lr01 de la cuenta propia): se usa en la portada con su
+// video real. shortcut: el video vive en el depósito público de Supabase, si se mueve hay que actualizar la URL.
+const REEL_POSTY = "https://zhsbwjdqwgbugnsdnpdp.supabase.co/storage/v1/object/public/fotos/posty/plan-lanzamiento/posty-lr01";
+export const POSTY = {
+  marca: marca(
+    {
+      id: "posty",
+      nombre: "Posty",
+      bajada: "Contenido para redes",
+      rubro: "Marketing",
+      usuario: "posty.ok",
+      logo: { tipo: "imagen", src: "/marca/logo/posty-isotipo-blanco.svg" },
+      colores: { primario: "#1F3A34", secundario: "#FF6B4A", acento: "#FF6B4A", fondo: "#FFF6EC" },
+      tipografia: "bitter",
+      tipografiaTexto: "dmsans",
+    },
+    "vos",
+  ),
+  reel: pieza("posty-lr01", "reel", "Lanzamiento", "¿Cuántas veces dijiste “mañana subo algo”?", "", [], ""),
+  video: `${REEL_POSTY}/reel.mp4`,
+  poster: `${REEL_POSTY}/portada.jpg`,
+};
+
 export const EJEMPLOS = [LUMBRE, ALBA, NOGAL, TILO];
