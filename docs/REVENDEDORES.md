@@ -20,7 +20,8 @@ Primer revendedor: **Tu Contenido**, en `tucontenido.com.ar`.
 
 1. **Alta**: `/admin` → **Revendedores** → Nueva cuenta (revendedor, plan, marca, email y contraseña). Nace `activa`, sin prueba ni cobro. El revendedor cobra a sus clientes; vos le cobrás al revendedor aparte.
 2. **Contraseña olvidada**: misma pantalla → Cambiar contraseña, y se la pasás al revendedor.
-3. **Suspender o reactivar**: igual que cualquier cuenta, desde `/admin`. La pantalla de pausa le dice que hable con quien le dio el acceso.
+3. **Ver y eliminar**: las cuentas de revendedor aparecen en la lista de `/admin` como cualquier cliente, con la columna **Origen** (Posty o el revendedor). En el detalle de cada cuenta, **Eliminar cuenta** la borra con todo lo suyo, cancela antes su suscripción en Mercado Pago (si falla, no borra nada) y borra el usuario si no le quedan otras cuentas. Una cuenta con marcas asociadas (Multimarcas) pide borrar primero esas marcas. No se puede deshacer.
+4. **Suspender o reactivar**: igual que cualquier cuenta, desde `/admin`. La pantalla de pausa le dice que hable con quien le dio el acceso.
 
 ## Puesta en marcha (una sola vez por revendedor)
 

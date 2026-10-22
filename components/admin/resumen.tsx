@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAdmin } from "@/components/admin/usar-admin";
-import { Dato, EtiquetaCobro, EtiquetaCuenta, Estimado, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
+import { Dato, EtiquetaCobro, EtiquetaOrigen, EtiquetaCuenta, Estimado, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
+import { plataformaDeCuenta } from "@/lib/plataforma";
 import { CAMPO, Encabezado, Tarjeta } from "@/components/ui";
 import { CopiarAMano } from "@/components/confirmacion";
 import { Selector } from "@/components/selector";
@@ -150,9 +151,10 @@ export function Resumen() {
 
   function exportar() {
     const filas = [
-      ["Cliente", "Cuenta", "Email", "WhatsApp", "Plan", "Estado", "Piezas del mes", "Consumo IA (USD)", "Ingreso (ARS)", "Margen (ARS)", "Cobro", "Mes gratis hasta", "Cliente desde"],
+      ["Cliente", "Origen", "Cuenta", "Email", "WhatsApp", "Plan", "Estado", "Piezas del mes", "Consumo IA (USD)", "Ingreso (ARS)", "Margen (ARS)", "Cobro", "Mes gratis hasta", "Cliente desde"],
       ...lista.map((c) => [
         c.estudio.nombre,
+        plataformaDeCuenta(c.estudio.revendedor).nombre,
         c.estudio.slug,
         c.estudio.contacto.email,
         c.estudio.contacto.whatsapp,
@@ -281,10 +283,10 @@ export function Resumen() {
 
       <Tarjeta className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left text-sm">
+          <table className="w-full min-w-[1100px] text-left text-sm">
             <thead className="border-b border-linea text-xs text-suave">
               <tr>
-                {["Cliente", "Plan", "Piezas del mes", "Consumo IA", "Ingreso", "Margen", "Cobro", "Actividad", "Estado", ""].map((t) => (
+                {["Cliente", "Origen", "Plan", "Piezas del mes", "Consumo IA", "Ingreso", "Margen", "Cobro", "Actividad", "Estado", ""].map((t) => (
                   <th key={t} className="px-4 py-3 font-medium">{t}</th>
                 ))}
               </tr>
@@ -302,6 +304,7 @@ export function Resumen() {
                       <p className="text-xs font-semibold text-red-700 dark:text-red-300">Pidió la baja</p>
                     )}
                   </td>
+                  <td className="px-4 py-3.5"><EtiquetaOrigen revendedor={c.estudio.revendedor} /></td>
                   <td className="px-4 py-3.5">{NOMBRE_PLAN(c.estudio.plan)}</td>
                   <td className="px-4 py-3.5 tabular-nums">
                     {c.consumo.piezas}
@@ -327,7 +330,7 @@ export function Resumen() {
               ))}
               {lista.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="px-4 py-8 text-center text-suave">
+                  <td colSpan={11} className="px-4 py-8 text-center text-suave">
                     No hay clientes que coincidan con la búsqueda.
                   </td>
                 </tr>

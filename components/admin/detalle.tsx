@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useAdmin } from "@/components/admin/usar-admin";
-import { Dato, EtiquetaCobro, EtiquetaCuenta, Estimado, EtiquetaMovimiento, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
+import { Dato, EtiquetaCobro, EtiquetaCuenta, EtiquetaOrigen, Estimado, EtiquetaMovimiento, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { Boton, CAMPO, EtiquetaEstado, Tarjeta } from "@/components/ui";
 import { Confirmacion, CopiarAMano } from "@/components/confirmacion";
+import { eliminarCuenta } from "@/app/admin/clientes/acciones";
 import { Selector } from "@/components/selector";
 import { armarMensaje, enlaceWhatsAppCliente, MENSAJES, type TipoMensaje } from "@/lib/admin/mensajes";
 import { CATEGORIAS_USO, dolares, NOMBRE_CATEGORIA, nombreMes, pesos } from "@/lib/admin/metricas";
@@ -24,7 +25,9 @@ export function DetalleCliente() {
   const [textoMensaje, setTextoMensaje] = useState("");
   const [copiado, setCopiado] = useState(false);
   const [copiaManual, setCopiaManual] = useState(false);
-  const [confirmando, setConfirmando] = useState<"activar" | "baja" | null>(null);
+  const [confirmando, setConfirmando] = useState<"activar" | "baja" | "eliminar" | null>(null);
+  const [borrando, setBorrando] = useState(false);
+  const [errorBorrado, setErrorBorrado] = useState("");
 
   if (!listo) return <p className="text-suave">Cargando…</p>;
   const c = clientes.find((x) => x.estudio.slug === slug);
@@ -104,6 +107,28 @@ export function DetalleCliente() {
           Sus datos se conservan y podés darla de alta de nuevo cuando quieras.
         </Confirmacion>
       )}
+      {confirmando === "eliminar" && (
+        <Confirmacion
+          titulo={`¿Eliminar la cuenta de ${estudio.nombre}?`}
+          confirmar="Eliminar para siempre"
+          ocupado={borrando}
+          error={errorBorrado}
+          onConfirmar={async () => {
+            setBorrando(true);
+            setErrorBorrado("");
+            const r = await eliminarCuenta(estudio.id);
+            if (r.ok) {
+              window.location.assign("/admin"); // recarga completa: la lista se vuelve a leer sin esta cuenta
+              return;
+            }
+            setBorrando(false);
+            setErrorBorrado(r.error);
+          }}
+          onCerrar={() => setConfirmando(null)}
+        >
+          Se borran sus piezas, su historial y su acceso, y se cancela su cobro en Mercado Pago. No se puede deshacer.
+        </Confirmacion>
+      )}
       {copiaManual && <CopiarAMano titulo="Copiá el mensaje" texto={textoMensaje} onCerrar={() => setCopiaManual(false)} />}
       <div>
         <Link href="/admin" className="text-sm font-medium text-suave hover:text-tinta">
@@ -113,7 +138,7 @@ export function DetalleCliente() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight md:text-[28px]">{estudio.nombre}</h1>
             <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[15px] text-suave">
-              {estudio.rubro || estudio.bajada} · /{estudio.slug} · <EtiquetaRentabilidad valor={c.rentabilidad} /> <EtiquetaCuenta estado={c.estado} />
+              {estudio.rubro || estudio.bajada} · /{estudio.slug} · <EtiquetaOrigen revendedor={estudio.revendedor} /> <EtiquetaRentabilidad valor={c.rentabilidad} /> <EtiquetaCuenta estado={c.estado} />
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -414,6 +439,22 @@ export function DetalleCliente() {
         ) : (
           <p className="mt-4 text-sm text-suave">Todavía no hay movimientos.</p>
         )}
+      </Tarjeta>
+
+      <Tarjeta className="border-red-300 p-5 md:p-6 dark:border-red-900">
+        <h2 className="text-lg font-semibold tracking-tight">Eliminar la cuenta</h2>
+        <p className="mt-1 text-sm text-suave">
+          Borra la cuenta con todo lo suyo y cancela su cobro. Si solo querés pausarla, usá «Dar de baja»: sus datos se conservan.
+        </p>
+        <Boton
+          className="mt-4"
+          onClick={() => {
+            setErrorBorrado("");
+            setConfirmando("eliminar");
+          }}
+        >
+          Eliminar cuenta
+        </Boton>
       </Tarjeta>
     </div>
   );

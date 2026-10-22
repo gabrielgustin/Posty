@@ -1,5 +1,6 @@
 import type { TipoMovimiento } from "@/lib/admin/almacen";
 import type { Prueba, Rentabilidad } from "@/lib/admin/metricas";
+import { plataformaDeCuenta } from "@/lib/plataforma";
 
 const ESTILO: Record<Rentabilidad, { texto: string; clases: string }> = {
   rentable: { texto: "Rentable", clases: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200" },
@@ -24,6 +25,16 @@ export function EtiquetaCuenta({ estado }: { estado: string }) {
     <span className="inline-flex whitespace-nowrap rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-900 dark:bg-violet-400/15 dark:text-violet-200">
       En prueba
     </span>
+  );
+}
+
+// De dónde viene la cuenta: Posty (venta directa) o el revendedor (marca blanca).
+export function EtiquetaOrigen({ revendedor }: { revendedor?: string }) {
+  const p = plataformaDeCuenta(revendedor);
+  return p.id === "posty" ? (
+    <span className="inline-flex whitespace-nowrap rounded-full border border-linea px-2.5 py-0.5 text-xs font-medium text-suave">Posty</span>
+  ) : (
+    <span className="inline-flex whitespace-nowrap rounded-full bg-tinta px-2.5 py-0.5 text-xs font-bold text-fondo">{p.nombre}</span>
   );
 }
 
