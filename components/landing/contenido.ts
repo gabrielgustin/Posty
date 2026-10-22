@@ -98,6 +98,8 @@ export interface Ejemplo {
   // Solo la cuenta real de Posty: el reel ya es un video hecho.
   video?: string;
   poster?: string;
+  // Logo completo (con la palabra) para la ficha, cuando el del perfil es solo el símbolo.
+  logoCompleto?: string;
 }
 
 function marca(
@@ -435,6 +437,7 @@ export const POSTY: Ejemplo = {
     "vos",
   ),
   tono: ["Cercano", "Directo"],
+  logoCompleto: "/marca/logo/posty-logo-horizontal-blanco.svg",
   post: conPlacas(pieza("posty-lf03", "post", "Lanzamiento", "¿Cuántas veces dijiste “mañana subo algo”?", "", [], ""), "posty-lf03", 1),
   carrusel: conPlacas(pieza("posty-lf01", "carrusel", "Lanzamiento", "Hola. Somos Posty.", "", [], ""), "posty-lf01", 7),
   historia: conPlacas(pieza("posty-ld1", "historia", "Lanzamiento", "Cómo funciona", "", [], ""), "posty-ld1", 6),

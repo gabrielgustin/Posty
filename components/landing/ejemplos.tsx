@@ -31,7 +31,12 @@ function Ficha({ ejemplo }: { ejemplo: Ejemplo }) {
   return (
     <div className="grid grid-cols-2 gap-6 rounded-2xl border border-linea bg-panel p-5 lg:grid-cols-[1.2fr_1fr_1fr_1fr] lg:items-center lg:p-6">
       <div className={`rounded-xl p-4 ${ANCHO_COMPLETO}`} style={{ background: marca.colores.primario }}>
-        <LogoEstudio estudio={marca} alto={38} color="#fff" />
+        {ejemplo.logoCompleto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={ejemplo.logoCompleto} alt={marca.nombre} style={{ height: 38, width: "auto" }} />
+        ) : (
+          <LogoEstudio estudio={marca} alto={38} color="#fff" />
+        )}
       </div>
       <Dato nombre="Colores">
         <div className="flex gap-1.5">
