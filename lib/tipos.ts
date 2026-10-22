@@ -86,6 +86,11 @@ export interface Estudio {
   voz: Voz;
   areas: string[];
   diferenciales: string[];
+  // Material propio de la marca (opcional): lo que hace único su contenido. La IA lo usa de ancla en cada pieza.
+  preguntas?: string[]; // las que le hacen sus clientes
+  proceso?: string[]; // cómo trabaja, paso a paso
+  errores?: string[]; // errores comunes que ve en su rubro
+  datos?: string[]; // datos y números propios y reales
   publico: { descripcion: string; zona: string };
   objetivos: string[];
   pilares: string[];
@@ -134,6 +139,9 @@ export interface Contenido {
   // Placas ya diseñadas fuera de la app (imágenes subidas, en orden): la pieza se muestra y se descarga tal cual,
   // sin plantilla ni diseño. Sus textos están dentro de la imagen: no se editan desde la app.
   placas?: string[];
+  // Historia con encuesta: la imagen lleva la pregunta y deja el espacio libre; el sticker de Instagram lo agrega la
+  // persona al publicar (el guion y el texto le dicen cuál y con qué opciones).
+  sticker?: { tipo: "encuesta"; opciones: string[] };
   // Video final ya editado (p. ej. un reel con música): se descarga tal cual.
   videoListo?: string;
   // Diseño de la placa (fondo, colores y posición de los textos). Las piezas viejas no lo tienen y se

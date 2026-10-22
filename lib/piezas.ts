@@ -7,6 +7,7 @@ export type Escena =
   | { tipo: "lista" }
   | { tipo: "punto"; indice: number; punto: Punto }
   | { tipo: "cierre" }
+  | { tipo: "encuesta" }
   | { tipo: "placa"; indice: number };
 
 type ConContenido = Pick<Pieza, "formato" | "contenido">;
@@ -15,6 +16,7 @@ export const tienePlacas = (pieza: Pick<Pieza, "contenido">) => Boolean(pieza.co
 
 export function escenasDe(pieza: ConContenido): Escena[] {
   if (pieza.contenido.placas?.length) return pieza.contenido.placas.map((_, indice) => ({ tipo: "placa", indice }));
+  if (pieza.contenido.sticker) return [{ tipo: "encuesta" }];
   if (pieza.formato === "historia") return [{ tipo: "portada" }, { tipo: "lista" }, { tipo: "cierre" }];
   return [
     { tipo: "portada" },
@@ -27,7 +29,7 @@ export function escenasDe(pieza: ConContenido): Escena[] {
 export const DURACION: Record<"historia" | "reel", number> = { historia: 4500, reel: 3000 };
 
 export function laminasDe(pieza: ConContenido) {
-  return pieza.contenido.placas?.length || pieza.contenido.puntos.length + 2;
+  return pieza.contenido.placas?.length || (pieza.contenido.sticker ? 1 : pieza.contenido.puntos.length + 2);
 }
 
 // Guion para grabar o editar la pieza vertical fuera de la app.
@@ -37,6 +39,7 @@ export function guionDe(pieza: ConContenido): string[] {
   return escenasDe(pieza).map((escena, i) => {
     const tiempo = `${(i * paso).toFixed(0)}–${((i + 1) * paso).toFixed(0)} s`;
     if (escena.tipo === "placa") return `${tiempo} · Placa ${escena.indice + 1}`;
+    if (escena.tipo === "encuesta") return `${tiempo} · En pantalla: “${titulo}”. Agregá el sticker de Encuesta con: ${pieza.contenido.sticker?.opciones.join(" / ")}`;
     if (escena.tipo === "portada") return `${tiempo} · En pantalla: “${titulo}”. ${bajada}`;
     if (escena.tipo === "lista") return `${tiempo} · En pantalla: ${puntos.map((p) => p.titulo).join(" · ")}`;
     if (escena.tipo === "punto")

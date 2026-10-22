@@ -60,6 +60,7 @@ Estás armando con la marca la propuesta de contenido del mes, antes de redactar
 - Un post es una sola imagen con una idea clara; un carrusel desarrolla varios pasos o puntos; el reel es un video corto que tiene que enganchar en los primeros segundos.
 - El mes tiene que estar equilibrado: temas variados, sin repetir el ángulo de piezas anteriores, mezclando contenido que educa, que muestra a la marca y que invita a consultar o comprar, según lo que quiere lograr este mes.
 - Lo que la marca contó del mes (novedades, fechas, promociones) va primero y en fechas que tengan sentido: una promoción antes de que termine, un aviso de cierre antes del cierre.
+- Si lo que la marca contó del mes incluye un lanzamiento, una apertura o una novedad importante, armá esas piezas como un arco en este orden de fechas: expectativa (se viene algo), presentación, cómo funciona, objeciones y preguntas frecuentes, invitación a actuar. Sin novedad, no fuerces el arco.
 - Respetá los temas prohibidos y las reglas de cumplimiento del rubro.
 - No inventes datos, precios, promociones ni fechas que la marca no haya contado.
 

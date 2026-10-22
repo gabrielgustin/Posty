@@ -7,6 +7,7 @@ export function pendientes(e: Estudio) {
     [!!e.descripcion.trim(), "Contar qué hace el negocio", "negocio"],
     [e.areas.length > 0, "Cargar áreas o servicios", "negocio"],
     [e.diferenciales.length > 0, "Sumar diferenciales", "negocio"],
+    [!!(e.preguntas?.length || e.proceso?.length || e.errores?.length), "Sumar tu material: preguntas, proceso o errores comunes", "negocio"],
     // Logo subido (imagen con dirección) o símbolo elegido en el perfil: los dos cuentan como logo.
     [e.logo?.tipo === "imagen" ? !!e.logo.src?.trim() : !!e.logo?.tipo, "Subir el logo", "negocio"],
     [e.voz.palabrasSi.length > 0, "Palabras propias de la marca", "voz"],

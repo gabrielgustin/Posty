@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { planDeHistorias, type BaseHistoria } from "@/lib/propuesta";
+import { escenasDe, guionDe, laminasDe } from "@/lib/piezas";
+import { historiaDelPlan, planDeHistorias, type BaseHistoria, type HistoriaPlan } from "@/lib/propuesta";
+import type { Estudio, Pieza } from "@/lib/tipos";
 import type { Hueco } from "@/lib/planificador";
 
 const historias = (...fechas: string[]): Hueco[] => fechas.map((fecha) => ({ fecha, formato: "historia" }));
@@ -35,5 +37,30 @@ describe("planDeHistorias", () => {
       expect(new Set(tipos).size).toBe(tipos.length);
     }
     expect(plan.filter((h) => h.base.id === "b").length).toBeGreaterThan(0);
+  });
+});
+
+describe("historia con encuesta", () => {
+  const estudio = { voz: { trato: "vos", llamado: "Escribinos" }, rubro: "Estudio jurídico", aclaracion: "" } as unknown as Estudio;
+  const base = {
+    tema: "Divorcio",
+    area: "Familia",
+    contenido: { titulo: "Divorcio", bajada: "", puntos: [{ titulo: "Mutuo acuerdo" }, { titulo: "Unilateral" }], cierre: "", texto: "", hashtags: [] },
+  };
+  const plan: HistoriaPlan = { id: "h1", fecha: "2026-10-30", base: { id: "a", tema: "Divorcio", fecha: "2026-10-28" }, tipo: "encuesta", puedeAvisar: true };
+
+  it("arma la pregunta con las opciones de la publicación y la instrucción del sticker", () => {
+    const h = historiaDelPlan(estudio, base, plan, [])!;
+    expect(h.contenido.sticker).toEqual({ tipo: "encuesta", opciones: ["Mutuo acuerdo", "Unilateral"] });
+    expect(h.contenido.texto).toContain("Agregá el sticker de Encuesta");
+    const pieza = { formato: "historia", contenido: h.contenido } as Pick<Pieza, "formato" | "contenido">;
+    expect(escenasDe(pieza)).toEqual([{ tipo: "encuesta" }]);
+    expect(laminasDe(pieza)).toBe(1);
+    expect(guionDe(pieza)[0]).toContain("Mutuo acuerdo / Unilateral");
+  });
+  it("entra en la rotación del mes", () => {
+    const bases: BaseHistoria[] = [{ id: "a", tema: "Divorcio", fecha: "2026-10-20" }];
+    const tipos = planDeHistorias(historias("2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29"), bases).map((h) => h.tipo);
+    expect(tipos).toContain("encuesta");
   });
 });

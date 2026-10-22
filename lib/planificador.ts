@@ -112,6 +112,28 @@ const TITULOS_DE_AVISO = ["Nuevo en el perfil", "Ya está publicado", "Mirá lo 
 const TITULOS_DE_AVISO_USTED = ["Nuevo en el perfil", "Ya está publicado", "Vea lo último", "Salió en el perfil", "Novedad en el feed", "Ya lo puede ver", "Recién publicado", "Pásese por el perfil", "Sumamos algo nuevo"];
 const claveDe = (texto: string) => [...texto].reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+// Historia con encuesta: la pregunta sale de la publicación y las opciones, de sus puntos (o dos por defecto).
+// La imagen no lleva el sticker: la persona lo agrega al publicar, y el texto le dice con qué opciones.
+export function encuestaDe(estudio: Estudio, base: Pick<Pieza, "tema" | "contenido">): { tema: string; contenido: Contenido } {
+  const usted = estudio.voz.trato === "usted";
+  const { puntos, titulo, hashtags } = base.contenido;
+  const dePuntos = puntos.slice(0, 2).map((p) => recortarTitulo(p.titulo, 24));
+  const opciones = dePuntos.length === 2 ? dePuntos : ["Sí, quiero verlo", "Más adelante"];
+  const pregunta = dePuntos.length === 2 ? (usted ? "¿Qué le interesa más?" : "¿Qué te interesa más?") : usted ? `¿Le sirve esto? ${titulo}` : `¿Te sirve esto? ${titulo}`;
+  return {
+    tema: `Encuesta: ${base.tema}`,
+    contenido: {
+      titulo: recortarTitulo(pregunta, 60),
+      bajada: usted ? "Elija una opción" : "Elegí una opción",
+      puntos: [],
+      cierre: estudio.voz.llamado || "",
+      texto: [`Agregá el sticker de Encuesta con las opciones: ${opciones.join(" / ")}.`, estudio.aclaracion].filter(Boolean).join("\n\n"),
+      hashtags,
+      sticker: { tipo: "encuesta", opciones },
+    },
+  };
+}
+
 // Las historias llevan 3 puntos: si faltan, se completan con los de la invitación.
 function completarPuntos(puntos: Punto[], relleno: string[]): Punto[] {
   const salida = puntos.slice(0, 3);

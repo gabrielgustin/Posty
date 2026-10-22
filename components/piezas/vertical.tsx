@@ -35,7 +35,8 @@ export function EscenaVertical({
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
   const e = estiloDe(pieza.contenido);
   const libre = ajusteLibre(pieza.contenido);
-  const portada = escena.tipo === "portada";
+  // La encuesta se dibuja como una portada: la pregunta arriba y el espacio libre para el sticker.
+  const portada = escena.tipo === "portada" || escena.tipo === "encuesta";
   const variante: Variante =
     escena.tipo === "lista"
       ? "fondo"

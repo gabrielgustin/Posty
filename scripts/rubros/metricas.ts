@@ -12,7 +12,7 @@ import type { PerfilEval, Sonda } from "./perfiles";
 export interface PiezaEval {
   mes: 1 | 2;
   clase: "idea" | "historia";
-  tipoHistoria?: "dato" | "aviso" | "consulta";
+  tipoHistoria?: "dato" | "aviso" | "consulta" | "encuesta";
   ideaId?: string;
   pieza: Pieza;
   // "claude" (IA), "ejemplo"/"generico" (banco de ejemplos), "derivada" (historia armada a partir de una publicación).

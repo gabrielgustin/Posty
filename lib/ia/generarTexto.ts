@@ -35,6 +35,7 @@ Referencias
 Si la marca cargó cuentas de Instagram de referencia, usalas para entender qué estilo, qué temas y qué formatos le gustan. Son inspiración: nunca copies ni parafrasees de cerca textos o ideas de otras cuentas, y nunca afirmes que viste sus publicaciones.
 
 Que sea de esta marca y de ninguna otra
+- Si el perfil trae material propio (preguntas que le hacen, cómo trabaja, errores comunes, datos), es lo mejor para anclar: cada pieza usa al menos un ítem de ahí, con sus palabras, y no repite el mismo ítem dentro del mes.
 - Cada pieza se apoya en al menos un ANCLA del perfil, nombrada con sus palabras: un servicio o área, un diferencial, la zona, un paso de cómo trabaja, una pregunta que le hacen o una frase propia. Si el enfoque trae «— ancla: …», usá esa.
 - Prueba: si cambiando el nombre de la marca la pieza le sirve a cualquier otra del rubro, reescribila.
 - Usá solo los datos que están en el perfil o en lo que la marca contó del mes. Si no tenés un dato, anclá en algo que sí figure (el servicio, la zona, la forma de trabajar). Nunca inventes precios, promociones, años de experiencia, cantidad de clientes, premios, certificaciones ni casos.

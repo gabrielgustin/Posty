@@ -2,7 +2,7 @@ import { temasDelContexto, type ContextoMes } from "@/lib/contexto-mes";
 import { memoriaDe, sobreElMismoTema, type Recuerdo } from "@/lib/memoria";
 import { areaPorTurno, areaSugerida } from "@/lib/piezas";
 import { tipoDeRubro } from "@/lib/rubros";
-import { historiaDerivada, temasEnOrden, type Hueco } from "@/lib/planificador";
+import { encuestaDe, historiaDerivada, temasEnOrden, type Hueco } from "@/lib/planificador";
 import { esPublicacion, type Estudio, type Formato, type Pieza } from "@/lib/tipos";
 
 // Propuesta del mes: la lista de publicaciones (y el reel) que se van a armar, con su tema y su
@@ -28,13 +28,14 @@ export interface Propuesta {
 }
 
 // Las historias acompañan a una publicación: un dato suelto, el aviso de que salió o la invitación a consultar.
-export type TipoHistoria = "dato" | "aviso" | "consulta";
+export type TipoHistoria = "dato" | "aviso" | "consulta" | "encuesta";
 export type AjustesHistorias = Record<string, TipoHistoria | "quitada">;
 
 export const TIPOS_HISTORIA: Record<TipoHistoria, string> = {
   dato: "Dato rápido",
   aviso: "Aviso de publicación nueva",
   consulta: "Invitación a escribirnos",
+  encuesta: "Encuesta",
 };
 
 export interface HistoriaPlan {
@@ -62,7 +63,7 @@ export function planDeHistorias(huecos: Hueco[], bases: BaseHistoria[], ajustes:
       const ajuste = ajustes[id];
       if (ajuste === "quitada") return;
       const distancia = (b: BaseHistoria) => Math.abs(Date.parse(b.fecha) - Date.parse(h.fecha)) + (b.fecha > h.fecha ? 1 : 0);
-      const tiposDe = (b: BaseHistoria): TipoHistoria[] => (b.fecha <= h.fecha ? ["aviso", "dato", "consulta"] : ["dato", "consulta"]);
+      const tiposDe = (b: BaseHistoria): TipoHistoria[] => (b.fecha <= h.fecha ? ["aviso", "dato", "consulta", "encuesta"] : ["dato", "consulta", "encuesta"]);
       const libres = (b: BaseHistoria) => tiposDe(b).filter((t) => !plan.some((p) => p.base.id === b.id && p.tipo === t));
       // Cerca de la fecha y, a igual distancia, la menos usada: así las historias se reparten entre las publicaciones.
       const ordenadas = [...bases].sort((a, b) => distancia(a) - distancia(b) || (usos.get(a.id) ?? 0) - (usos.get(b.id) ?? 0));
@@ -84,6 +85,7 @@ export function planDeHistorias(huecos: Hueco[], bases: BaseHistoria[], ajustes:
 
 export function describirHistoria(h: HistoriaPlan, rubro?: string) {
   if (h.tipo === "aviso") return `Avisa que salió «${h.base.tema}»`;
+  if (h.tipo === "encuesta") return `Pregunta con encuesta sobre «${h.base.tema}»`;
   if (h.tipo === "consulta") return `Invita a ${rubro ? tipoDeRubro(rubro).verbos[0] : "consultar"} sobre «${h.base.tema}»`;
   return `Un dato rápido de «${h.base.tema}»`;
 }
@@ -215,6 +217,7 @@ export function guardarPropuesta(estudioId: string, propuesta: Propuesta | null,
 // Arma la historia del tipo elegido a partir de su publicación, sin repetir una que ya exista.
 export function historiaDelPlan(estudio: Estudio, base: Pick<Pieza, "tema" | "contenido" | "area">, plan: HistoriaPlan, existentes: Pieza[]) {
   const usadas = new Set(existentes.filter((p) => p.formato === "historia").map((p) => `${p.tema}|${p.contenido.titulo}`));
+  if (plan.tipo === "encuesta") return { ...encuestaDe(estudio, base), area: base.area };
   const variante = { dato: 0, aviso: 1, consulta: 2 }[plan.tipo];
   let primera: ReturnType<typeof historiaDerivada> | null = null;
   for (let n = 0; n < 12; n++) {

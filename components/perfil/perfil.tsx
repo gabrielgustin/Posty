@@ -734,6 +734,43 @@ export function Perfil() {
               sugerencias={diferencialesSugeridos(estudio.rubro)}
               claro
             />
+            <p className="font-titulo text-base font-bold">Tu material: lo que hace único tu contenido</p>
+            <Lista
+              etiqueta="Preguntas que te hacen tus clientes"
+              ayuda="Las que escuchás una y otra vez. Con eso armamos publicaciones que responden dudas reales."
+              valores={estudio.preguntas ?? []}
+              onCambio={(preguntas) => cambiar({ preguntas })}
+              placeholder="Por ejemplo: ¿Cuánto tarda el trámite?"
+              claro
+              recuadro
+            />
+            <Lista
+              etiqueta="Cómo trabajás, paso a paso"
+              ayuda="Los pasos de tu proceso, en orden y con tus palabras."
+              valores={estudio.proceso ?? []}
+              onCambio={(proceso) => cambiar({ proceso })}
+              placeholder="Por ejemplo: Primero hacemos una reunión sin costo"
+              claro
+              recuadro
+            />
+            <Lista
+              etiqueta="Errores comunes que ves en tu rubro"
+              ayuda="Lo que la gente hace mal y vos corregís."
+              valores={estudio.errores ?? []}
+              onCambio={(errores) => cambiar({ errores })}
+              placeholder="Por ejemplo: Dejar la documentación para último momento"
+              claro
+              recuadro
+            />
+            <Lista
+              etiqueta="Datos y números propios"
+              ayuda="Solo datos reales de tu negocio (años, zona, tiempos). Nunca inventamos ninguno."
+              valores={estudio.datos ?? []}
+              onCambio={(datos) => cambiar({ datos })}
+              placeholder="Por ejemplo: Atendemos en toda la zona norte"
+              claro
+              recuadro
+            />
             <div>
               <span className="mb-1.5 block text-sm font-medium">Logo</span>
               <div className="flex flex-wrap items-center gap-4">
