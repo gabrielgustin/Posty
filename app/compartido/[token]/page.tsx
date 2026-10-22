@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PaginaResumen } from "@/components/resumen/pagina";
+import { metadatosDe, plataformaDelHost } from "@/lib/plataforma";
 import { cargarResumenPublico } from "@/lib/resumen-publico";
 
 // Página pública del plan de contenido de una cuenta, para quien recibe el enlace secreto. Sin sesión y sin buscadores.
-export const metadata: Metadata = {
-  title: "Plan de contenido · Posty",
-  robots: { index: false, follow: false, nocache: true },
-  referrer: "no-referrer",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const p = plataformaDelHost((await headers()).get("host"));
+  return {
+    ...metadatosDe(p),
+    title: `Plan de contenido · ${p.nombre}`,
+    robots: { index: false, follow: false, nocache: true },
+    referrer: "no-referrer",
+  };
+}
 
 async function Contenido({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

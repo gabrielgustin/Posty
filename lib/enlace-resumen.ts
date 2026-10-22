@@ -3,7 +3,8 @@ import { hayBaseDeDatos, supabase } from "@/lib/supabase/cliente";
 
 // Enlace secreto para compartir el Resumen (ver supabase/migrations/20261026000000_enlace_resumen.sql).
 export const puedeCompartir = hayBaseDeDatos;
-export const urlDelEnlace = (token: string) => `${SITIO}/compartido/${token}`;
+// `dominio`: el de la plataforma de la cuenta (marca blanca); sin él, el de Posty.
+export const urlDelEnlace = (token: string, dominio?: string) => `${dominio ? `https://${dominio}` : SITIO}/compartido/${token}`;
 
 export async function leerEnlace(cuentaId: string): Promise<string | null> {
   const r = await supabase().from("enlaces_resumen").select("token").eq("cuenta_id", cuentaId).maybeSingle();

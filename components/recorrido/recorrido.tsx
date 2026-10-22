@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useEstudio } from "@/components/proveedor-datos";
 import { Boton } from "@/components/ui";
+import { usePlataforma } from "@/components/plataforma";
+import { conNombre } from "@/lib/plataforma";
 import { hoyISO } from "@/lib/fechas";
 import { debeMostrarse, PASOS } from "@/lib/recorrido";
 import type { Estudio } from "@/lib/tipos";
@@ -28,6 +30,7 @@ function botonDelMenu(ruta: string): HTMLElement | null {
 
 export function Recorrido({ estudio, automatico }: { estudio: Estudio; automatico: boolean }) {
   const { guardarEstudio } = useEstudio();
+  const plataforma = usePlataforma();
   const router = useRouter();
   const [paso, setPaso] = useState<number | null>(null);
   const [caja, setCaja] = useState<Caja | null>(null);
@@ -140,10 +143,10 @@ export function Recorrido({ estudio, automatico }: { estudio: Estudio; automatic
             Paso {paso + 1} de {PASOS.length}
           </p>
           <h2 id="recorrido-titulo" className="mt-1.5 font-titulo text-xl font-bold tracking-tight">
-            {actual.titulo}
+            {conNombre(actual.titulo, plataforma)}
           </h2>
           <p id="recorrido-texto" className="mt-2 text-[15px] leading-relaxed text-suave">
-            {actual.texto}
+            {conNombre(actual.texto, plataforma)}
           </p>
           <div className="mt-4 flex items-center gap-1.5" aria-hidden>
             {PASOS.map((p, i) => (

@@ -16,6 +16,8 @@ import { eliminarAcceso } from "@/lib/accesos";
 import { esDueno } from "@/lib/admin/es-dueno";
 import { cambiarClaveConActual, emailDeLaSesion, validarClaveNueva } from "@/lib/clave";
 import { WHATSAPP } from "@/components/landing/contenido";
+import { usePlataforma } from "@/components/plataforma";
+import { conNombre } from "@/lib/plataforma";
 import { descargar } from "@/lib/descarga";
 import { TIPOGRAFIAS } from "@/lib/marca";
 import { pendientes } from "@/lib/perfil";
@@ -563,6 +565,7 @@ function VistaPrevia({ estudio }: { estudio: Estudio }) {
 
 export function Perfil() {
   const { listo, estudio, guardarEstudio, real } = useEstudio();
+  const plataforma = usePlataforma();
   const [confirmandoBaja, setConfirmandoBaja] = useState(false);
   const [procesandoBaja, setProcesandoBaja] = useState(false);
   const [errorBaja, setErrorBaja] = useState("");
@@ -988,8 +991,8 @@ export function Perfil() {
           {pautasActivas(estudio.pautas).length > 0 && (
             <Seccion
               id="aprendido"
-              titulo="Lo que Posty aprendió de tus cambios"
-              ayuda="Cosas que pediste más de una vez. Posty las tiene en cuenta en todos tus textos."
+              titulo={conNombre("Lo que Posty aprendió de tus cambios", plataforma)}
+              ayuda={conNombre("Cosas que pediste más de una vez. Posty las tiene en cuenta en todos tus textos.", plataforma)}
             >
               <ul className="space-y-2">
                 {pautasActivas(estudio.pautas).map((pauta) => (
@@ -1084,7 +1087,7 @@ export function Perfil() {
             id="plan"
             titulo="Tu plan"
             ayuda={
-              real
+              real && !estudio.revendedor
                 ? "Define cuánto contenido te planificamos cada mes. Para cambiarlo, tocá el plan y nos escribís por WhatsApp."
                 : "Define cuánto contenido te planificamos cada mes."
             }
@@ -1099,7 +1102,8 @@ export function Perfil() {
                     type="button"
                     aria-pressed={activo}
                     onClick={() => {
-                      if (activo) return;
+                      // Marca blanca: el plan lo cambia la administración, sin WhatsApp de Posty.
+                      if (activo || (real && estudio.revendedor)) return;
                       // En una cuenta real el plan lo cambia Posty (va de la mano del cobro): se pide por WhatsApp.
                       if (real) window.open(pedidoDeCambio(estudio, plan.nombre), "_blank", "noopener");
                       else cambiar({ plan: clave });
@@ -1122,6 +1126,9 @@ export function Perfil() {
             </div>
           </Seccion>
 
+          {/* Marca blanca: las cuentas de un revendedor no pagan por Mercado Pago ni piden la baja acá. */}
+          {!estudio.revendedor && (
+          <>
           <Seccion id="suscripcion" titulo="Cobro mensual" ayuda="Pagás con Mercado Pago. Sin permanencia: podés darte de baja cuando quieras.">
             <Suscripcion key={versionCobro} estudio={estudio} />
           </Seccion>
@@ -1198,6 +1205,8 @@ export function Perfil() {
               <p>Se cancela el cobro automático. Tu cuenta sigue activa hasta el final del mes que ya pagaste y después no se renueva.</p>
               <p className="mt-2">Si te arrepentís, podés volver a suscribirte sin pagar dos veces.</p>
             </Confirmacion>
+          )}
+          </>
           )}
 
           <Seccion id="datos" titulo="Mis datos" ayuda="Tu información es tuya: te la podés llevar o borrar cuando quieras.">

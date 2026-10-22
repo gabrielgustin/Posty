@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Escalado } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, Icono } from "@/components/ui";
+import { usePlataforma } from "@/components/plataforma";
 import type { DisenoPieza } from "@/lib/diseno/esquema";
 import { disenoPorDefecto } from "@/lib/diseno/por-defecto";
 import { categoriasDe } from "@/lib/fondos/elegir";
@@ -165,6 +166,7 @@ function Tarjeta({
 }
 
 export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, usarFotos, onArmar, onVolver, onCerrar }: Propiedades) {
+  const { nombre } = usePlataforma();
   const guardado = estudio.estiloPlacas;
   const fotos = PLANES[estudio.plan].fotosPropias ? (estudio.fotos ?? []) : [];
 
@@ -252,7 +254,7 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, usarF
         >
           <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Estilo de los fondos">
             <button type="button" aria-pressed={!categoria} onClick={() => setCategoria(undefined)} className={chip(!categoria)}>
-              Que elija Posty
+              Que elija {nombre}
             </button>
             {ORDEN.map((c) => (
               <button
@@ -269,7 +271,7 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, usarF
           <p className="mt-2 text-xs text-suave">
             {categoria
               ? `Todas las piezas usan fondos ${CATEGORIAS[categoria].toLowerCase()}s, sin repetir el de la pieza anterior.`
-              : `Posty elige según la tipografía de tu marca: ${sugeridas.map((c) => CATEGORIAS[c].toLowerCase()).join(", ")}.`}
+              : `${nombre} elige según la tipografía de tu marca: ${sugeridas.map((c) => CATEGORIAS[c].toLowerCase()).join(", ")}.`}
           </p>
         </Tarjeta>
 

@@ -17,7 +17,8 @@ import { abrirAdminConSesion, ingresar, type EstadoIngreso } from "./actions";
 const CAMPO =
   "mt-2 w-full rounded-xl border border-linea bg-panel px-4 py-3 text-[16px] text-tinta outline-none transition placeholder:text-suave/70 focus:border-tinta/50 focus:ring-4 focus:ring-tinta/10";
 
-export function Formulario() {
+// `recuperar`: en el dominio de un revendedor no hay recuperación por mail (la clave la cambia la administración).
+export function Formulario({ recuperar = true }: { recuperar?: boolean }) {
   const [estado, accion, enCurso] = useActionState<EstadoIngreso, FormData>(ingresar, null);
   const [buscando, setBuscando] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -114,7 +115,7 @@ export function Formulario() {
         Contraseña
         <input name="clave" type="password" autoComplete="current-password" required className={CAMPO} />
       </label>
-      {hayBaseDeDatos && (
+      {hayBaseDeDatos && recuperar && (
         <Link href="/ingresar/recuperar" className="toque -mt-2 w-fit text-sm font-normal text-suave underline underline-offset-4 transition hover:text-tinta">
           ¿Olvidaste tu contraseña?
         </Link>

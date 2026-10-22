@@ -57,7 +57,8 @@ export function PaginaResumen({ estudio, piezas, publico = false }: { estudio: E
       {r.semanas.map((s, i) => (
         <Semana key={s.lunes} numero={i + 1} lunes={s.lunes} piezas={s.piezas} estudio={estudio} publico={publico} />
       ))}
-      {publico && (
+      {/* Marca blanca: las cuentas de un revendedor no llevan la firma de Posty. */}
+      {publico && !estudio.revendedor && (
         <p className="pb-6 pt-2 text-center text-sm text-suave">
           Plan armado con{" "}
           <a href="https://www.posty.com.ar" className="font-semibold text-tinta underline underline-offset-4">

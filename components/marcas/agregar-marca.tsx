@@ -51,7 +51,7 @@ export function AgregarMarca() {
           descripcion={`Tu plan incluye ${cupo.incluidas} marcas y ya las usás todas. Escribinos para sumar más.`}
         />
         <div className="flex flex-wrap items-center gap-4">
-          {WHATSAPP && (
+          {WHATSAPP && !estudio.revendedor && (
             <a
               href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`}
               target="_blank"

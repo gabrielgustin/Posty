@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Confirmacion } from "@/components/confirmacion";
+import { usePlataforma } from "@/components/plataforma";
 import { Boton, CAMPO, Icono, Tarjeta } from "@/components/ui";
 import { apagarEnlace, crearEnlace, leerEnlace, puedeCompartir, urlDelEnlace } from "@/lib/enlace-resumen";
 
 // Tarjeta del Resumen para compartir el plan con otra persona mediante un enlace secreto (sin cuenta ni clave).
 export function Compartir({ cuentaId }: { cuentaId: string }) {
+  const plataforma = usePlataforma();
   const [token, setToken] = useState<string | null | undefined>(undefined); // undefined = cargando
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
@@ -46,7 +48,7 @@ export function Compartir({ cuentaId }: { cuentaId: string }) {
     }
   }
 
-  const url = token ? urlDelEnlace(token) : "";
+  const url = token ? urlDelEnlace(token, plataforma.id === "posty" ? undefined : plataforma.dominio) : "";
   return (
     <Tarjeta className="p-5 md:p-6">
       <div className="flex items-start gap-3">

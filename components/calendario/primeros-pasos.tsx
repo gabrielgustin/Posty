@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { EVENTO_RECORRIDO } from "@/components/recorrido/recorrido";
 import { Boton, Icono, Tarjeta } from "@/components/ui";
+import { usePlataforma } from "@/components/plataforma";
 import { pendientes } from "@/lib/perfil";
 import type { Estudio, Evento, Pieza } from "@/lib/tipos";
 
@@ -24,6 +25,7 @@ export function PrimerosPasos({
   armando: boolean;
   onArmarMes(): void;
 }) {
+  const plataforma = usePlataforma();
   const base = `/${estudio.slug}`;
   const vigentes = piezas.filter((p) => p.estado !== "descartada");
   const pasos = [
@@ -41,7 +43,7 @@ export function PrimerosPasos({
     {
       clave: "mes",
       titulo: "Armá tu primer mes",
-      detalle: "Posty planifica las publicaciones y las historias según tu plan.",
+      detalle: `${plataforma.nombre} planifica las publicaciones y las historias según tu plan.`,
       hecho: vigentes.length > 0,
       accion: (
         <Boton variante="primario" onClick={onArmarMes} disabled={armando}>

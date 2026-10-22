@@ -72,6 +72,8 @@ export interface Estudio {
   fotos?: Foto[];
   // Día (AAAA-MM-DD) hasta el que la cuenta tiene su primer mes gratis; el primer cobro es después.
   pruebaHasta?: string;
+  // Marca blanca: id del revendedor (lib/plataforma.ts). Lo fija solo la administración; la persona no lo cambia.
+  revendedor?: string;
   nombre: string;
   bajada: string;
   rubro: string;

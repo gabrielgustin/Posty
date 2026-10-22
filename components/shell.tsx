@@ -10,6 +10,8 @@ import { EVENTO_RECORRIDO, Recorrido } from "@/components/recorrido/recorrido";
 import { LogoEstudio } from "@/components/piezas/base";
 import { cupoDeMarcas } from "@/components/marcas/cupo";
 import { WHATSAPP } from "@/components/landing/contenido";
+import { LogoPlataforma, usePlataforma } from "@/components/plataforma";
+import { plataformaDeCuenta, PLATAFORMAS } from "@/lib/plataforma";
 import { Icono } from "@/components/ui";
 import { esDueno } from "@/lib/admin/es-dueno";
 import { cerrarSesionCompleta } from "@/lib/auth";
@@ -118,7 +120,7 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
                 </span>
                 <span className="mt-1 block pl-7 text-xs">
                   Tu plan incluye {cupo.incluidas} marcas.{" "}
-                  {WHATSAPP ? (
+                  {WHATSAPP && !estudio.revendedor ? (
                     <a
                       href={enlaceSumarMarcas(cupo.incluidas)}
                       target="_blank"
@@ -171,20 +173,6 @@ function SelectorEstudio({ estudio, seccion }: { estudio: Estudio; seccion: stri
   );
 }
 
-// Logo de Posty. La versión sobre fondo oscuro se cambia sola con el modo oscuro.
-function LogoPosty({ solo = false, className = "" }: { solo?: boolean; className?: string }) {
-  const claro = solo ? "/marca/logo/posty-isotipo.svg" : "/marca/logo/posty-logo-horizontal.svg";
-  const oscuro = solo ? "/marca/logo/posty-isotipo.svg" : "/marca/logo/posty-logo-horizontal-fondo-oscuro.svg";
-  return (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={claro} alt="Posty" className={`${className} dark:hidden`} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={oscuro} alt="" aria-hidden className={`${className} hidden dark:block`} />
-    </>
-  );
-}
-
 function BotonTema() {
   function alternar() {
     const raiz = document.documentElement;
@@ -215,11 +203,24 @@ function enlaceSumarMarcas(incluidas: number) {
   return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
 }
 
-function CuentaSuspendida({ nombre, cuentaId }: { nombre: string; cuentaId: string }) {
+// Marca blanca (`revendedor`): sin pago por Mercado Pago ni WhatsApp de Posty; lo resuelve quien le dio el acceso.
+function CuentaSuspendida({ nombre, cuentaId, revendedor }: { nombre: string; cuentaId: string; revendedor?: string }) {
   const mensaje = `Hola, la cuenta ${nombre} figura suspendida en Posty. ¿Me pueden ayudar a reactivarla?`;
+  if (revendedor) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-16">
+        <LogoPlataforma className="h-10 w-auto self-start" />
+        <h1 className="mt-8 text-3xl font-bold tracking-tight">Esta cuenta está en pausa</h1>
+        <p className="mt-4 text-[15px] leading-relaxed text-suave">
+          Pausamos el acceso al panel de <strong className="font-semibold text-tinta">{nombre}</strong>. Si fue un error o querés
+          reactivarla, comunicate con quien te dio el acceso.
+        </p>
+      </main>
+    );
+  }
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-16">
-      <LogoPosty className="h-10 w-auto self-start" />
+      <LogoPlataforma className="h-10 w-auto self-start" />
       <h1 className="mt-8 text-3xl font-bold tracking-tight">Esta cuenta está en pausa</h1>
       <p className="mt-4 text-[15px] leading-relaxed text-suave">
         Pausamos el acceso al panel de <strong className="font-semibold text-tinta">{nombre}</strong>. Si fue un error o querés
@@ -273,6 +274,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
       vigente = false;
     };
   }, []);
+  // Marca blanca: cada cuenta se ve solo en el dominio de su plataforma (el dueño de Posty la ve en cualquiera).
+  // Solo en los dominios reales: en la compu y en las vistas previas de Vercel no se redirige.
+  const plataforma = usePlataforma();
+  const destino = estudio ? plataformaDeCuenta(estudio.revendedor) : plataforma;
+  const fueraDeLugar =
+    destino.id !== plataforma.id &&
+    typeof window !== "undefined" &&
+    Object.values(PLATAFORMAS).some((p) => p.dominio.replace(/^www\./, "") === window.location.hostname.replace(/^www\./, ""));
+  useEffect(() => {
+    if (fueraDeLugar && dueno === false) window.location.replace(`https://${destino.dominio}${window.location.pathname}`);
+  }, [fueraDeLugar, dueno, destino.dominio]);
   const avisos: Record<string, number> = {
     aprobacion: piezas.filter(porRevisar).length,
     entrega: piezas.filter((p) => p.estado === "aprobada").length,
@@ -294,17 +306,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (fueraDeLugar && dueno !== true) return <div className="min-h-dvh" />;
+
   const suspendida = estudio.estado === "suspendida";
   if (suspendida && dueno !== true) {
     // Mientras se consulta, no se muestra el panel para que no aparezca un instante.
-    return dueno === null ? <div className="min-h-dvh" /> : <CuentaSuspendida nombre={estudio.nombre} cuentaId={estudio.id} />;
+    return dueno === null ? <div className="min-h-dvh" /> : <CuentaSuspendida nombre={estudio.nombre} cuentaId={estudio.id} revendedor={estudio.revendedor} />;
   }
 
   return (
     <div className="min-h-dvh md:pl-64">
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-linea bg-panel p-4 md:flex">
         <div className="px-1 pb-4 pt-1">
-          <LogoPosty className="h-9 w-auto" />
+          <LogoPlataforma className="h-9 w-auto" />
         </div>
         <SelectorEstudio estudio={estudio} seccion={seccion} />
         <Link
@@ -372,7 +386,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-linea bg-fondo/90 px-4 py-2.5 backdrop-blur md:hidden">
-        <LogoPosty solo className="size-8 shrink-0" />
+        <LogoPlataforma solo className="size-8 shrink-0" />
         <div className="min-w-0 flex-1">
           <SelectorEstudio estudio={estudio} seccion={seccion} />
         </div>
