@@ -36,7 +36,20 @@ html:has(.landing) {
   scroll-behavior: smooth;
 }
 
+/* Barrita de una historia: se llena mientras dura su escena. */
+@keyframes llenar-barra {
+  from {
+    width: 0;
+  }
+}
+.barra-historia {
+  animation: llenar-barra linear both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .barra-historia {
+    animation: none;
+  }
   html:has(.landing) {
     scroll-behavior: auto;
   }

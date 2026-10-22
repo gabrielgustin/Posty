@@ -83,12 +83,18 @@ export function Historia({
         <>
           <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/35 to-transparent p-[4cqw] pb-[12cqw] text-white">
             <div className="flex gap-[1.6cqw]">
-              {Array.from({ length: animada ? total : 3 }, (_, i) => (
-                <span
-                  key={i}
-                  className={`h-[0.9cqw] flex-1 rounded-full ${i <= (animada ? actual : 1) ? "bg-white" : "bg-white/40"}`}
-                />
-              ))}
+              {Array.from({ length: animada ? total : 3 }, (_, i) => {
+                const hecha = i < (animada ? actual : 2);
+                const enCurso = animada && i === actual;
+                return (
+                  <span key={i} className="h-[0.9cqw] flex-1 overflow-hidden rounded-full bg-white/40">
+                    <span
+                      className={`block h-full rounded-full bg-white ${hecha || enCurso ? "w-full" : "w-0"} ${enCurso ? "barra-historia" : ""}`}
+                      style={enCurso ? { animationDuration: `${DURACION.historia}ms` } : undefined}
+                    />
+                  </span>
+                );
+              })}
             </div>
             <div className="mt-[3cqw] flex items-center gap-[2.4cqw]">
               <Avatar marca={marca} className="w-[9cqw]" />
