@@ -309,51 +309,8 @@ export async function videoDe(
   return { blob: new Blob(partes, { type: elegido.tipo }), nombre: `${nombreBase(estudio, pieza)}.${elegido.extension}` };
 }
 
-// ── Compartir directo a Instagram (desde el celular) ─────────────────────────
-// El menú de compartir del teléfono permite mandar los archivos a la app de Instagram. Instagram no
-// deja precargar el texto: por eso se copia al portapapeles y se pega como descripción.
-// El menú solo se abre con un toque reciente de la persona; como preparar el material puede tardar
-// (sobre todo un video), se hace en dos pasos: preparar y, con un toque nuevo, compartir.
-const ARCHIVO_DE_PRUEBA = () => new File([new Uint8Array(1)], "prueba.png", { type: "image/png" });
-
-export function puedeCompartirArchivos() {
-  if (typeof navigator === "undefined" || typeof navigator.canShare !== "function" || typeof navigator.share !== "function") {
-    return false;
-  }
-  try {
-    return navigator.canShare({ files: [ARCHIVO_DE_PRUEBA()] });
-  } catch {
-    return false;
-  }
-}
-
 // El texto tal como se pega en Instagram: la descripción y, abajo, los hashtags.
 export const descripcionDe = (pieza: Pieza) => `${pieza.contenido.texto}\n\n${pieza.contenido.hashtags.join(" ")}`.trim();
-
-// Arma los archivos para compartir: las imágenes (post y carrusel) o el video (historia y reel).
-export async function prepararParaCompartir(
-  estudio: Estudio,
-  pieza: Pieza,
-  alAvanzar?: (porcentaje: number) => void,
-): Promise<File[]> {
-  if (esVertical(pieza) && puedeGrabarVideo()) {
-    const video = await videoDe(estudio, pieza, alAvanzar);
-    return [new File([video.blob], video.nombre, { type: video.blob.type })];
-  }
-  const imagenes = await imagenesDe(estudio, pieza);
-  return imagenes.map((i) => new File([i.blob], i.nombre, { type: "image/png" }));
-}
-
-// Abre el menú de compartir. Devuelve false si la persona lo cerró sin elegir nada.
-export async function compartirArchivos(archivos: File[]): Promise<boolean> {
-  try {
-    await navigator.share({ files: archivos });
-    return true;
-  } catch (e) {
-    if (e instanceof DOMException && e.name === "AbortError") return false;
-    throw e;
-  }
-}
 
 export async function copiar(texto: string) {
   try {
