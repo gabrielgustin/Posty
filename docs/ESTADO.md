@@ -1,6 +1,6 @@
 # Estado del proyecto (traspaso de contexto)
 
-> **Leé este archivo primero.** Es lo que una sesión nueva (otra cuenta, otra máquina o un chat nuevo) necesita para seguir sin preguntar de nuevo. Se actualiza al cerrar cada tanda de trabajo. Última actualización: **2026-10-22**.
+> **Leé este archivo primero.** Es lo que una sesión nueva (otra cuenta, otra máquina o un chat nuevo) necesita para seguir sin preguntar de nuevo. Se actualiza al cerrar cada tanda de trabajo. Última actualización: **2026-10-22** (tarde).
 > Reglas de trabajo y ahorro de tokens: `CLAUDE.md`. Arquitectura: `docs/ARQUITECTURA.md`. Pasos manuales de Gabriel: `docs/PUESTA-A-PUNTO.md`.
 
 ## 1. Qué es y con quién trabajás
@@ -49,6 +49,10 @@ Cuentas existentes en la base: `cambel` (Imparable, cuenta de prueba "Red Juríd
 - **Registro abierto al público (2026-10-21)**: `ajustes.registro_abierto = true`; `/alta` lo lee con `registro_esta_abierto()`; sin invitación se elige plan y se paga. Con código válido manda la invitación.
 - **Cobro con Mercado Pago en producción (2026-10-21)**: suscripción, webhook con firma, tarea diaria, comisión real y neto por cobro, correo de la cuenta de Mercado Pago obligatorio en el Perfil, **baja automática** (pedir la baja y eliminar la cuenta cancelan en Mercado Pago). Probado con un pago real de $1.000. Guía completa: `docs/COBRO-MERCADOPAGO.md`.
 - **Interfaz (2026-10-21)**: desplegables propios en lugar del `<select>` del navegador (`components/selector.tsx`, 11 lugares), ventana propia para confirmar (`components/confirmacion.tsx`), menú inferior del celular en una sola fila (entra desde 320 px) y tarjetas del Corrector AI del mismo tamaño y sin fondo.
+
+- **Resumen (2026-10-22)**: sección nueva entre Entrega e Historial (`components/resumen/resumen.tsx`, lógica en `lib/resumen.ts` con pruebas): período, totales por formato, avance de publicadas, «Lo próximo», destacadas (piezas con área `Destacadas`), grilla del perfil, mezcla de temas, semana por semana con el texto para copiar y cómo medir.
+- **Piezas con placas ya diseñadas (2026-10-22)**: `contenido.placas` (imágenes en orden) y `contenido.videoListo` (video final). Se dibujan y se descargan tal cual (`PlacaPropia` en `components/piezas/base.tsx`, `placasDe` en `lib/exportar`); no muestran «Editar diseño» ni el asistente. Archivos en el depósito `fotos`, carpeta `posty/plan-lanzamiento/<id de pieza>/`.
+- **Plan de lanzamiento de @posty.ok cargado (2026-10-22)**: 44 piezas `posty-lf01…17` (feed), `posty-lr01` (reel con video), `posty-ls01…21` (historias) y `posty-ld1…5` (destacadas), del 21/10 al 27/11, ritmo lun/mié/vie para el feed. Publicadas el 21/10: «Hola. Somos Posty.» y las 5 destacadas. **Pendientes**: «Por qué hicimos Posty» (27/11, falta la historia de Gabriel en el texto) y la historia «Detrás de escena: sumá tu foto» (falta su foto). Las 30 piezas anteriores de `posty` quedaron `descartada` (ids `posty-p01…14`, `h01…14`, `r01`, `r02`). Los videos de la destacada «Ejemplos» no se cargaron (la app guarda imágenes por placa). El script de carga no está en el repo (era de un solo uso).
 
 ## 4. Base de datos
 - Migraciones en `supabase/migrations/`, aplicadas hasta **`20261025000000_registro_publico`** (inclusive; después de `blindaje_ia` vinieron `registro_ia`, `finanzas`, `invitaciones`, `mercadopago` y `registro_publico`). Cada una trae su bloque "Para revertir".
