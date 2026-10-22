@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useAdmin } from "@/components/admin/usar-admin";
 import { Dato, EtiquetaCobro, EtiquetaCuenta, Estimado, EtiquetaMovimiento, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { Boton, CAMPO, EtiquetaEstado, Tarjeta } from "@/components/ui";
+import { Confirmacion, CopiarAMano } from "@/components/confirmacion";
 import { Selector } from "@/components/selector";
 import { armarMensaje, enlaceWhatsAppCliente, MENSAJES, type TipoMensaje } from "@/lib/admin/mensajes";
 import { CATEGORIAS_USO, dolares, NOMBRE_CATEGORIA, nombreMes, pesos } from "@/lib/admin/metricas";
@@ -22,6 +23,8 @@ export function DetalleCliente() {
   const [tipoMensaje, setTipoMensaje] = useState<TipoMensaje | "">("");
   const [textoMensaje, setTextoMensaje] = useState("");
   const [copiado, setCopiado] = useState(false);
+  const [copiaManual, setCopiaManual] = useState(false);
+  const [confirmando, setConfirmando] = useState<"activar" | "baja" | null>(null);
 
   if (!listo) return <p className="text-suave">Cargando…</p>;
   const c = clientes.find((x) => x.estudio.slug === slug);
@@ -69,7 +72,7 @@ export function DetalleCliente() {
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2000);
     } catch {
-      window.prompt("Copiá el mensaje:", textoMensaje);
+      setCopiaManual(true);
     }
   }
 
@@ -82,18 +85,26 @@ export function DetalleCliente() {
       : []),
   ].sort((a, b) => b.fecha.localeCompare(a.fecha));
 
-  function activarCuenta() {
-    const aviso = `¿Activar la cuenta de ${estudio.nombre}? Habilita reels, fondos con IA y fotos.`;
-    if (window.confirm(aviso)) cambiarEstado(estudio, "activa");
-  }
-
-  function darDeBaja() {
-    const aviso = `¿Dar de baja a ${estudio.nombre}? Sus datos se conservan y podés darla de alta de nuevo cuando quieras.`;
-    if (window.confirm(aviso)) cambiarEstado(estudio, "suspendida");
+  const activarCuenta = () => setConfirmando("activar");
+  const darDeBaja = () => setConfirmando("baja");
+  function confirmarCambio() {
+    cambiarEstado(estudio, confirmando === "activar" ? "activa" : "suspendida");
+    setConfirmando(null);
   }
 
   return (
     <div className="flex flex-col gap-8">
+      {confirmando === "activar" && (
+        <Confirmacion titulo={`¿Activar la cuenta de ${estudio.nombre}?`} confirmar="Activar" icono="check" onConfirmar={confirmarCambio} onCerrar={() => setConfirmando(null)}>
+          Habilita reels, fondos con IA y fotos.
+        </Confirmacion>
+      )}
+      {confirmando === "baja" && (
+        <Confirmacion titulo={`¿Dar de baja a ${estudio.nombre}?`} confirmar="Dar de baja" onConfirmar={confirmarCambio} onCerrar={() => setConfirmando(null)}>
+          Sus datos se conservan y podés darla de alta de nuevo cuando quieras.
+        </Confirmacion>
+      )}
+      {copiaManual && <CopiarAMano titulo="Copiá el mensaje" texto={textoMensaje} onCerrar={() => setCopiaManual(false)} />}
       <div>
         <Link href="/admin" className="text-sm font-medium text-suave hover:text-tinta">
           ← Todos los clientes

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useAdmin } from "@/components/admin/usar-admin";
 import { Dato, EtiquetaCobro, EtiquetaCuenta, Estimado, EtiquetaRentabilidad, haceCuanto } from "@/components/admin/comun";
 import { CAMPO, Encabezado, Tarjeta } from "@/components/ui";
+import { CopiarAMano } from "@/components/confirmacion";
 import { Selector } from "@/components/selector";
 import { CATEGORIAS_USO, dolares, NOMBRE_CATEGORIA, NOMBRE_PLAN, sumarConsumo, nombreMes, pesos, type Rentabilidad } from "@/lib/admin/metricas";
 import { precioCm } from "@/lib/precios";
@@ -108,6 +109,7 @@ export function Resumen() {
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState<"todos" | "activos" | "baja" | "gratis" | "vencidos" | "pidieron" | "atencion">("todos");
   const [copiado, setCopiado] = useState(false);
+  const [emailsAMano, setEmailsAMano] = useState("");
 
   if (!listo) return <p className="text-suave">Cargando…</p>;
 
@@ -180,12 +182,13 @@ export function Resumen() {
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2000);
     } catch {
-      window.prompt("Copiá los emails:", emails.join(", "));
+      setEmailsAMano(emails.join(", "));
     }
   }
 
   return (
     <div className="flex flex-col gap-8">
+      {emailsAMano && <CopiarAMano titulo="Copiá los emails" texto={emailsAMano} onCerrar={() => setEmailsAMano("")} />}
       <Encabezado
         titulo="Tus clientes"
         descripcion={`Cómo viene ${nombreMes(mes)}: quién paga, cuánto consume cada cuenta y a quién conviene prestarle atención.`}

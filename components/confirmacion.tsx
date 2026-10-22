@@ -91,3 +91,19 @@ export function Confirmacion({
     </div>
   );
 }
+
+// Cuando el navegador no deja copiar solo: muestra el texto ya seleccionado para copiarlo a mano (en lugar de window.prompt).
+export function CopiarAMano({ titulo, texto, onCerrar }: { titulo: string; texto: string; onCerrar(): void }) {
+  return (
+    <Confirmacion titulo={titulo} confirmar="Listo" cancelar="Cerrar" icono="check" onConfirmar={onCerrar} onCerrar={onCerrar}>
+      <textarea
+        readOnly
+        rows={5}
+        value={texto}
+        aria-label={titulo}
+        onFocus={(e) => e.currentTarget.select()}
+        className="w-full resize-none rounded-xl border border-linea bg-fondo p-3 text-[15px] text-tinta"
+      />
+    </Confirmacion>
+  );
+}
