@@ -22,6 +22,8 @@ Copiá `.env.example` como `.env.local`. Cada variable está explicada ahí: cla
 ## Más información
 
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): cómo está armado, datos, IA, entornos y lo pendiente.
+- [`docs/ESTADO.md`](docs/ESTADO.md): **estado actual del proyecto** (qué está hecho, qué falta, trampas). Leer primero.
+- [`docs/COBRO-MERCADOPAGO.md`](docs/COBRO-MERCADOPAGO.md): cómo funciona el cobro con Mercado Pago y cómo operarlo.
 - [`LIMITACIONES.md`](LIMITACIONES.md): lo que el producto no hace hoy.
 - [`docs/marca/guia-de-marca.md`](docs/marca/guia-de-marca.md): la marca de Posty.
 - [`CLAUDE.md`](CLAUDE.md): reglas de trabajo del repositorio.

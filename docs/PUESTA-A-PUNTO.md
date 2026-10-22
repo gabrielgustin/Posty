@@ -1,5 +1,8 @@
 # Puesta a punto de Posty (lo que se hace a mano)
 
+> **Estado al 2026-10-22** (los casilleros de abajo no se tildaron uno por uno): **hechos** (a) direcciones y plantillas de mail en Supabase, (b) Resend con el dominio verificado, (c) SMTP de Resend en Supabase con «Confirm email» encendido y límites de gasto en OpenRouter y fal (e, f). **Decidido esperar**: Vercel Pro (d). **A confirmar**: regla de límite de pedidos (WAF) y la prueba (g) de recuperar contraseña (se probó el cambio de contraseña por mail y funcionó). Cobro con Mercado Pago: `docs/COBRO-MERCADOPAGO.md`.
+
+
 Esta guía es para hacer en orden, a mano, en los paneles de cada servicio. Cada paso dice dónde se hace, qué escribir y cómo saber que quedó bien. Si algo no coincide con lo que ves en pantalla, las pantallas cambian: avisá antes de improvisar.
 
 Lo que aparece como **a confirmar** no lo pudimos verificar en la documentación oficial. Confirmalo en el panel antes de tomarlo como cierto.

@@ -143,3 +143,7 @@ La lista vigente, en orden y con sus decisiones, está en **`docs/ESTADO.md`** (
 - **Topes**: viven en la base (`privado.tope`, migración `20261020000000_blindaje_ia.sql`), por tipo: texto 100/200, fotos 400, reel 2, fondos IA 20 (techo 60). El código solo los muestra (`topes_del_mes`). Cada pedido se reserva (`reservar_pedido`) y se cierra con su costo y tokens reales en `uso_ia`.
 - **Reel**: `contenido.video` guarda el clip; al exportar, `videoDe` lo dibuja de fondo y superpone las escenas sin fondo (`EscenaVertical sobreVideo`).
 - **Migración**: `supabase/migrations/20261015000000_medios_con_ia.sql` (bucket con mp4 y función de conteo).
+
+## Cobro
+
+El cobro con Mercado Pago (suscripción, webhook, tarea diaria, baja automática y reglas de estado de la cuenta) está documentado en [`docs/COBRO-MERCADOPAGO.md`](COBRO-MERCADOPAGO.md).
