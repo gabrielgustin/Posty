@@ -28,7 +28,9 @@ import {
   type PlanElegido,
 } from "@/lib/alta";
 import { crearAcceso } from "@/lib/accesos";
-import { crearCuentaEnBase, guardarAltaPendiente, registrarse, registroReal, retomarAlta } from "@/lib/auth";
+import { PasoDebito } from "@/components/perfil/suscripcion";
+import { fechaLarga } from "@/lib/mp/aviso";
+import { crearCuentaEnBase, cuentaDeLaSesion, guardarAltaPendiente, registrarse, registroReal, retomarAlta } from "@/lib/auth";
 import { LanzamientoCerrado } from "@/components/alta/cerrado";
 import {
   formatearCodigo,
@@ -43,12 +45,13 @@ import { repositorio } from "@/lib/datos";
 import { urlCorta } from "@/lib/sitio";
 import { PLANES, RUBROS, type Plan } from "@/lib/tipos";
 
-type Paso = "plan" | "marca" | "pago" | "listo";
+type Paso = "plan" | "marca" | "pago" | "debito" | "listo";
 
 const PASOS: { id: Exclude<Paso, "listo">; nombre: string }[] = [
   { id: "plan", nombre: "Plan" },
   { id: "marca", nombre: "Tu marca" },
-  { id: "pago", nombre: "Pago" },
+  { id: "pago", nombre: "Tu cuenta" },
+  { id: "debito", nombre: "Débito automático" },
 ];
 
 const OPCIONES: { id: PlanElegido; nombre: string; resumen: string }[] = [
@@ -128,13 +131,15 @@ export function Alta({
   marcasIniciales,
   reelInicial = false,
   invitacionInicial = "",
+  pasoInicial,
 }: {
   planInicial: PlanElegido;
   marcasIniciales?: number;
   reelInicial?: boolean;
   invitacionInicial?: string;
+  pasoInicial?: "debito"; // /alta?paso=debito: vuelve de confirmar el correo y falta el débito
 }) {
-  const [paso, setPaso] = useState<Paso>("plan");
+  const [paso, setPaso] = useState<Paso>(pasoInicial === "debito" ? "debito" : "plan");
   const [datos, setDatos] = useState<DatosAlta>({
     ...DATOS_VACIOS,
     plan: planInicial,
@@ -188,6 +193,15 @@ export function Alta({
   }
 
   useEffect(() => {
+    if (pasoInicial !== "debito") return;
+    void cuentaDeLaSesion()
+      .then((slug) => (slug ? (setCreada({ slug, nombre: "" }), setPaso("debito")) : (window.location.href = "/ingresar")))
+      .catch(() => setPaso("plan"));
+    // Solo al abrir el enlace.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (registroReal) void registroEstaAbierto().then(setAbierto);
   }, []);
 
@@ -198,8 +212,8 @@ export function Alta({
   }, []);
 
   const invitada = registroReal && inv?.estado === "valida";
-  const verificando = registroReal && !invitada && abierto === null;
-  const bloqueado = registroReal && !invitada && abierto !== true;
+  const verificando = registroReal && !invitada && abierto === null && paso !== "debito";
+  const bloqueado = registroReal && !invitada && abierto !== true && paso !== "debito";
   // Con el registro abierto solo cuenta el código si es una invitación válida: uno viejo o mal escrito no debe frenar el alta.
   const codigoUsado = invitada ? codigo : "";
   const emailFijo = invitada ? inv?.emailFijo : undefined;
@@ -245,7 +259,7 @@ export function Alta({
           }
           await procesarPago({ plan: planMarca, email: datos.email.trim() });
           setCreada({ slug: retomada, nombre: datos.nombre.trim() });
-          setPaso("listo");
+          setPaso("debito");
           return;
         }
         if (registro.estado === "error") throw new Error("registro");
@@ -258,7 +272,7 @@ export function Alta({
         }
         const slug = await crearCuentaEnBase(datos, codigoUsado);
         setCreada({ slug, nombre: datos.nombre.trim() });
-        setPaso("listo");
+        setPaso("debito");
         return;
       }
 
@@ -306,7 +320,7 @@ export function Alta({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/marca/logo/posty-logo-horizontal.svg" alt="Posty" className="h-8 w-auto" />
           </Link>
-          {paso !== "listo" && !bloqueado && (
+          {paso !== "listo" && paso !== "debito" && !bloqueado && (
             <Link href="/ingresar" className="toque gap-1 text-sm text-suave transition hover:text-tinta">
               ¿Ya tenés cuenta? <span className="font-semibold text-tinta">Iniciar sesión</span>
             </Link>
@@ -615,9 +629,9 @@ export function Alta({
             </div>
 
             <p className="mt-4 rounded-xl bg-[var(--sol)]/35 px-4 py-3 text-[14px] leading-relaxed">
-              <strong>Tu primer mes es gratis.</strong> Pasado el mes, la suscripción sigue con débito automático por
-              Mercado Pago. Si no querés continuar, pedís la baja desde tu perfil antes de que termine y no se te cobra
-              nada. Sin permanencia.
+              <strong>Tu primer mes es gratis.</strong> En el último paso activás el débito automático por Mercado Pago, pero
+              no se te cobra nada hasta el {fechaLarga(finDeLaPrueba())}. Si te das de baja antes, no pagás nada. Sin
+              permanencia.
             </p>
 
             <label className="mt-5 flex items-start gap-3 text-[14px] leading-relaxed">
@@ -656,7 +670,7 @@ export function Alta({
                 onClick={suscribirme}
                 className={`${clasesBoton("primario")} disabled:opacity-70 sm:flex-1`}
               >
-                {procesando ? "Armando tu espacio…" : "Empezar mi mes gratis"}
+                {procesando ? "Armando tu espacio…" : "Crear mi cuenta gratis"}
               </button>
             </div>
           </section>
@@ -675,6 +689,10 @@ export function Alta({
               Te mandamos un mensaje a <strong className="text-tinta">{datos.email.trim()}</strong>. Tocá el enlace y después
               ingresá con tu email y tu contraseña: tu espacio se arma en ese momento.
             </p>
+            <p className="mx-auto mt-3 max-w-lg text-[15px] leading-relaxed">
+              Después te falta <strong>un último paso de 1 minuto</strong>: activar el débito automático. No se cobra nada
+              hasta el {fechaLarga(finDeLaPrueba())}.
+            </p>
             <Link href="/ingresar" className={`${clasesBoton("primario")} mt-10`}>
               Ir a iniciar sesión
               <Icono nombre="flecha" className="size-4" />
@@ -682,14 +700,31 @@ export function Alta({
           </section>
         )}
 
-        {/* PASO 4 · LISTO */}
+        {/* PASO 4 · DÉBITO AUTOMÁTICO */}
+        {!bloqueado && paso === "debito" && (
+          <section className="mt-6 text-center md:mt-10">
+            <h1 ref={titulo} tabIndex={-1} className={tituloClase}>
+              Último paso: activá tu débito automático
+            </h1>
+            <p className="mx-auto mt-3 max-w-lg text-[16px] leading-relaxed text-suave">
+              Tu cuenta ya está creada. Dejalo listo ahora y tu contenido nunca se corta cuando termine el mes gratis.
+            </p>
+            {creada ? (
+              <PasoDebito cuentaId={creada.slug} emailSugerido={datos.email.trim() || undefined} alMasTarde={() => setPaso("listo")} />
+            ) : (
+              <div className="min-h-[30dvh]" aria-busy="true" />
+            )}
+          </section>
+        )}
+
+        {/* PASO 5 · LISTO */}
         {paso === "listo" && creada && (
           <section className="mt-6 text-center md:mt-10">
             <span className="mx-auto grid size-14 place-items-center rounded-full bg-[var(--sol)]">
               <Icono nombre="check" className="size-7" />
             </span>
             <h1 ref={titulo} tabIndex={-1} className={`${tituloClase} mt-6`}>
-              ¡Listo, {creada.nombre}! Tu espacio ya está armado.
+              ¡Listo{creada.nombre ? `, ${creada.nombre}` : ""}! Tu espacio ya está armado.
             </h1>
             <p className="mx-auto mt-3 max-w-lg text-[16px] leading-relaxed text-suave">
               Entrá a tu perfil, completalo y pedí tu primer mes de contenido. Tu mes gratis llega hasta el{" "}

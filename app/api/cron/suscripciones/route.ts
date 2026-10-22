@@ -17,8 +17,17 @@ export async function GET(request: Request): Promise<Response> {
   const enPrueba = await admin.from("cuentas").select("id").eq("estado", "prueba").is("perfil->>grupo", null);
   if (enPrueba.error) return new Response(enPrueba.error.message, { status: 500 });
 
+  // Cuentas activas con la suscripción cancelada (baja): hay que suspenderlas cuando se acaba el período pagado.
+  const canceladas = await admin.from("suscripciones").select("cuenta_id").eq("estado", "cancelada");
+  if (canceladas.error) return new Response(canceladas.error.message, { status: 500 });
+  const idsCanceladas = [...new Set(canceladas.data.map((s) => s.cuenta_id as string))];
+  const deBaja = idsCanceladas.length
+    ? await admin.from("cuentas").select("id").eq("estado", "activa").is("perfil->>grupo", null).in("id", idsCanceladas)
+    : { data: [], error: null };
+  if (deBaja.error) return new Response(deBaja.error.message, { status: 500 });
+
   const resumen = { revisadas: 0, cambiadas: 0, errores: 0 };
-  const cuentas = new Set([...vivas.data.map((s) => s.cuenta_id as string), ...enPrueba.data.map((c) => c.id as string)]);
+  const cuentas = new Set([...vivas.data.map((s) => s.cuenta_id as string), ...enPrueba.data.map((c) => c.id as string), ...deBaja.data.map((c) => c.id as string)]);
   for (const s of vivas.data) {
     if (!mpDisponible() || !s.id_externo) continue;
     try {

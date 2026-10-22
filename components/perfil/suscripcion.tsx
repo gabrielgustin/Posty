@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Boton, CAMPO } from "@/components/ui";
-import { cobroDisponible, estadoDeLaSuscripcion, pedirSuscripcion, type EstadoCobro } from "@/lib/mp/cliente";
+import { fechaLarga } from "@/lib/mp/aviso";
+import { cobroDisponible, estadoDeLaSuscripcion, pedirSuscripcion, type DatosCobro } from "@/lib/mp/cliente";
 import { formatoPesos } from "@/lib/precios";
 import type { Estudio } from "@/lib/tipos";
 
@@ -11,7 +12,7 @@ import type { Estudio } from "@/lib/tipos";
 // obligatorio, para que la persona lo escriba a propósito en lugar de aceptar uno por defecto.
 const CORREO_VALIDO = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 
-export function BotonSuscribir({ cuentaId, etiqueta = "Suscribirme con Mercado Pago" }: { cuentaId: string; etiqueta?: string }) {
+export function BotonSuscribir({ cuentaId, etiqueta = "Suscribirme con Mercado Pago", emailSugerido }: { cuentaId: string; etiqueta?: string; emailSugerido?: string }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
@@ -52,6 +53,11 @@ export function BotonSuscribir({ cuentaId, etiqueta = "Suscribirme con Mercado P
           aria-invalid={email !== "" && !valido}
           className={`${CAMPO} mt-3`}
         />
+        {emailSugerido && email.trim().toLowerCase() !== emailSugerido.toLowerCase() && (
+          <button type="button" onClick={() => setEmail(emailSugerido)} className="toque mt-2 text-left text-sm font-semibold underline underline-offset-4">
+            Uso el mismo correo: {emailSugerido}
+          </button>
+        )}
         {email !== "" && !valido && <p className="mt-1 text-sm text-tinta">Revisá el correo: no parece válido.</p>}
       </div>
       <div className="flex flex-col gap-2">
@@ -74,7 +80,15 @@ export function BotonSuscribir({ cuentaId, etiqueta = "Suscribirme con Mercado P
 
 // Estado del cobro de la cuenta dentro del Perfil.
 export function Suscripcion({ estudio }: { estudio: Estudio }) {
-  const [datos, setDatos] = useState<{ estado: EstadoCobro; monto: number | null; vigenteHasta: string | null } | null | undefined>(undefined);
+  return (
+    <div id="cobro" className="scroll-mt-20">
+      <EstadoDelCobro estudio={estudio} />
+    </div>
+  );
+}
+
+function EstadoDelCobro({ estudio }: { estudio: Estudio }) {
+  const [datos, setDatos] = useState<DatosCobro | null | undefined>(undefined);
   const esMarcaExtra = Boolean(estudio.grupo && estudio.grupo !== estudio.id);
 
   useEffect(() => {
@@ -91,16 +105,23 @@ export function Suscripcion({ estudio }: { estudio: Estudio }) {
   if (datos === undefined) return <p className="text-sm text-suave">Consultando…</p>;
   if (datos === null) return <p className="text-sm text-suave">El cobro automático todavía no está disponible.</p>;
 
-  const gratis = estudio.pruebaHasta ? `Tu primer mes es gratis hasta el ${estudio.pruebaHasta}.` : "";
+  const gratis = estudio.pruebaHasta ? `Tu primer mes es gratis hasta el ${fechaLarga(estudio.pruebaHasta)}.` : "";
   if (datos.estado === "autorizada") {
     return (
-      <p className="rounded-xl bg-realce px-4 py-3 text-sm">
-        Tu suscripción está activa{datos.monto ? ` (${formatoPesos(datos.monto)} por mes)` : ""}. {gratis}
+      <p role="status" className="rounded-xl bg-realce px-4 py-3 text-sm">
+        <strong>¡Listo! Tu débito automático está activo</strong>
+        {datos.monto ? ` (${formatoPesos(datos.monto)} por mes)` : ""}.{" "}
+        {datos.primerCobro ? `No se cobra nada hasta el ${fechaLarga(datos.primerCobro)}.` : gratis} Si te das de baja antes, no pagás nada.
       </p>
     );
   }
   return (
     <div className="flex flex-col gap-3">
+      {datos.estado === "pendiente" && (
+        <p role="status" className="rounded-xl bg-realce px-4 py-3 text-sm">
+          <strong>No terminaste de activar el débito.</strong> Hasta que lo autorices en Mercado Pago, tu cuenta no queda protegida del corte al terminar la prueba.
+        </p>
+      )}
       {datos.estado === "pausada" || datos.estado === "cancelada" ? (
         <p className="rounded-xl bg-realce px-4 py-3 text-sm">Tu suscripción está {datos.estado}. Podés volver a suscribirte cuando quieras.</p>
       ) : (
@@ -109,6 +130,48 @@ export function Suscripcion({ estudio }: { estudio: Estudio }) {
         </p>
       )}
       <BotonSuscribir cuentaId={estudio.id} />
+    </div>
+  );
+}
+
+// Último paso del alta: pedir el débito automático desde el primer día de la prueba. La fecha y el monto los calcula
+// el servidor (los mismos que se van a cobrar). Se puede dejar para después; el panel lo recuerda.
+export function PasoDebito({ cuentaId, emailSugerido, alMasTarde }: { cuentaId: string; emailSugerido?: string; alMasTarde: () => void }) {
+  const [d, setD] = useState<DatosCobro | null | undefined>(undefined);
+  useEffect(() => {
+    let vivo = true;
+    void estadoDeLaSuscripcion(cuentaId).then((r) => vivo && setD(r));
+    return () => {
+      vivo = false;
+    };
+  }, [cuentaId]);
+  const fecha = d?.primerCobro ? fechaLarga(d.primerCobro) : null;
+  const linea = [
+    ["Hoy", "Empezás gratis: $0."],
+    ["7 días antes", "Te avisamos en tu panel."],
+    [fecha ?? "Al terminar tu mes gratis", `Primer cobro${d?.montoPrevisto ? ` de ${formatoPesos(d.montoPrevisto)}` : ""}.`],
+  ];
+  return (
+    <div className="mx-auto mt-8 flex max-w-md flex-col gap-5 text-left">
+      <ol className="flex flex-col gap-3" aria-label="Qué pasa y cuándo">
+        {linea.map(([cuando, que], i) => (
+          <li key={cuando} className="flex items-start gap-3">
+            <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-tinta text-xs font-bold text-fondo">{i + 1}</span>
+            <p className="text-[15px] leading-snug">
+              <strong>{cuando}:</strong> {que}
+            </p>
+          </li>
+        ))}
+      </ol>
+      <p className="rounded-xl bg-sol/35 px-4 py-3 text-[14px] leading-relaxed">
+        <strong>No te cobramos nada{fecha ? ` hasta el ${fecha}` : " durante tu mes gratis"}.</strong> Si te das de baja antes de esa fecha, no pagás nada.
+        Sin permanencia: la baja es desde tu Perfil, en un clic.
+      </p>
+      <BotonSuscribir cuentaId={cuentaId} emailSugerido={emailSugerido} etiqueta="Activar débito y seguir gratis" />
+      <p className="text-sm text-suave">Pagás dentro de Mercado Pago. Posty nunca ve los datos de tu tarjeta.</p>
+      <button type="button" onClick={alMasTarde} className="toque self-start text-sm text-suave underline underline-offset-4">
+        Prefiero hacerlo más tarde
+      </button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { avisoDePrueba, fechaLarga } from "@/lib/mp/aviso";
 import { decidirEstado, estadoDeMP } from "@/lib/mp/estado";
 import { verificarFirma } from "@/lib/mp/firma";
 import { inicioDeCobro } from "@/lib/mp/inicio";
@@ -41,6 +42,11 @@ describe("estado de la cuenta", () => {
     expect(decidirEstado({ ...entrada, pagoAlDia: true })).toBe("activa");
     expect(decidirEstado({ ...entrada, actual: "suspendida", pagoAlDia: true })).toBe("activa");
     expect(decidirEstado({ ...entrada, actual: "activa", pagoAlDia: true })).toBeNull();
+  });
+  it("una suspensión manual no se deshace sola, aunque haya un cobro al día", () => {
+    const manual = { ...entrada, actual: "suspendida", suspensionManual: true } as const;
+    expect(decidirEstado({ ...manual, pagoAlDia: true })).toBeNull();
+    expect(decidirEstado({ ...manual, actual: "suspendida", suspensionManual: false, pagoAlDia: true })).toBe("activa");
   });
   it("autorizar la tarjeta durante la prueba no activa", () => {
     expect(decidirEstado({ ...entrada, suscripcion: "autorizada" })).toBeNull();
@@ -84,5 +90,25 @@ describe("inicio del cobro", () => {
   });
   it("una fecha dentro del margen de 10 minutos ya no cuenta como futura", () => {
     expect(inicioDeCobro(undefined, "2026-10-21", Date.parse("2026-10-21T11:55:00-03:00"))).toBeNull();
+  });
+});
+
+describe("recordatorio de la prueba", () => {
+  const hoy = "2026-11-01";
+  it("avisa según los días que faltan", () => {
+    expect(avisoDePrueba("2026-11-21", "prueba", false, hoy)).toEqual({ nivel: "suave", dias: 20 });
+    expect(avisoDePrueba("2026-11-08", "prueba", false, hoy)?.nivel).toBe("urgente");
+    expect(avisoDePrueba("2026-11-02", "prueba", false, hoy)?.nivel).toBe("urgente");
+    expect(avisoDePrueba("2026-11-01", "prueba", false, hoy)?.nivel).toBe("urgente");
+    expect(avisoDePrueba("2026-10-30", "prueba", false, hoy)).toEqual({ nivel: "vencida", dias: -2 });
+  });
+  it("no avisa sin prueba, con el débito autorizado o fuera de la prueba", () => {
+    expect(avisoDePrueba(undefined, "prueba", false, hoy)).toBeNull();
+    expect(avisoDePrueba("2026-11-21", "prueba", true, hoy)).toBeNull();
+    expect(avisoDePrueba("2026-11-21", "activa", false, hoy)).toBeNull();
+  });
+  it("escribe la fecha en castellano", () => {
+    expect(fechaLarga("2026-11-21")).toBe("21 de noviembre de 2026");
+    expect(fechaLarga("2027-01-05")).toBe("5 de enero de 2027");
   });
 });

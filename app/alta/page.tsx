@@ -16,7 +16,7 @@ type Props = { searchParams: Promise<{ [clave: string]: string | string[] | unde
 
 // El plan llega en la dirección (/alta?plan=avanzado) desde los botones de la landing.
 async function Inscripcion({ searchParams }: Props) {
-  const { plan, marcas, reel, inv } = await searchParams;
+  const { plan, marcas, reel, inv, paso } = await searchParams;
   return (
     <Alta
       key={`${typeof plan === "string" ? plan : ""}-${typeof marcas === "string" ? marcas : ""}-${reel === "1" ? "r" : ""}`}
@@ -24,6 +24,7 @@ async function Inscripcion({ searchParams }: Props) {
       marcasIniciales={typeof marcas === "string" ? Number(marcas) : undefined}
       reelInicial={reel === "1"}
       invitacionInicial={typeof inv === "string" ? inv : ""}
+      pasoInicial={paso === "debito" ? "debito" : undefined}
     />
   );
 }

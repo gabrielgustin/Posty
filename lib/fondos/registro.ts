@@ -31,8 +31,14 @@ export function acotarParams(def: DefinicionFondo, params: Partial<Params>): Par
   ) as Params;
 }
 
+// Los colores se escriben tal cual dentro del SVG, que se inserta como HTML: solo pasan #rgb y #rrggbb.
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const seguro = (c: string, respaldo: string) => (typeof c === "string" && HEX.test(c) ? c : respaldo);
+
 export function coloresDeFondo(estudio: Pick<Estudio, "colores">, variante: Variante): ColoresFondo {
-  return { ...estudio.colores, base: estudio.colores[variante] };
+  const { primario, secundario, fondo, acento } = estudio.colores;
+  const c = { primario: seguro(primario, "#1F2937"), secundario: seguro(secundario, "#6B7280"), fondo: seguro(fondo, "#FFFFFF"), acento: seguro(acento, "#E5484D") };
+  return { ...c, base: c[variante] };
 }
 
 type FondoCodigo = Extract<FondoDiseno, { tipo: "codigo" }>;

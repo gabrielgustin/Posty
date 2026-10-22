@@ -30,6 +30,7 @@
 | Baja: cancelar en Mercado Pago | `app/api/mp/baja/route.ts` |
 | Tarea diaria (red de seguridad) | `app/api/cron/suscripciones/route.ts` + `vercel.json` (09:00 UTC) |
 | Pantalla: campo del correo + botón | `components/perfil/suscripcion.tsx` (Perfil → Cobro mensual y pantalla de cuenta en pausa) |
+| Último paso del alta (`PasoDebito`) y aviso del panel | `components/perfil/suscripcion.tsx`, `components/alta/alta.tsx` (`/alta?paso=debito`), `components/aviso-prueba.tsx`, `lib/mp/aviso.ts` |
 | Ventana de confirmar la baja | `components/confirmacion.tsx` |
 | Pruebas | `lib/__tests__/mercadopago.test.ts`, `supabase/tests/mercadopago.sql` |
 
@@ -45,6 +46,7 @@
 - Autorizar la tarjeta durante la prueba **no** activa la cuenta: la activa el primer cobro aprobado.
 - Cuenta en `prueba` con la prueba vencida hace más de **3 días** y sin cobro → `suspendida`.
 - Cuenta `activa` con suscripción pausada o cancelada y sin cobro al día → `suspendida`.
+- Una suspensión puesta a mano desde `/admin` no se deshace sola, aunque haya un cobro al día (se reconoce porque `estados_cuenta.cambiado_por` tiene usuario). La tarea diaria también revisa las cuentas `activa` con suscripción cancelada.
 - Cuenta `activa` **sin ninguna suscripción** = cobro manual desde `/admin`: no se toca.
 - Las marcas extra del plan Multimarcas (`perfil.grupo`) cambian de estado junto con la cuenta principal.
 

@@ -98,8 +98,10 @@ export async function GET(request: Request): Promise<Response> {
   const ultima = () =>
     admin.from("suscripciones").select("estado, monto, id_externo, vigente_hasta").eq("cuenta_id", acceso.cuenta.id).order("creada", { ascending: false }).limit(1).maybeSingle();
   let s = await ultima();
+  // `rapido`: el aviso del panel solo necesita el estado y no debe consultar Mercado Pago en cada pantalla.
+  const rapido = new URL(request.url).searchParams.get("rapido") === "1";
   // Al volver de Mercado Pago el aviso puede tardar o perderse: se consulta directo para mostrar el estado real.
-  if (s.data?.id_externo && (s.data.estado === "pendiente" || s.data.estado === "autorizada")) {
+  if (!rapido && s.data?.id_externo && (s.data.estado === "pendiente" || s.data.estado === "autorizada")) {
     try {
       await refrescarSuscripcion(admin, s.data.id_externo);
       await sincronizarCuenta(admin, acceso.cuenta.id);
@@ -108,5 +110,16 @@ export async function GET(request: Request): Promise<Response> {
       console.error("[mp] refrescar", e instanceof Error ? e.message : e);
     }
   }
-  return Response.json({ estado: s.data?.estado ?? null, monto: s.data?.monto ?? null, vigenteHasta: s.data?.vigente_hasta ?? null });
+  // Lo que se va a cobrar y desde cuándo, para mostrarlo antes de suscribirse (lo calcula el servidor, no el navegador).
+  const perfil = (acceso.cuenta.perfil ?? {}) as { marcasContratadas?: number; reelMensual?: boolean; pruebaHasta?: string };
+  const ajustes = await admin.from("ajustes").select("precios").eq("id", 1).maybeSingle();
+  const montoPrevisto = montoMensual(acceso.cuenta.plan as Plan, perfil, ajustes.data as { precios?: Record<string, number | null> } | null);
+  const inicio = inicioDeCobro(perfil.pruebaHasta, s.data?.vigente_hasta as string | undefined);
+  return Response.json({
+    estado: s.data?.estado ?? null,
+    monto: s.data?.monto ?? null,
+    vigenteHasta: s.data?.vigente_hasta ?? null,
+    montoPrevisto,
+    primerCobro: inicio ? inicio.toISOString().slice(0, 10) : null,
+  });
 }

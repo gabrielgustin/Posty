@@ -64,7 +64,14 @@ export function Formulario() {
         }
         let cuenta: string | null = null;
         try {
-          cuenta = (await completarAltaPendiente()) ?? (await cuentaDeLaSesion());
+          const nueva = await completarAltaPendiente();
+          // Cuenta recién armada tras confirmar el correo: falta el último paso del alta, el débito automático.
+          if (nueva) {
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+            window.location.href = "/alta?paso=debito";
+            return;
+          }
+          cuenta = await cuentaDeLaSesion();
         } catch {
           cuenta = await cuentaDeLaSesion();
         }

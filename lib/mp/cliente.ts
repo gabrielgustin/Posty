@@ -13,9 +13,18 @@ export const cobroDisponible = hayBaseDeDatos;
 
 export type EstadoCobro = "pendiente" | "autorizada" | "pausada" | "cancelada" | null;
 
-export async function estadoDeLaSuscripcion(cuentaId: string): Promise<{ estado: EstadoCobro; monto: number | null; vigenteHasta: string | null } | null> {
+export interface DatosCobro {
+  estado: EstadoCobro;
+  monto: number | null;
+  vigenteHasta: string | null;
+  montoPrevisto: number; // lo que se cobraría por mes, calculado por el servidor
+  primerCobro: string | null; // AAAA-MM-DD; null = se cobra desde ya
+}
+
+// `rapido` no consulta a Mercado Pago (para el aviso del panel, que se mira en cada pantalla).
+export async function estadoDeLaSuscripcion(cuentaId: string, rapido = false): Promise<DatosCobro | null> {
   try {
-    const r = await fetch(`/api/mp/suscribir?cuentaId=${encodeURIComponent(cuentaId)}`, { headers: await cabeceras() });
+    const r = await fetch(`/api/mp/suscribir?cuentaId=${encodeURIComponent(cuentaId)}${rapido ? "&rapido=1" : ""}`, { headers: await cabeceras() });
     return r.ok ? await r.json() : null;
   } catch {
     return null;

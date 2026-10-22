@@ -94,7 +94,16 @@ export async function sincronizarCuenta(admin: SupabaseClient, cuentaId: string)
     .eq("estado", "pagado")
     .like("referencia", "mp-%")
     .gte("fecha", desde);
-  if (sus.error || cobro.error) throw new Error(`lectura: ${(sus.error ?? cobro.error)?.message}`);
+  // Quién puso el estado actual: el servidor (webhook y tarea diaria) no tiene usuario; la administración sí.
+  const ultimo = await admin
+    .from("estados_cuenta")
+    .select("cambiado_por")
+    .eq("cuenta_id", cuentaId)
+    .order("desde", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (sus.error || cobro.error || ultimo.error) throw new Error(`lectura: ${(sus.error ?? cobro.error ?? ultimo.error)?.message}`);
 
   const pruebaHasta = (cuenta.data.perfil as { pruebaHasta?: string } | null)?.pruebaHasta;
   const nuevo = decidirEstado({
@@ -102,6 +111,7 @@ export async function sincronizarCuenta(admin: SupabaseClient, cuentaId: string)
     suscripcion: (sus.data?.estado as EstadoSuscripcion | undefined) ?? null,
     pruebaVencida: Boolean(pruebaHasta) && hoy() > sumarDias(pruebaHasta as string, GRACIA_DIAS),
     pagoAlDia: (cobro.count ?? 0) > 0,
+    suspensionManual: cuenta.data.estado === "suspendida" && ultimo.data?.cambiado_por != null,
   });
   if (!nuevo) return null;
   // Las marcas extra del plan Multimarcas cuelgan de la cuenta principal (perfil.grupo): se cobran juntas.
