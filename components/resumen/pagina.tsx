@@ -12,21 +12,13 @@ import { armarResumen, sumarDias, type Resumen } from "@/lib/resumen";
 import { FORMATOS, type Estudio, type Formato, type Pieza } from "@/lib/tipos";
 
 // Plan de contenido de una cuenta en una sola página larga: portada con totales, destacadas, grilla del perfil, mezcla de
-// temas, semana por semana (con todas las placas y el texto para copiar) y cómo medir. Lo usan el Resumen del panel y la
+// temas, semana por semana (con todas las placas y el texto para copiar). Lo usan el Resumen del panel y la
 // página pública que se comparte con un enlace (`publico`: sin controles de la app, con un pie de Posty).
 
 const diaYMes = (iso: string) =>
   new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 
 const PLURALES: Record<Formato, string> = { post: "Posts", carrusel: "Carruseles", historia: "Historias", reel: "Reels" };
-
-const METRICAS = [
-  { que: "Guardados", donde: "Estadísticas de cada publicación", para: "El contenido útil se guarda: repetí esos temas." },
-  { que: "Compartidos", donde: "Estadísticas de cada publicación", para: "Lo que se recomienda llega a gente nueva." },
-  { que: "Visitas al perfil y toques en el link", donde: "Panel profesional → Estadísticas", para: "Mide el interés real en tu marca." },
-  { que: "Alcance", donde: "Estadísticas de cada publicación", para: "A cuánta gente le llegó cada pieza." },
-  { que: "Mensajes y comentarios", donde: "Bandeja de entrada", para: "Respondelos el mismo día: es lo que más acerca." },
-];
 
 const textoDe = (p: Pieza) => `${p.contenido.texto}\n\n${p.contenido.hashtags.join(" ")}`.trim();
 
@@ -39,7 +31,6 @@ export function PaginaResumen({ estudio, piezas, publico = false }: { estudio: E
     ...(r.destacadas.length ? [{ id: "destacadas", texto: "Destacadas" }] : []),
     { id: "grilla", texto: "Grilla" },
     ...r.semanas.map((_, i) => ({ id: `semana-${i + 1}`, texto: `Semana ${i + 1}` })),
-    { id: "medir", texto: "Cómo medir" },
   ];
 
   return (
@@ -66,7 +57,6 @@ export function PaginaResumen({ estudio, piezas, publico = false }: { estudio: E
       {r.semanas.map((s, i) => (
         <Semana key={s.lunes} numero={i + 1} lunes={s.lunes} piezas={s.piezas} estudio={estudio} publico={publico} />
       ))}
-      <ComoMedir />
       {publico && (
         <p className="pb-6 pt-2 text-center text-sm text-suave">
           Plan armado con{" "}
@@ -290,25 +280,5 @@ function BotonCopiar({ texto }: { texto: string }) {
       <Icono nombre={copiado ? "check" : "copiar"} className="size-4" />
       {copiado ? "Copiado" : "Copiar texto"}
     </button>
-  );
-}
-
-function ComoMedir() {
-  return (
-    <Tarjeta className="p-5 md:p-6">
-      <h2 id="medir" className="scroll-mt-20 font-titulo text-lg font-bold tracking-tight">
-        Cómo medir si funciona
-      </h2>
-      <p className="mt-1 text-sm text-suave">Cada viernes, 10 minutos en las estadísticas de Instagram.</p>
-      <ul className="mt-4 flex flex-col divide-y divide-linea">
-        {METRICAS.map((m) => (
-          <li key={m.que} className="py-3 first:pt-0 last:pb-0">
-            <p className="text-sm font-medium">{m.que}</p>
-            <p className="mt-0.5 text-sm text-suave">{m.para}</p>
-            <p className="mt-0.5 text-xs text-suave">Dónde: {m.donde}</p>
-          </li>
-        ))}
-      </ul>
-    </Tarjeta>
   );
 }
