@@ -1,5 +1,6 @@
 import { leerJSON } from "@/lib/ia/cuerpo";
 import { dueno, fallo } from "@/lib/mp/acceso";
+import { conDescuento, normalizarCodigo, restaurarDesde } from "@/lib/mp/descuento";
 import { crearSuscripcion, ErrorMP } from "@/lib/mp/api";
 import { inicioDeCobro } from "@/lib/mp/inicio";
 import { montoMensual } from "@/lib/mp/monto";
@@ -14,7 +15,7 @@ import type { Plan } from "@/lib/tipos";
 export async function POST(request: Request): Promise<Response> {
   const lectura = await leerJSON(request, 2_000);
   if (!lectura.ok) return lectura.respuesta;
-  const c = lectura.dato as { cuentaId?: unknown; email?: unknown } | null;
+  const c = lectura.dato as { cuentaId?: unknown; email?: unknown; codigo?: unknown } | null;
   const acceso = await dueno(request, c?.cuentaId);
   if (acceso.error) return acceso.error;
   const { cuenta } = acceso;
@@ -38,11 +39,25 @@ export async function POST(request: Request): Promise<Response> {
   if (previa.data) return fallo(409, "Ya tenés una suscripción. Si querés cambiarla, escribinos.");
 
   const ajustes = await admin.from("ajustes").select("precios").eq("id", 1).maybeSingle();
-  const monto = montoMensual(cuenta.plan as Plan, perfil, ajustes.data as { precios?: Record<string, number | null> } | null);
+  const montoLleno = montoMensual(cuenta.plan as Plan, perfil, ajustes.data as { precios?: Record<string, number | null> } | null);
 
   // Si se dio de baja con un período ya pagado, el cobro nuevo arranca cuando ese período termina.
   const anterior = await admin.from("suscripciones").select("vigente_hasta").eq("cuenta_id", cuenta.id).not("vigente_hasta", "is", null).order("creada", { ascending: false }).limit(1).maybeSingle();
   const inicio = inicioDeCobro(perfil.pruebaHasta, anterior.data?.vigente_hasta as string | undefined);
+
+  // Código de descuento: un uso por cuenta. El canje valida y gasta el uso en un paso; si algo falla más abajo, se devuelve.
+  let descuento: { id: number; porcentaje: number; meses: number } | null = null;
+  const codigo = typeof c?.codigo === "string" ? normalizarCodigo(c.codigo) : "";
+  if (codigo) {
+    const yaUsado = await admin.from("suscripciones").select("id").eq("cuenta_id", cuenta.id).not("descuento_id", "is", null).neq("estado", "pendiente").limit(1);
+    if (yaUsado.error) return fallo(500, "No pudimos revisar el código. Probá de nuevo.");
+    if (yaUsado.data.length) return fallo(409, "Esta cuenta ya usó un código de descuento.");
+    const canje = await admin.rpc("canjear_descuento", { p_codigo: codigo });
+    if (canje.error || !canje.data?.length) return fallo(400, canje.error?.message ?? "Ese código no está disponible.");
+    descuento = canje.data[0];
+  }
+  const monto = descuento ? conDescuento(montoLleno, descuento.porcentaje) : montoLleno;
+  const devolver = () => (descuento ? admin.rpc("devolver_descuento", { p_id: descuento.id }) : null);
 
   try {
     const mp = await crearSuscripcion(
@@ -62,9 +77,15 @@ export async function POST(request: Request): Promise<Response> {
       },
       crypto.randomUUID(),
     );
-    if (!mp.init_point) return fallo(502, "Mercado Pago no devolvió el enlace de pago. Probá de nuevo.");
+    if (!mp.init_point) {
+      await devolver();
+      return fallo(502, "Mercado Pago no devolvió el enlace de pago. Probá de nuevo.");
+    }
 
     // Un intento anterior sin autorizar queda reemplazado por este.
+    // Si ese intento llevaba un descuento, se le devuelve el uso.
+    const reemplazadas = await admin.from("suscripciones").select("descuento_id").eq("cuenta_id", cuenta.id).eq("estado", "pendiente").not("descuento_id", "is", null);
+    for (const r of reemplazadas.data ?? []) await admin.rpc("devolver_descuento", { p_id: r.descuento_id });
     await admin.from("suscripciones").update({ estado: "cancelada" }).eq("cuenta_id", cuenta.id).eq("estado", "pendiente");
     const g = await admin.from("suscripciones").insert({
       cuenta_id: cuenta.id,
@@ -75,14 +96,19 @@ export async function POST(request: Request): Promise<Response> {
       monto,
       email_pagador: email,
       enlace_pago: mp.init_point,
+      ...(descuento
+        ? { descuento_id: descuento.id, monto_lleno: montoLleno, descuento_hasta: restaurarDesde(inicio ?? new Date(), descuento.meses) }
+        : {}),
     });
     if (g.error) {
       console.error("[mp] guardar suscripción", g.error.message);
+      await devolver();
       return fallo(500, "No pudimos guardar la suscripción. Probá de nuevo.");
     }
-    return Response.json({ url: mp.init_point, monto, gratisHasta: inicio ? inicio.toISOString().slice(0, 10) : null });
+    return Response.json({ url: mp.init_point, monto, montoLleno, gratisHasta: inicio ? inicio.toISOString().slice(0, 10) : null });
   } catch (e) {
     console.error("[mp] crear suscripción", e instanceof Error ? e.message : e);
+    await devolver();
     // El detalle (mensaje de Mercado Pago) solo lo ve quien es dueño de la cuenta; ayuda a diagnosticar la conexión.
     const detalle = e instanceof Error ? e.message.slice(0, 200) : "";
     return Response.json(

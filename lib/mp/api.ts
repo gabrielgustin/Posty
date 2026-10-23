@@ -81,6 +81,10 @@ export interface PagoMP {
 // Pago ya acreditado: de acá salen la comisión real de Mercado Pago y lo que efectivamente recibimos.
 export const obtenerPago = (id: string | number) => pedir<PagoMP>(`/v1/payments/${encodeURIComponent(String(id))}`);
 
+// Cambia lo que se cobra cada mes (vale desde el próximo cobro). Sirve para sacar un descuento cuando termina.
+export const actualizarMonto = (id: string, monto: number) =>
+  pedir<Suscripcion>(`/preapproval/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ auto_recurring: { transaction_amount: monto, currency_id: "ARS" } }) });
+
 // Cancela la suscripción (no se puede reactivar). Cancelar una ya cancelada no da error.
 export const cancelarSuscripcion = (id: string) =>
   pedir<Suscripcion>(`/preapproval/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });

@@ -1,4 +1,4 @@
-import { mpDisponible } from "@/lib/mp/api";
+import { actualizarMonto, mpDisponible } from "@/lib/mp/api";
 import { refrescarSuscripcion, sincronizarCuenta } from "@/lib/mp/sincronizar";
 import { hayClaveSecreta, supabaseServidor } from "@/lib/supabase/servidor";
 
@@ -44,6 +44,25 @@ export async function GET(request: Request): Promise<Response> {
     } catch (e) {
       resumen.errores++;
       console.error("[cron] cuenta", id, e instanceof Error ? e.message : e);
+    }
+  }
+
+  // Descuentos terminados: el monto de Mercado Pago vuelve al precio completo (vale desde el próximo cobro).
+  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  const terminados = await admin
+    .from("suscripciones")
+    .select("id, id_externo, monto_lleno")
+    .not("descuento_id", "is", null)
+    .eq("descuento_restaurado", false)
+    .in("estado", ["pendiente", "autorizada", "pausada"])
+    .lte("descuento_hasta", hoy);
+  for (const s of terminados.data ?? []) {
+    try {
+      if (mpDisponible() && s.id_externo) await actualizarMonto(s.id_externo as string, Number(s.monto_lleno));
+      await admin.from("suscripciones").update({ monto: s.monto_lleno, descuento_restaurado: true, actualizada: new Date().toISOString() }).eq("id", s.id);
+    } catch (e) {
+      resumen.errores++;
+      console.error("[cron] restaurar precio", s.id_externo, e instanceof Error ? e.message : e);
     }
   }
   return Response.json(resumen);

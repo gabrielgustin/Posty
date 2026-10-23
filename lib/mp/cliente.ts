@@ -32,12 +32,31 @@ export async function estadoDeLaSuscripcion(cuentaId: string, rapido = false): P
 }
 
 // Devuelve el enlace de Mercado Pago donde la persona autoriza el cobro, o el motivo del fallo.
-export async function pedirSuscripcion(cuentaId: string, email?: string): Promise<{ url: string } | { error: string }> {
+export async function pedirSuscripcion(cuentaId: string, email?: string, codigo?: string): Promise<{ url: string } | { error: string }> {
   try {
-    const r = await fetch("/api/mp/suscribir", { method: "POST", headers: await cabeceras(), body: JSON.stringify({ cuentaId, email }) });
+    const r = await fetch("/api/mp/suscribir", { method: "POST", headers: await cabeceras(), body: JSON.stringify({ cuentaId, email, codigo: codigo || undefined }) });
     const dato = (await r.json().catch(() => ({}))) as { url?: string; error?: string; detalle?: string };
     if (r.ok && dato.url) return { url: dato.url };
     return { error: `${dato.error ?? "No pudimos abrir Mercado Pago. Probá de nuevo."}${dato.detalle ? ` (${dato.detalle})` : ""}` };
+  } catch {
+    return { error: "No pudimos conectar. Probá de nuevo." };
+  }
+}
+
+export interface VistaDescuento {
+  porcentaje: number;
+  meses: number;
+  monto: number;
+  montoConDescuento: number;
+}
+
+// Cuánto se pagaría con un código, sin gastarlo. El servidor calcula los montos.
+export async function probarDescuento(cuentaId: string, codigo: string): Promise<VistaDescuento | { error: string }> {
+  try {
+    const r = await fetch("/api/mp/descuento", { method: "POST", headers: await cabeceras(), body: JSON.stringify({ cuentaId, codigo }) });
+    const dato = (await r.json().catch(() => ({}))) as Partial<VistaDescuento> & { error?: string };
+    if (r.ok && dato.porcentaje != null) return dato as VistaDescuento;
+    return { error: dato.error ?? "No pudimos revisar el código. Probá de nuevo." };
   } catch {
     return { error: "No pudimos conectar. Probá de nuevo." };
   }
