@@ -140,6 +140,21 @@ export function useAdmin() {
         ],
       });
     },
+    // `hasta` null = la prueba no vence. Solo la administración puede cambiarla (la base lo exige).
+    cambiarPrueba(estudio: Estudio, hasta: string | null) {
+      const { pruebaHasta: _anterior, ...resto } = estudio;
+      datos.guardarEstudio(hasta ? { ...resto, pruebaHasta: hasta } : resto);
+      guardarFicha(estudio.slug, {
+        movimientos: [
+          {
+            fecha: hoy(),
+            texto: hasta ? `Prueba hasta el ${hasta.split("-").reverse().join("/")}` : "Prueba sin vencimiento",
+            tipo: "plan" as const,
+          },
+          ...ficha(estudio.slug).movimientos,
+        ],
+      });
+    },
     registrarCobro(estudio: Estudio, estado: "pagado" | "vencido") {
       const monto = ingresoDe(estudio, ajustes);
       const cobro = { fecha: hoy(), monto, referencia: "manual", estado };

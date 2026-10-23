@@ -8,6 +8,7 @@ import { Dato, EtiquetaCobro, EtiquetaCuenta, EtiquetaOrigen, Estimado, Etiqueta
 import { Boton, CAMPO, EtiquetaEstado, Tarjeta } from "@/components/ui";
 import { Confirmacion, CopiarAMano } from "@/components/confirmacion";
 import { eliminarCuenta } from "@/app/admin/clientes/acciones";
+import { PruebaCuenta } from "@/components/admin/prueba";
 import { Selector } from "@/components/selector";
 import { armarMensaje, enlaceWhatsAppCliente, MENSAJES, type TipoMensaje } from "@/lib/admin/mensajes";
 import { CATEGORIAS_USO, dolares, NOMBRE_CATEGORIA, nombreMes, pesos } from "@/lib/admin/metricas";
@@ -19,7 +20,7 @@ const fechaCorta = (iso: string) =>
 
 export function DetalleCliente() {
   const { slug } = useParams<{ slug: string }>();
-  const { listo, mes, clientes, datos, ficha, guardarNota, cambiarEstado, cambiarPlan, registrarCobro, registrarMensaje } =
+  const { listo, mes, clientes, datos, ficha, guardarNota, cambiarEstado, cambiarPlan, cambiarPrueba, registrarCobro, registrarMensaje } =
     useAdmin();
   const [tipoMensaje, setTipoMensaje] = useState<TipoMensaje | "">("");
   const [textoMensaje, setTextoMensaje] = useState("");
@@ -440,6 +441,8 @@ export function DetalleCliente() {
           <p className="mt-4 text-sm text-suave">Todavía no hay movimientos.</p>
         )}
       </Tarjeta>
+
+      {(enPrueba || estudio.pruebaHasta) && <PruebaCuenta key={estudio.pruebaHasta ?? "sin"} estudio={estudio} onGuardar={(h) => cambiarPrueba(estudio, h)} />}
 
       <Tarjeta className="border-red-300 p-5 md:p-6 dark:border-red-900">
         <h2 className="text-lg font-semibold tracking-tight">Eliminar la cuenta</h2>
