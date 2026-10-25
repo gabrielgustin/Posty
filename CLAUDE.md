@@ -29,6 +29,10 @@ SaaS por suscripción: planifica y arma el contenido mensual de redes de una mar
 7. **Verificar al final de la tanda**, no por cada ajuste. **Cambios de texto o estilo**: editar, commitear y publicar sin recompilar ni previsualizar.
 8. **Responsive: reubicar, no achicar.** Si un texto no entra en su botón o recuadro (celular angosto o texto del sistema agrandado), el grupo reflujo a otra fila, se apila o el botón ocupa todo el ancho; nunca se deja el texto salirse ni se baja de 12 px. Grupos de botones con `flex-wrap`. Probar a 320 / 360 / 390 px y con la fuente en 20 px (`docs/AUDITORIA-MOBILE.md`).
 9. **La IA real cuesta**: antes de cualquier llamada paga, decir el costo estimado y esperar el OK. Preferir `--simulado` y la demo.
+10. **Mapa antes que búsqueda**: ante una pregunta sobre el código, `graphify query "<pregunta>"` (mapa en `graphify-out/`, ignorado por git; se actualiza con `graphify update .`) antes de buscar archivo por archivo.
+11. **Pantallas**: la skill Frontend Design para pantallas nuevas, respetando la guía de marca; Playwright solo para probar interfaces ya terminadas.
+12. **Contexto anterior**: `mempalace search "<tema>"` si el palacio está cargado.
+13. **Planes**: no ejecutar planes completos sin aprobación de Gabriel.
 
 ## Áreas
 

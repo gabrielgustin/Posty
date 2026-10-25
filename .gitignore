@@ -46,3 +46,7 @@ next-env.d.ts
 
 # grafo de conocimiento (graphify)
 /graphify-out/
+
+# MemPalace per-project files (issue #185)
+mempalace.yaml
+entities.json
