@@ -53,7 +53,7 @@ export function VentanaDelMes({
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="presentation">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="presentation">
       <button
         type="button"
         aria-label={etiquetaCerrar}
@@ -65,8 +65,8 @@ export function VentanaDelMes({
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-ventana-mes"
-        className={`relative flex h-[100dvh] w-full flex-col overflow-hidden bg-panel shadow-2xl sm:h-[min(94dvh,920px)] sm:rounded-3xl ${
-          ancha ? "sm:max-w-5xl" : "sm:max-w-3xl"
+        className={`relative flex h-[100dvh] w-full flex-col overflow-hidden bg-panel shadow-2xl sm:h-[min(97dvh,1100px)] sm:rounded-3xl ${
+          ancha ? "sm:max-w-[1400px]" : "sm:max-w-6xl"
         }`}
       >
         <header className="border-b border-linea px-5 py-4 sm:px-7 sm:py-5">

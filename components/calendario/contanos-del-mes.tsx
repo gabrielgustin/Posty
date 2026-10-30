@@ -187,7 +187,7 @@ function Dialogo({ mes, numeroMes, piezas, areas, fotos, inicial, onArmar, onCer
         </div>
       </div>
 
-      <div className="flex-1 space-y-7 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+      <div className="grid flex-1 content-start grid-cols-1 gap-x-10 gap-y-7 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6 lg:grid-cols-2">
         <Seccion numero={1} titulo="¿Qué querés lograr este mes?" ayuda="Podés elegir varias.">
           <Chips opciones={FOCOS} elegidas={datos.focos} onAlternar={alternar("focos")} />
         </Seccion>
