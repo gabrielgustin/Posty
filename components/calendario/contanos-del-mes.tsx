@@ -7,7 +7,6 @@ import {
   CONTEXTO_VACIO,
   efemeridesDe,
   FOCOS,
-  type FocoSugerido,
   LLAMADOS,
   MAX_CONTEXTO,
   TIPOS,
@@ -31,7 +30,6 @@ interface Propiedades {
   mes: string; // "Octubre de 2026"
   numeroMes: number; // 0 a 11, para sugerir fechas especiales
   piezas: number; // cuántas piezas se van a armar
-  sugeridas: FocoSugerido[]; // focos recomendados para este mes (sin IA)
   areas: string[]; // servicios o áreas del perfil, para destacar con un toque
   fotos: number; // fotos propias cargadas (0 si el plan no las incluye o no cargó ninguna)
   inicial: ContextoMes;
@@ -149,7 +147,7 @@ function alternarLinea(texto: string, linea: string) {
 const tieneLinea = (texto: string, linea: string) =>
   texto.split("\n").some((l) => l.trim().toLowerCase() === linea.toLowerCase());
 
-function Dialogo({ mes, numeroMes, piezas, sugeridas, areas, fotos, inicial, onArmar, onCerrar }: Propiedades) {
+function Dialogo({ mes, numeroMes, piezas, areas, fotos, inicial, onArmar, onCerrar }: Propiedades) {
   const [datos, setDatos] = useState<ContextoMes>(inicial);
   const [usarFotos, setUsarFotos] = useState(true);
   const opciones = { usarFotos: fotos > 0 && usarFotos };
@@ -191,39 +189,6 @@ function Dialogo({ mes, numeroMes, piezas, sugeridas, areas, fotos, inicial, onA
 
       <div className="flex-1 space-y-7 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
         <Seccion numero={1} titulo="¿Qué querés lograr este mes?" ayuda="Podés elegir varias.">
-          {sugeridas.length > 0 && (
-            <div className="mt-2.5 rounded-2xl border border-coral/50 bg-realce p-3.5">
-              <p className="text-sm font-semibold">Te sugerimos para este mes</p>
-              <ul className="mt-2 flex flex-col gap-2">
-                {sugeridas.map((s) => {
-                  const activa = datos.focos.includes(s.foco);
-                  return (
-                    <li key={s.foco} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-                      <span className="min-w-0 flex-1 basis-56 text-sm">
-                        <strong className="font-medium">{s.foco}</strong>
-                        <span className="block text-xs text-suave">{s.motivo}</span>
-                      </span>
-                      <button
-                        type="button"
-                        aria-pressed={activa}
-                        onClick={() => alternar("focos")(s.foco)}
-                        className={`${CHIP} ${activa ? CHIP_ACTIVO : "border-linea bg-panel hover:bg-fondo"}`}
-                      >
-                        {activa ? "✓ Elegida" : "Elegir"}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <button
-                type="button"
-                onClick={() => setDatos((d) => ({ ...d, focos: [...new Set([...d.focos, ...sugeridas.map((s) => s.foco)])].slice(0, 8) }))}
-                className="toque mt-2.5 text-sm font-medium underline underline-offset-4"
-              >
-                Elegir las sugeridas
-              </button>
-            </div>
-          )}
           <Chips opciones={FOCOS} elegidas={datos.focos} onAlternar={alternar("focos")} />
         </Seccion>
 

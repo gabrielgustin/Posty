@@ -6,7 +6,7 @@ import { Boton, COLOR_ESTADO, Encabezado, EtiquetaEstado, EtiquetaFormato, Icono
 import { hayBloqueo, revisar } from "@/lib/cumplimiento";
 import { DiaAbierto } from "@/components/calendario/dia-abierto";
 import { DIAS_SEMANA, fechaCorta, fechaLarga, hoyISO, nombreMes, semanasDelMes } from "@/lib/fechas";
-import { guardarContexto, hayContexto, leerContexto, sugerirFocos, type ContextoMes } from "@/lib/contexto-mes";
+import { guardarContexto, hayContexto, leerContexto, type ContextoMes } from "@/lib/contexto-mes";
 import { memoriaDe } from "@/lib/memoria";
 import { cupoDe, huecosDelMes, usoDelPlan } from "@/lib/planificador";
 import {
@@ -481,7 +481,6 @@ function Mes() {
         mes={nombreMes(anio, mes)}
         numeroMes={mes}
         piezas={huecos.length}
-        sugeridas={sugerirFocos(estudio.rubro, estudio.objetivos, mes)}
         areas={estudio.areas}
         fotos={PLANES[estudio.plan].fotosPropias ? (estudio.fotos ?? []).length : 0}
         inicial={contexto}

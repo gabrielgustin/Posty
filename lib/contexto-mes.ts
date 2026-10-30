@@ -3,8 +3,6 @@
 // junto con el perfil para que las piezas sean más personales. Se guarda en este navegador, por
 // cuenta y por mes, solo para que no tenga que volver a escribirlo.
 
-import { tipoDeRubro } from "@/lib/rubros";
-
 export interface ContextoMes {
   // Qué quiere lograr este mes (varias opciones de FOCOS).
   focos: string[];
@@ -49,39 +47,6 @@ export const FOCOS = [
   "Fidelizar a mis clientes",
   "Mantener la cuenta activa",
 ];
-
-export interface FocoSugerido {
-  foco: string; // una de FOCOS
-  motivo: string; // por qué se sugiere, en una frase
-}
-
-const POR_OBJETIVO: [RegExp, string][] = [
-  [/consult|contact|lead|cliente nuevo|clientes nuevos|captar/i, "Conseguir consultas nuevas"],
-  [/vend|venta|product|compra/i, "Vender un producto o servicio"],
-  [/segui|alcance|visib|conoc|marca/i, "Ganar seguidores"],
-  [/educ|enseñ|inform|autoridad/i, "Educar a mi público"],
-  [/fideliz|recompra|comunidad|retener/i, "Fidelizar a mis clientes"],
-];
-
-// Hasta 3 focos que conviene considerar este mes, sin gastar IA: salen del perfil (objetivos y rubro) y de la época del año.
-export function sugerirFocos(rubro: string, objetivos: string[], numeroMes: number): FocoSugerido[] {
-  const salida: FocoSugerido[] = [];
-  const sumar = (foco: string, motivo: string) => {
-    if (salida.length < 3 && !salida.some((s) => s.foco === foco)) salida.push({ foco, motivo });
-  };
-  for (const o of objetivos)
-    for (const [patron, foco] of POR_OBJETIVO) if (patron.test(o)) sumar(foco, "Está entre los objetivos de tu perfil");
-  if (numeroMes === 10) sumar("Vender un producto o servicio", "Noviembre: Black Friday y Cyber Monday");
-  if (numeroMes === 11) sumar("Fidelizar a mis clientes", "Fin de año: buen momento para agradecer y quedar presente");
-  if (numeroMes === 0) sumar("Presentar una novedad", "Arranque de año: contá qué viene");
-  const tipo = tipoDeRubro(rubro).id;
-  if (tipo === "profesional" || tipo === "salud" || tipo === "finanzas")
-    sumar("Conseguir consultas nuevas", "En tu rubro la gente consulta antes de decidir");
-  else if (tipo === "comercio" || tipo === "gastronomia") sumar("Vender un producto o servicio", "Es lo que más mueve a tu tipo de negocio");
-  else sumar("Mostrar cómo trabajamos", "Mostrar el proceso genera confianza");
-  sumar("Educar a mi público", "Un contenido que explica siempre suma y se comparte");
-  return salida;
-}
 
 export const TONOS = ["Cercano", "Profesional", "Didáctico", "Inspirador", "Divertido", "Emotivo"];
 
