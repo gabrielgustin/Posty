@@ -48,7 +48,7 @@ export async function verificarAcceso(identificador: string, clave: string): Pro
   return null;
 }
 
-// Quita el acceso de una cuenta eliminada (ver "Eliminar mi cuenta" en el Perfil).
+// Quita el acceso de una cuenta eliminada (ver "Eliminar mi cuenta" en Ajustes).
 export function eliminarAcceso(slug: string) {
   escribir(leer().filter((a) => a.slug !== slug));
 }

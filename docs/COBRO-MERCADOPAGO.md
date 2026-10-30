@@ -31,7 +31,7 @@
 | Avisos de Mercado Pago (webhook) | `app/api/mp/webhook/route.ts` |
 | Baja: cancelar en Mercado Pago | `app/api/mp/baja/route.ts` |
 | Tarea diaria (red de seguridad) | `app/api/cron/suscripciones/route.ts` + `vercel.json` (09:00 UTC) |
-| Pantalla: campo del correo + botón | `components/perfil/suscripcion.tsx` (Perfil → Cobro mensual y pantalla de cuenta en pausa) |
+| Pantalla: campo del correo + botón | `components/perfil/suscripcion.tsx` (Ajustes → Cobro mensual y pantalla de cuenta en pausa) |
 | Último paso del alta (`PasoDebito`) y aviso del panel | `components/perfil/suscripcion.tsx`, `components/alta/alta.tsx` (`/alta?paso=debito`), `components/aviso-prueba.tsx`, `lib/mp/aviso.ts` |
 | Ventana de confirmar la baja | `components/confirmacion.tsx` |
 | Pruebas | `lib/__tests__/mercadopago.test.ts`, `supabase/tests/mercadopago.sql` |

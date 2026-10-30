@@ -31,7 +31,6 @@ interface Propiedades {
   numeroMes: number; // 0 a 11, para sugerir fechas especiales
   piezas: number; // cuántas piezas se van a armar
   areas: string[]; // servicios o áreas del perfil, para destacar con un toque
-  fotos: number; // fotos propias cargadas (0 si el plan no las incluye o no cargó ninguna)
   inicial: ContextoMes;
   onArmar(contexto: ContextoMes, opciones: { usarFotos: boolean }): void;
   onCerrar(): void;
@@ -246,10 +245,9 @@ function ListaDeIdeas({
   );
 }
 
-function Dialogo({ mes, numeroMes, piezas, areas, fotos, inicial, onArmar, onCerrar }: Propiedades) {
+function Dialogo({ mes, numeroMes, piezas, areas, inicial, onArmar, onCerrar }: Propiedades) {
   const [datos, setDatos] = useState<ContextoMes>(inicial);
-  const [usarFotos, setUsarFotos] = useState(true);
-  const opciones = { usarFotos: fotos > 0 && usarFotos };
+  const opciones = { usarFotos: false };
   const cambiar = (parcial: Partial<ContextoMes>) => setDatos((d) => ({ ...d, ...parcial }));
   // Suma o saca una opción partiendo del último estado (dos toques seguidos no se pisan).
   const alternar = (campo: "focos" | "tonos" | "tipos" | "llamados") => (opcion: string) =>
@@ -354,22 +352,6 @@ function Dialogo({ mes, numeroMes, piezas, areas, fotos, inicial, onArmar, onCer
           />
         </Seccion>
 
-        {fotos > 0 && (
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-realce p-4 text-sm">
-            <input
-              type="checkbox"
-              checked={usarFotos}
-              onChange={(e) => setUsarFotos(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-[var(--coral)]"
-            />
-            <span>
-              <span className="block font-semibold">Usar mis fotos en las portadas</span>
-              <span className="block text-[13px] text-suave">
-                Repartimos tus {fotos} {fotos === 1 ? "foto" : "fotos"} entre las piezas. Después podés cambiar cada una.
-              </span>
-            </span>
-          </label>
-        )}
       </div>
     </VentanaDelMes>
   );

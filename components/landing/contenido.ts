@@ -19,11 +19,11 @@ export const CONDICIONES = {
   cambioDePlan:
     "Sí, cuando quieras. Lo pedís desde tu perfil, en «Tu plan», y el cambio rige desde tu próximo cobro mensual.",
   cancelacion:
-    "Cuando quieras, desde tu perfil, con el botón «Pedir la baja». Queda registrada al instante, sin llamadas ni explicaciones, y no se te vuelve a cobrar. Tu cuenta sigue activa hasta el final del mes que ya pagaste y antes podés descargar todo tu contenido.",
+    "Cuando quieras, desde Ajustes, con el botón «Pedir la baja». Queda registrada al instante, sin llamadas ni explicaciones, y no se te vuelve a cobrar. Tu cuenta sigue activa hasta el final del mes que ya pagaste y antes podés descargar todo tu contenido.",
   pago:
     "La cuota mensual se cobra por débito automático con Mercado Pago, sin extras ni sorpresas: pagás el precio de tu plan. La suscripción se realiza mediante Mercado Pago, por lo que es 100% segura.",
   mesGratis:
-    "Empezá hoy y probá Posty un mes entero, sin pagar nada. Cuando termine el mes, la suscripción sigue sola con débito automático por Mercado Pago. Si decidís no continuar, pedí la baja desde tu perfil antes de que termine y no se te cobra nada.",
+    "Empezá hoy y probá Posty un mes entero, sin pagar nada. Cuando termine el mes, la suscripción sigue sola con débito automático por Mercado Pago. Si decidís no continuar, pedí la baja desde Ajustes antes de que termine y no se te cobra nada.",
   instagram:
     "No, nunca. Posty no se conecta a tu cuenta de Instagram ni te pide tu usuario o tu contraseña: te entrega cada pieza lista y la subís vos, desde tu celular o tu computadora.",
   fotos:

@@ -60,7 +60,7 @@ export default function Terminos() {
           período ya pagado, salvo lo que corresponda por tus derechos como consumidor.
         </p>
         <p>
-          La baja no borra tus datos de inmediato: podés descargarlos y eliminarlos cuando quieras desde tu perfil. Mirá la
+          La baja no borra tus datos de inmediato: podés descargarlos y eliminarlos cuando quieras desde Ajustes. Mirá la
           Política de privacidad.
         </p>
         <p>

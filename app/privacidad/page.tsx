@@ -81,7 +81,7 @@ export default function Privacidad() {
 
       <Apartado titulo="6. Tus derechos">
         <p>
-          Podés acceder a tus datos, corregirlos, pedir que los eliminemos y llevarte una copia: desde tu perfil o
+          Podés acceder a tus datos, corregirlos, pedir que los eliminemos y llevarte una copia: desde Ajustes o
           escribiéndonos. La Agencia de Acceso a la Información Pública es el órgano de control de la Ley 25.326 y atiende
           denuncias y reclamos por incumplimientos.
         </p>

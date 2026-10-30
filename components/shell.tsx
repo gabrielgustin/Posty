@@ -24,6 +24,7 @@ const SECCIONES = [
   { ruta: "entrega", nombre: "Entrega", corto: "Entrega", icono: "entrega" },
   { ruta: "resumen", nombre: "Resumen", corto: "Resumen", icono: "resumen" },
   { ruta: "historial", nombre: "Historial", corto: "Historial", icono: "historial" },
+  { ruta: "ajustes", nombre: "Ajustes", corto: "Ajustes", icono: "ajustes" },
 ];
 
 function Marca({ estudio, tamanio = 36 }: { estudio: Estudio; tamanio?: number }) {

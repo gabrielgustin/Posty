@@ -482,7 +482,6 @@ function Mes() {
         numeroMes={mes}
         piezas={huecos.length}
         areas={estudio.areas}
-        fotos={PLANES[estudio.plan].fotosPropias ? (estudio.fotos ?? []).length : 0}
         inicial={contexto}
         onCerrar={() => setContando(false)}
         onArmar={(ctx, opciones) => {
@@ -536,7 +535,6 @@ function Mes() {
           medios={medios}
           publicaciones={placas.ideas.filter((i) => i.formato !== "historia").length}
           piezas={placas.ideas.length + placas.historias.length}
-          usarFotos={placas.usarFotos}
           onCerrar={() => setPlacas(null)}
           onVolver={() => {
             const guardada = leerPropuesta(estudio.id, placas.mes);

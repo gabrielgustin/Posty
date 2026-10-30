@@ -38,7 +38,7 @@ export function AvisoPrueba({ estudio }: { estudio: Estudio }) {
   return (
     <div role="status" className={`mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl px-4 py-3 text-sm text-tinta ${aviso.nivel === "suave" ? "bg-realce" : "bg-coral"}`}>
       <span className="min-w-0 flex-1 basis-60">{texto}</span>
-      <Link href={`/${estudio.id}/perfil#cobro`} className="toque w-full justify-center rounded-full bg-tinta px-4 font-bold text-fondo sm:w-auto">
+      <Link href={`/${estudio.id}/ajustes#cobro`} className="toque w-full justify-center rounded-full bg-tinta px-4 font-bold text-fondo sm:w-auto">
         Activar
       </Link>
     </div>

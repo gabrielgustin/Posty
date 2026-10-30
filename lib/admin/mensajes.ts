@@ -28,7 +28,7 @@ export function armarMensaje(tipo: TipoMensaje, c: Cliente): string {
       prueba ? `termina el ${fecha(prueba.hasta)}` : "está por terminar"
     }. Si querés seguir, el plan es de ${precio} por mes y se paga con Mercado Pago. Sin permanencia: si preferís no continuar, no se te cobra nada. ¿Seguimos?`;
   }
-  return `¡Hola! Te escribo de Posty. Figura pendiente el pago de la cuota mensual de ${nombre} (${precio}). Cuando puedas, avisame y te paso el link de Mercado Pago. Si preferís pedir la baja, lo hacés desde tu perfil, sin problema.`;
+  return `¡Hola! Te escribo de Posty. Figura pendiente el pago de la cuota mensual de ${nombre} (${precio}). Cuando puedas, avisame y te paso el link de Mercado Pago. Si preferís pedir la baja, lo hacés desde Ajustes, sin problema.`;
 }
 
 export function enlaceWhatsAppCliente(numero: string, texto: string) {

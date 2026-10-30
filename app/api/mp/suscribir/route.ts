@@ -65,7 +65,7 @@ export async function POST(request: Request): Promise<Response> {
         reason: "Posty",
         external_reference: cuenta.id,
         payer_email: email,
-        back_url: urlPublica(`/${cuenta.id}/perfil?suscripcion=volvio`),
+        back_url: urlPublica(`/${cuenta.id}/ajustes?suscripcion=volvio`),
         auto_recurring: {
           frequency: 1,
           frequency_type: "months",
@@ -118,7 +118,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 }
 
-// Estado de la suscripción de la cuenta, para mostrarlo en el Perfil.
+// Estado de la suscripción de la cuenta, para mostrarlo en Ajustes.
 export async function GET(request: Request): Promise<Response> {
   const cuentaId = new URL(request.url).searchParams.get("cuentaId");
   const acceso = await dueno(request, cuentaId);

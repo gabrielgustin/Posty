@@ -8,7 +8,7 @@ import { normalizarCodigo } from "@/lib/mp/descuento";
 import { formatoPesos } from "@/lib/precios";
 import type { Estudio } from "@/lib/tipos";
 
-// Botón que lleva a Mercado Pago para autorizar el cobro mensual. Se usa en el Perfil y en la pantalla de cuenta en pausa.
+// Botón que lleva a Mercado Pago para autorizar el cobro mensual. Se usa en Ajustes y en la pantalla de cuenta en pausa.
 // Mercado Pago solo deja pagar a la cuenta cuyo correo coincide, y puede no ser el de Posty: el campo arranca vacío y es
 // obligatorio, para que la persona lo escriba a propósito en lugar de aceptar uno por defecto.
 const CORREO_VALIDO = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
@@ -220,7 +220,7 @@ export function PasoDebito({ cuentaId, emailSugerido, alMasTarde }: { cuentaId: 
       </ol>
       <p className="rounded-xl bg-sol/35 px-4 py-3 text-[14px] leading-relaxed">
         <strong>No te cobramos nada{fecha ? ` hasta el ${fecha}` : " durante tu mes gratis"}.</strong> Si te das de baja antes de esa fecha, no pagás nada.
-        Sin permanencia: la baja es desde tu Perfil, en un clic.
+        Sin permanencia: la baja es desde Ajustes, en un clic.
       </p>
       <BotonSuscribir cuentaId={cuentaId} emailSugerido={emailSugerido} etiqueta="Activar débito y seguir gratis" />
       <p className="text-sm text-suave">Pagás dentro de Mercado Pago. Posty nunca ve los datos de tu tarjeta.</p>

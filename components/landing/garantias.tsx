@@ -10,7 +10,7 @@ const PROMESAS = [
   },
   {
     titulo: "Sin permanencia y con baja inmediata",
-    texto: "Pedís la baja desde tu perfil, al instante y sin llamadas. No se te vuelve a cobrar.",
+    texto: "Pedís la baja desde Ajustes, al instante y sin llamadas. No se te vuelve a cobrar.",
   },
   {
     titulo: "Débito automático con Mercado Pago",

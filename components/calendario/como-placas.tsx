@@ -11,7 +11,7 @@ import { categoriasDe } from "@/lib/fondos/elegir";
 import { disenoConFondo, FACTOR_MEDICION, rasterizar } from "@/lib/fondos/diseno";
 import { FONDOS, fondoPorId, lienzoDe, paramsPorDefecto, svgDeFondo } from "@/lib/fondos/registro";
 import { CATEGORIAS, type Categoria, type DefinicionFondo } from "@/lib/fondos/tipos";
-import { PLANES, type Estudio, type EstiloPlacas, type ModoPlacas } from "@/lib/tipos";
+import { type Estudio, type EstiloPlacas, type ModoPlacas } from "@/lib/tipos";
 import { VentanaDelMes } from "./ventana-del-mes";
 
 // Paso previo al armado: cómo querés las placas (el fondo de cada pieza) y si querés gastar menos IA.
@@ -26,8 +26,6 @@ interface Propiedades {
   // Cuántas publicaciones (post, carrusel y reel) se van a armar: cada una puede llevar un fondo con IA.
   publicaciones: number;
   piezas: number;
-  // Si en el paso "Tu mes" la persona pidió usar sus fotos.
-  usarFotos: boolean;
   onArmar(estilo: EstiloPlacas): void;
   onVolver(): void;
   onCerrar(): void;
@@ -107,7 +105,6 @@ function Tarjeta({
   onElegir,
   id,
   titulo,
-  etiqueta,
   descripcion,
   motivo,
   muestra,
@@ -117,7 +114,6 @@ function Tarjeta({
   onElegir(id: ModoPlacas): void;
   id: ModoPlacas;
   titulo: string;
-  etiqueta?: string;
   descripcion: string;
   motivo?: string | null;
   muestra: React.ReactNode;
@@ -149,7 +145,6 @@ function Tarjeta({
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-titulo text-[15px] font-bold">{titulo}</span>
-            {etiqueta && <span className="rounded-full bg-realce px-2 py-0.5 text-xs font-semibold text-suave">{etiqueta}</span>}
           </span>
           <span className="mt-0.5 block text-[13px] text-suave">{bloqueada ? motivo : descripcion}</span>
         </span>
@@ -165,32 +160,24 @@ function Tarjeta({
   );
 }
 
-export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, usarFotos, onArmar, onVolver, onCerrar }: Propiedades) {
+export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, onArmar, onVolver, onCerrar }: Propiedades) {
   const { nombre } = usePlataforma();
   const guardado = estudio.estiloPlacas;
-  const fotos = PLANES[estudio.plan].fotosPropias ? (estudio.fotos ?? []) : [];
-
-  const motivoFotos = !PLANES[estudio.plan].fotosPropias
-    ? "Subir tus fotos es del plan Imparable."
-    : fotos.length === 0
-      ? "Todavía no cargaste fotos. Subilas en el perfil de tu marca."
-      : null;
   const motivoIA =
     estudio.plan !== "avanzado"
       ? "Los fondos con IA son del plan Imparable."
       : !real
         ? "Disponible con tu cuenta, no en la demostración."
         : !medios
-          ? "Todavía no está conectado."
+          ? "Todavía no está disponible."
           : publicaciones === 0
             ? "Este mes no hay publicaciones, solo historias."
             : null;
 
-  const disponible = (m: ModoPlacas) => (m === "fotos" ? !motivoFotos : m === "ia" ? !motivoIA : true);
+  const disponible = (m: ModoPlacas) => (m === "fotos" ? false : m === "ia" ? !motivoIA : true);
   const [modo, setModo] = useState<ModoPlacas>(() => {
     const previo = guardado?.modo;
-    if (previo && disponible(previo) && !(previo === "fotos" && !usarFotos)) return previo;
-    return usarFotos && !motivoFotos ? "fotos" : "diseno";
+    return previo && disponible(previo) ? previo : "diseno";
   });
   const [categoria, setCategoria] = useState<Categoria | undefined>(guardado?.categoria);
   const [ahorro, setAhorro] = useState(guardado?.ahorro ?? false);
@@ -242,7 +229,6 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, usarF
           onElegir={setModo}
           id="diseno"
           titulo="Fondos de diseño"
-          etiqueta="Gratis · recomendada"
           descripcion="Fondos dibujados con los colores de tu marca. Cada pieza lleva uno distinto."
           muestra={
             <Tira>
@@ -278,28 +264,8 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, usarF
         <Tarjeta
           modo={modo}
           onElegir={setModo}
-          id="fotos"
-          titulo="Tus fotos"
-          descripcion={`Repartimos tus ${fotos.length} ${fotos.length === 1 ? "foto" : "fotos"} entre las portadas, la que mejor va con cada tema.`}
-          motivo={motivoFotos}
-          muestra={
-            <Tira>
-              {fotos.slice(0, 3).map((f) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={f.id} src={f.src} alt="" className="aspect-[4/5] w-full rounded-md object-cover" loading="lazy" />
-              ))}
-              {fotos.length === 0 &&
-                [0, 1, 2].map((i) => <span key={i} className="block aspect-[4/5] w-full rounded-md border border-dashed border-linea" />)}
-            </Tira>
-          }
-        />
-
-        <Tarjeta
-          modo={modo}
-          onElegir={setModo}
           id="liso"
           titulo="Color liso de tu marca"
-          etiqueta="Gratis"
           descripcion="Un solo color, sin dibujos: alternamos el principal y el secundario, y el texto se ajusta para que se lea bien."
           muestra={
             <Tira>
@@ -319,7 +285,6 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, usarF
           onElegir={setModo}
           id="ia"
           titulo="Fondos con IA"
-          etiqueta="Plan Imparable"
           descripcion="Una imagen única para cada publicación, creada con tus colores."
           motivo={motivoIA}
           muestra={
