@@ -208,10 +208,6 @@ export function PropuestaDelMes(props: Propiedades) {
         .filter((s) => s.dias.at(-1)! >= desde && s.filas.length > 0),
     [anio, mes, ideas, plan, desde],
   );
-  const diasDisponibles = useMemo(
-    () => semanasDelMes(anio, mes).flat().filter((d): d is string => !!d && d >= desde),
-    [anio, mes, desde],
-  );
 
   const publicaciones = ideas.filter((i) => i.formato !== "reel").length;
   const reels = ideas.filter((i) => i.formato === "reel").length;
@@ -332,7 +328,6 @@ export function PropuestaDelMes(props: Propiedades) {
                           key={idea.id}
                           idea={idea}
                           areas={estudio.areas}
-                          dias={diasDisponibles}
                           abierta={editando === idea.id}
                           resaltada={cambiadas.has(idea.id)}
                           pensando={pensando === idea.id}
@@ -383,7 +378,7 @@ export function PropuestaDelMes(props: Propiedades) {
 
         {ia === false && (
           <p className="border-t border-linea bg-fondo/60 px-4 py-3 text-sm text-suave sm:px-7">
-            {usted ? "Toque una idea para cambiar el tema, el enfoque, el día o el formato." : "Tocá una idea para cambiar el tema, el enfoque, el día o el formato."}
+            {usted ? "Toque una idea para cambiar el tema, el enfoque o el formato." : "Tocá una idea para cambiar el tema, el enfoque o el formato."}
           </p>
         )}
         </div>
@@ -546,7 +541,6 @@ function Esqueleto({ filas }: { filas: number }) {
 function FilaIdea({
   idea,
   areas,
-  dias,
   abierta,
   resaltada,
   pensando,
@@ -559,7 +553,6 @@ function FilaIdea({
 }: {
   idea: Idea;
   areas: string[];
-  dias: string[];
   abierta: boolean;
   resaltada: boolean;
   pensando: boolean;
@@ -634,7 +627,7 @@ function FilaIdea({
         </div>
       </div>
 
-      {abierta && <EditorIdea idea={idea} areas={areas} dias={dias} onGuardar={onGuardar} onCancelar={onAbrir} />}
+      {abierta && <EditorIdea idea={idea} areas={areas} onGuardar={onGuardar} onCancelar={onAbrir} />}
     </li>
   );
 }
@@ -643,13 +636,11 @@ function FilaIdea({
 function EditorIdea({
   idea,
   areas,
-  dias,
   onGuardar,
   onCancelar,
 }: {
   idea: Idea;
   areas: string[];
-  dias: string[];
   onGuardar(idea: Idea): void;
   onCancelar(): void;
 }) {
@@ -691,15 +682,6 @@ function EditorIdea({
           placeholder="Ej.: los tres errores más comunes y cómo evitarlos"
           onChange={(e) => setBorrador({ ...borrador, enfoque: e.target.value })}
           className={`${CAMPO} resize-none overflow-hidden`}
-        />
-      </label>
-      <label className="block">
-        <span className="mb-1 block text-xs text-suave">Día</span>
-        <Selector
-          valor={borrador.fecha}
-          onCambio={(fecha) => setBorrador({ ...borrador, fecha })}
-          ariaLabel="Día"
-          opciones={dias.map((d) => ({ valor: d, etiqueta: fechaCorta(d) }))}
         />
       </label>
       {idea.formato === "reel" ? (
