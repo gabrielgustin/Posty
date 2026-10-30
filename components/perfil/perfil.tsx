@@ -798,7 +798,7 @@ export function Perfil() {
                     <Icono nombre="subir" className="size-4" />
                     Subir logo
                   </Boton>
-                  {estudio.logo.tipo === "imagen" && (
+                  {estudio.logo.tipo === "imagen" && estudio.logo.src && (
                     <Boton variante="sutil" onClick={() => cambiar({ logo: { tipo: "simbolo", simbolo: simboloOriginal } })}>
                       Eliminar
                     </Boton>

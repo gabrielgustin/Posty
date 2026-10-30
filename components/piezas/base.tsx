@@ -137,7 +137,8 @@ export function LogoEstudio({
   color?: string;
   soloSimbolo?: boolean;
 }) {
-  if (estudio.logo.tipo === "imagen") {
+  // Un logo de imagen todavía sin cargar (src vacío) se dibuja solo con el nombre de la marca.
+  if (estudio.logo.tipo === "imagen" && estudio.logo.src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={estudio.logo.src} alt={estudio.nombre} style={{ height: alto, width: "auto", maxWidth: alto * 5 }} />

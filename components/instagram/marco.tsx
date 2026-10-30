@@ -23,10 +23,10 @@ function Avatar({
       style={{
         width: tamanio,
         height: tamanio,
-        background: estudio.colores.primario,
+        background: estudio.logo.tipo === "imagen" && !estudio.logo.src ? "var(--realce)" : estudio.colores.primario,
       }}
     >
-      {estudio.logo.tipo === "imagen" ? (
+      {estudio.logo.tipo === "imagen" && !estudio.logo.src ? null : estudio.logo.tipo === "imagen" ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={estudio.logo.src}

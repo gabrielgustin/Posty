@@ -30,9 +30,9 @@ function Marca({ estudio, tamanio = 36 }: { estudio: Estudio; tamanio?: number }
   return (
     <span
       className="grid shrink-0 place-items-center overflow-hidden rounded-[10px]"
-      style={{ width: tamanio, height: tamanio, background: estudio.colores.primario, color: "#fff" }}
+      style={{ width: tamanio, height: tamanio, background: estudio.logo.tipo === "imagen" && !estudio.logo.src ? "var(--realce)" : estudio.colores.primario, color: "#fff" }}
     >
-      {estudio.logo.tipo === "imagen" ? (
+      {estudio.logo.tipo === "imagen" && !estudio.logo.src ? null : estudio.logo.tipo === "imagen" ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={estudio.logo.src} alt="" className="size-full object-contain p-1" />
       ) : (

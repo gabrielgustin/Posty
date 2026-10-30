@@ -56,6 +56,8 @@ export async function crearCuentaRevendedor(_anterior: Resultado, datos: FormDat
   // El email de ingreso no se copia al contacto público de la marca.
   const perfil: Record<string, unknown> = { ...armarEstudio({ ...DATOS_VACIOS, plan, planMarca: plan, nombre, rubro }, slug), revendedor };
   for (const k of ["id", "slug", "plan", "estado", "pruebaHasta"]) delete perfil[k];
+  // Sin logo ni foto predeterminados: queda vacío hasta que el cliente del revendedor cargue el suyo.
+  perfil.logo = { tipo: "imagen", src: "" };
   const cuenta = await admin.from("cuentas").insert({ id: slug, slug, plan, estado: "activa", perfil });
   const miembro = cuenta.error
     ? cuenta
