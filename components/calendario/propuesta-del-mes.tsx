@@ -7,7 +7,6 @@ import type { ContextoMes } from "@/lib/contexto-mes";
 import { fechaCorta, semanasDelMes } from "@/lib/fechas";
 import { PanelProgreso, porcentajeDe } from "@/components/progreso-ia";
 import { consultarIA, pedirPropuesta, type AvanceIA } from "@/lib/ia/cliente";
-import type { Reserva } from "@/lib/ia/planificar";
 import type { Mensaje } from "@/lib/ia/tipos";
 import type { Recuerdo } from "@/lib/memoria";
 import type { Hueco } from "@/lib/planificador";
@@ -58,8 +57,6 @@ interface Burbuja extends Mensaje {
   error?: boolean;
 }
 
-const SUGERENCIAS_INICIALES = ["Más contenido para conseguir consultas", "Más carruseles", "Mové las publicaciones a la mañana del lunes"];
-
 export function PropuestaDelMes(props: Propiedades) {
   const { estudio, anio, mes, desde, nueva, historias, basesExtra, contexto, memoria, onCambio, onAprobar, onVolver, onCerrar } = props;
   const prefijo = `${anio}-${String(mes + 1).padStart(2, "0")}`;
@@ -74,11 +71,6 @@ export function PropuestaDelMes(props: Propiedades) {
       ? []
       : [{ rol: "asistente", texto: usted ? "Retomamos la propuesta que estaba armando. Puede seguir ajustándola." : "Retomamos la propuesta que estabas armando. Podés seguir ajustándola." }],
   );
-  const [sugerencias, setSugerencias] = useState<string[]>(nueva ? [] : SUGERENCIAS_INICIALES);
-  // «Más ideas»: reservas que la IA trae en la misma llamada (sin gasto extra), para cambiar por una idea del mes.
-  const [reservas, setReservas] = useState<Reserva[]>([]);
-  const [verReservas, setVerReservas] = useState(false);
-  const [cambiando, setCambiando] = useState<number | null>(null);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState<"todo" | string | null>(nueva ? "todo" : null);
   // Lo que la IA va avanzando mientras arma o ajusta la propuesta.
@@ -127,7 +119,6 @@ export function PropuestaDelMes(props: Propiedades) {
     const previa = charla.filter((m) => !m.error);
     if (limpio) setCharla((c) => [...c, { rol: "usuario", texto: limpio }]);
     setTexto("");
-    setSugerencias([]);
     setEditando(null);
     setPensando(foco);
     try {
@@ -144,8 +135,6 @@ export function PropuestaDelMes(props: Propiedades) {
       if (n !== pedido.current) return;
       if (JSON.stringify(r.ideas) !== JSON.stringify(ideas)) aplicar(r.ideas, { resaltar: Boolean(limpio), deshacible: Boolean(limpio) });
       setCharla((c) => [...c, { rol: "asistente", texto: r.aviso ?? r.mensaje, error: Boolean(r.aviso) }]);
-      setSugerencias(r.sugerencias.length ? r.sugerencias : limpio ? [] : SUGERENCIAS_INICIALES);
-      if (r.reservas) setReservas(r.reservas);
     } catch (e) {
       if (n !== pedido.current) return;
       setAvance(null);
@@ -224,7 +213,6 @@ export function PropuestaDelMes(props: Propiedades) {
   const reels = ideas.filter((i) => i.formato === "reel").length;
   const total = ideas.length + plan.length;
   const ocupada = pensando !== null;
-  const ultimo = charla.at(-1);
   const nombreDelMes = new Intl.DateTimeFormat("es-AR", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(anio, mes, 1)));
 
   const resumen = [
@@ -426,65 +414,6 @@ export function PropuestaDelMes(props: Propiedades) {
                   </p>
                 )}
                 <div ref={finCharla} />
-              </div>
-            )}
-            {!ocupada && reservas.length > 0 && (
-              <div className="mb-2.5">
-                <button
-                  type="button"
-                  aria-expanded={verReservas}
-                  onClick={() => setVerReservas((v) => !v)}
-                  className="min-h-11 rounded-full border border-dashed border-linea bg-panel px-3 py-1.5 text-sm font-medium hover:bg-realce md:min-h-0"
-                >
-                  {verReservas ? "Ocultar ideas" : `Más ideas (${reservas.length})`}
-                </button>
-                {verReservas && (
-                  <ul className="mt-2 flex flex-col gap-2">
-                    {reservas.map((r, n) => (
-                      <li key={r.tema} className="rounded-xl border border-linea bg-panel p-3 text-sm">
-                        <p className="font-medium">{r.tema}</p>
-                        <p className="mt-0.5 text-xs text-suave">{r.enfoque}</p>
-                        {cambiando === n ? (
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            <span className="w-full text-xs text-suave">¿En lugar de cuál?</span>
-                            {ideas.map((i) => (
-                              <button
-                                key={i.id}
-                                type="button"
-                                onClick={() => {
-                                  aplicar(ideas.map((x) => (x.id === i.id ? { ...x, tema: r.tema, enfoque: r.enfoque, area: r.area } : x)), { resaltar: true, deshacible: true });
-                                  setReservas((rs) => rs.filter((_, k) => k !== n));
-                                  setCambiando(null);
-                                }}
-                                className="min-h-11 rounded-full border border-linea bg-fondo px-3 py-1.5 text-left text-xs hover:bg-realce md:min-h-0"
-                              >
-                                {i.tema}
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <button type="button" onClick={() => setCambiando(n)} className="toque mt-2 text-sm font-medium underline underline-offset-4">
-                            Usar en lugar de otra idea
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-            {!ocupada && sugerencias.length > 0 && ultimo?.rol === "asistente" && (
-              <div className="mb-2.5 flex flex-wrap gap-2">
-                {sugerencias.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => void pedir(s)}
-                    className="min-h-11 shrink-0 rounded-full md:min-h-0 border border-linea bg-panel px-3 py-1.5 text-sm hover:bg-realce"
-                  >
-                    {s}
-                  </button>
-                ))}
               </div>
             )}
             <form

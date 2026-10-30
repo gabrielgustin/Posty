@@ -2,7 +2,7 @@ import { z } from "zod";
 import { describirContexto, type ContextoMes } from "@/lib/contexto-mes";
 import { fechaCorta } from "@/lib/fechas";
 import type { Recuerdo } from "@/lib/memoria";
-import { encuadrar, MAX_ENFOQUE, MAX_TEMA, type Idea } from "@/lib/propuesta";
+import { encuadrar, type Idea } from "@/lib/propuesta";
 import { FORMATOS } from "@/lib/tipos";
 import { OFICIO } from "./generarTexto";
 import { iaDisponible, motivoDeError, pedirJSON, usoDeError, type Avance, type Uso } from "./openrouter";
@@ -25,16 +25,8 @@ export interface PedidoPropuesta {
   memoria: Recuerdo[];
 }
 
-// Idea de reserva: tema y enfoque para cambiar por uno de la propuesta («Más ideas»). No tiene fecha ni formato propios.
-export interface Reserva {
-  tema: string;
-  enfoque: string;
-  area: string;
-}
-
 export interface RespuestaPropuesta {
   ideas: Idea[];
-  reservas?: Reserva[];
   mensaje: string;
   sugerencias: string[];
   origen: "claude" | "ejemplo";
@@ -55,9 +47,6 @@ const EsquemaPropuesta = z.object({
       area: z.string(),
     }),
   ),
-  sugerencias: z.array(z.string()),
-  // Hasta 4 ideas de reserva, con un ancla distinta a las del mes.
-  reservas: z.array(z.object({ tema: z.string(), enfoque: z.string(), area: z.string() })),
 });
 
 // Instrucciones fijas de la propuesta (con __MES__ y __DESDE__ por completar). Se exportan para versionarlas.
@@ -71,7 +60,6 @@ Estás armando con la marca la propuesta de contenido del mes, antes de redactar
 - El mes tiene que estar equilibrado: temas variados, sin repetir el ángulo de piezas anteriores, mezclando contenido que educa, que muestra a la marca y que invita a consultar o comprar, según lo que quiere lograr este mes.
 - Lo que la marca contó del mes (novedades, fechas, promociones) va primero y en fechas que tengan sentido: una promoción antes de que termine, un aviso de cierre antes del cierre.
 - Si lo que la marca contó del mes incluye un lanzamiento, una apertura o una novedad importante, armá esas piezas como un arco en este orden de fechas: expectativa (se viene algo), presentación, cómo funciona, objeciones y preguntas frecuentes, invitación a actuar. Sin novedad, no fuerces el arco.
-- Además de las ideas del mes, devolvé hasta 4 "reservas": ideas de reserva (tema, enfoque y área) con un ancla distinta a las del mes, por si la marca quiere cambiar alguna. Si el perfil trae ideas que salieron de su sitio web, usalas. Sin material suficiente, devolvé menos o ninguna.
 - Respetá los temas prohibidos y las reglas de cumplimiento del rubro.
 - No inventes datos, precios, promociones ni fechas que la marca no haya contado.
 
@@ -83,7 +71,7 @@ Reglas de la propuesta (si no las cumplís, el cambio se descarta)
 - "area" tiene que ser una de las áreas o servicios del perfil, escrita igual.
 - Si la persona pide algo que no se puede (sumar más piezas que las del plan, un tema prohibido), explicale por qué en el mensaje y proponé una alternativa.
 
-En "mensaje" contale en una o dos oraciones, con el trato de la marca, qué armaste o qué cambiaste. En "sugerencias" proponé hasta 4 pedidos cortos que la persona podría hacerte a continuación sobre esta propuesta, escritos como los escribiría ella (por ejemplo: "Más contenido de promoción", "Pasá los carruseles a los martes").`;
+En "mensaje" contale en una o dos oraciones, con el trato de la marca, qué armaste o qué cambiaste.`;
 
 function sistema(p: PedidoPropuesta) {
   return `${OFICIO}
@@ -146,23 +134,6 @@ function deEjemplo(p: PedidoPropuesta): RespuestaPropuesta {
 }
 
 // "conIA" en falso: demostración sin sesión; se responde con la propuesta base, sin costo.
-// Reservas que sirven: con tema y enfoque dentro de su tope, de un área del perfil y que no repitan un tema ya en la propuesta.
-export function reservasValidas(reservas: Reserva[], ideas: Idea[], areas: string[]): Reserva[] {
-  const clave = (t: string) => t.trim().toLowerCase();
-  const usados = new Set(ideas.map((i) => clave(i.tema)));
-  const salida: Reserva[] = [];
-  for (const r of reservas) {
-    const area = areas.find((a) => clave(a) === clave(r.area));
-    const tema = r.tema.trim().slice(0, MAX_TEMA);
-    const enfoque = r.enfoque.trim().slice(0, MAX_ENFOQUE);
-    if (!area || !tema || !enfoque || usados.has(clave(tema))) continue;
-    usados.add(clave(tema));
-    salida.push({ tema, enfoque, area });
-    if (salida.length === 4) break;
-  }
-  return salida;
-}
-
 export async function planificar(p: PedidoPropuesta, conIA = true, alAvanzar?: (avance: Avance) => void): Promise<RespuestaPropuesta> {
   if (!conIA || !iaDisponible()) return deEjemplo(p);
   try {
@@ -193,8 +164,7 @@ export async function planificar(p: PedidoPropuesta, conIA = true, alAvanzar?: (
       // Nunca se queda vacía por un error de la IA: si sacó todo, se conserva la anterior.
       ideas: ideas.length > 0 ? ideas : p.ideas,
       mensaje: salida.mensaje,
-      sugerencias: salida.sugerencias.slice(0, 4),
-      reservas: reservasValidas(salida.reservas, ideas, p.estudio.areas),
+      sugerencias: [],
       origen: "claude",
       uso,
     };

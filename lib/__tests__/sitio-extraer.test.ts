@@ -39,25 +39,3 @@ describe("comprobar lo que devuelve la IA", () => {
     expect(r.descripcion).toBeUndefined();
   });
 });
-
-import { reservasValidas } from "@/lib/ia/planificar";
-import type { Idea } from "@/lib/propuesta";
-
-describe("ideas de reserva", () => {
-  const ideas = [{ id: "a", fecha: "2026-11-03", formato: "post", tema: "Divorcio express", enfoque: "x", area: "Familia" }] as Idea[];
-  it("deja las de un área del perfil que no repiten un tema y corta en 4", () => {
-    const r = reservasValidas(
-      [
-        { tema: "Divorcio express", enfoque: "repetida", area: "Familia" },
-        { tema: "Qué llevar a la primera consulta", enfoque: "paso a paso", area: "familia" },
-        { tema: "Otra", enfoque: "área inventada", area: "Penal" },
-        ...Array.from({ length: 6 }, (_, i) => ({ tema: `Idea ${i}`, enfoque: "e", area: "Familia" })),
-      ],
-      ideas,
-      ["Familia"],
-    );
-    expect(r).toHaveLength(4);
-    expect(r[0]).toEqual({ tema: "Qué llevar a la primera consulta", enfoque: "paso a paso", area: "Familia" });
-    expect(r.some((x) => x.tema === "Divorcio express" || x.area === "Penal")).toBe(false);
-  });
-});
