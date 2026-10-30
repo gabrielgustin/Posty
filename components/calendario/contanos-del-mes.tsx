@@ -147,6 +147,82 @@ function alternarLinea(texto: string, linea: string) {
 const tieneLinea = (texto: string, linea: string) =>
   texto.split("\n").some((l) => l.trim().toLowerCase() === linea.toLowerCase());
 
+// Lista de lo que la marca quiere destacar: se escribe una idea (o se toca un servicio), se suma, y cada una se puede quitar.
+// Por dentro sigue siendo un texto con una idea por línea.
+function Destacar({ texto, areas, piezas, onCambio }: { texto: string; areas: string[]; piezas: number; onCambio(texto: string): void }) {
+  const [nueva, setNueva] = useState("");
+  const lineas = texto.split("\n").map((l) => l.trim()).filter(Boolean);
+  const lleno = texto.length >= MAX_CONTEXTO - 10;
+
+  function sumar() {
+    const limpia = nueva.trim().replace(/\s+/g, " ");
+    if (limpia && !tieneLinea(texto, limpia) && texto.length + limpia.length + 1 <= MAX_CONTEXTO) onCambio(alternarLinea(texto, limpia));
+    setNueva("");
+  }
+
+  return (
+    <div className="mt-2.5">
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          sumar();
+        }}
+      >
+        <input
+          value={nueva}
+          onChange={(e) => setNueva(e.target.value)}
+          maxLength={120}
+          disabled={lleno}
+          aria-label="Una idea para destacar este mes"
+          placeholder="Escribí una idea. Ej.: Cómo preparar la primera consulta"
+          className={`${CAMPO} min-w-0 flex-1`}
+        />
+        <Boton type="submit" variante="primario" disabled={!nueva.trim() || lleno}>
+          Sumar
+        </Boton>
+      </form>
+
+      {areas.length > 0 && (
+        <>
+          <p className="mt-3 text-xs text-suave">O tocá uno de tus servicios para sumarlo:</p>
+          <Sumables opciones={areas} texto={texto} onAlternar={(l) => onCambio(alternarLinea(texto, l))} />
+        </>
+      )}
+
+      <div className="mt-3.5 rounded-2xl border border-linea bg-fondo/60 p-3">
+        {lineas.length === 0 ? (
+          <p className="text-sm text-suave">Todavía no sumaste nada. Es opcional: si lo dejás vacío, elegimos los temas por vos.</p>
+        ) : (
+          <>
+            <p className="text-xs font-medium text-suave">
+              {lineas.length === 1 ? "Sumaste 1 idea" : `Sumaste ${lineas.length} ideas`} · este mes armamos {piezas} {piezas === 1 ? "pieza" : "piezas"}
+              {lineas.length > piezas && ` (usamos las primeras ${piezas})`}
+            </p>
+            <ol className="mt-2 flex flex-col gap-1.5">
+              {lineas.map((l, i) => (
+                <li key={l} className={`flex items-center gap-2.5 rounded-xl bg-panel py-1 pl-3 pr-1 text-sm ${i >= piezas ? "opacity-50" : ""}`}>
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-realce text-[11px] font-bold text-suave">{i + 1}</span>
+                  <span className="min-w-0 flex-1 break-words">{l}</span>
+                  <button
+                    type="button"
+                    onClick={() => onCambio(alternarLinea(texto, l))}
+                    aria-label={`Quitar “${l}”`}
+                    className="grid size-11 shrink-0 place-items-center rounded-full text-suave hover:bg-realce hover:text-tinta md:size-9"
+                  >
+                    <Icono nombre="cerrar" className="size-4" />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </div>
+      {lleno && <p className="mt-2 text-xs text-suave">Llegaste al máximo de texto. Quitá alguna idea para sumar otra.</p>}
+    </div>
+  );
+}
+
 function Dialogo({ mes, numeroMes, piezas, areas, fotos, inicial, onArmar, onCerrar }: Propiedades) {
   const [datos, setDatos] = useState<ContextoMes>(inicial);
   const [usarFotos, setUsarFotos] = useState(true);
@@ -204,17 +280,8 @@ function Dialogo({ mes, numeroMes, piezas, areas, fotos, inicial, onArmar, onCer
           <Chips opciones={LLAMADOS} elegidas={datos.llamados} onAlternar={alternar("llamados")} />
         </Seccion>
 
-        <Seccion numero={5} titulo="¿Qué te gustaría destacar?" ayuda="Cada línea se convierte en una pieza del mes. Tocá tus servicios o escribí tus propias ideas.">
-          {areas.length > 0 && <Sumables opciones={areas.slice(0, 8)} texto={datos.sumar} onAlternar={(l) => setDatos((d) => ({ ...d, sumar: alternarLinea(d.sumar, l) }))} />}
-          <textarea
-            aria-label="Ideas para destacar, una por línea"
-            value={datos.sumar}
-            onChange={(e) => cambiar({ sumar: e.target.value })}
-            maxLength={MAX_CONTEXTO}
-            rows={3}
-            placeholder={"Ej.:\nCómo preparar la primera consulta\nNuestro nuevo horario de tarde"}
-            className={`${CAMPO} mt-2.5 resize-y`}
-          />
+        <Seccion numero={5} titulo="¿Qué te gustaría destacar?" ayuda="Cada cosa que sumes se convierte en una pieza del mes.">
+          <Destacar texto={datos.sumar} areas={areas.slice(0, 8)} piezas={piezas} onCambio={(sumar) => cambiar({ sumar })} />
         </Seccion>
 
         <Seccion numero={6} titulo="¿Pasó algo que valga la pena contar?" ayuda="Una novedad, algo que mejoraste, una pregunta que te hicieron mucho.">
