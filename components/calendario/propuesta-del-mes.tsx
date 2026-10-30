@@ -399,7 +399,7 @@ export function PropuestaDelMes(props: Propiedades) {
                   </p>
                 ))}
                 {ocupada && (
-                  <p className="flex w-fit items-center gap-2 rounded-2xl rounded-bl-md bg-realce px-3.5 py-2 text-sm text-suave">
+                  <p role="status" aria-label="La IA está pensando" className="flex w-fit items-center rounded-2xl rounded-bl-md bg-realce px-4 py-3.5">
                     <span className="flex gap-1">
                       {[0, 1, 2].map((n) => (
                         <span
@@ -409,8 +409,6 @@ export function PropuestaDelMes(props: Propiedades) {
                         />
                       ))}
                     </span>
-                    {pensando === "todo" ? (charla.length === 0 ? "Armando tu propuesta" : "Ajustando la propuesta") : "Buscando otra idea"}
-                    {avance ? ` · ${porcentajeDe(avance.tokens, 120 + 170 * ideas.length, avance.segundos)} % · ${avance.segundos} s` : ""}
                   </p>
                 )}
                 <div ref={finCharla} />
