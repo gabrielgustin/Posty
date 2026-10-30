@@ -1,3 +1,4 @@
+import { familiaDePropia, propiaDe } from "@/lib/fuentes-propias";
 import type { Estudio } from "@/lib/tipos";
 
 export const TIPOGRAFIAS: Record<string, { nombre: string; estilo: string; familia: string }> = {
@@ -16,10 +17,14 @@ export const TIPOGRAFIAS: Record<string, { nombre: string; estilo: string; famil
 };
 
 const familia = (clave: string) => (TIPOGRAFIAS[clave] ?? TIPOGRAFIAS.montserrat).familia;
+const familiaDe = (estudio: Estudio, clave: string) => {
+  const propia = propiaDe(estudio, clave);
+  return propia ? `"${familiaDePropia(propia.id)}", system-ui, sans-serif` : familia(clave);
+};
 
 // Tipografía de los títulos y de los textos de las piezas de una marca.
 export function fuentes(estudio: Estudio) {
-  return { titulo: familia(estudio.tipografia), texto: familia(estudio.tipografiaTexto) };
+  return { titulo: familiaDe(estudio, estudio.tipografia), texto: familiaDe(estudio, estudio.tipografiaTexto) };
 }
 
 function luminancia(hex: string) {

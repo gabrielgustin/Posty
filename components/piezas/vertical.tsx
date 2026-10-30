@@ -3,7 +3,7 @@
 import { fuentes, paleta, type Variante } from "@/lib/marca";
 import type { Escena } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
-import { FondoFoto, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
+import { FondoFoto, FuentesPropias, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
 import { ajusteLibre } from "./libre";
 import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo, TituloResaltado, Vinietas } from "./fondo";
 import { lineasDe } from "@/lib/resaltado";
@@ -80,6 +80,7 @@ export function EscenaVertical({
         isolation: "isolate",
       }}
     >
+      <FuentesPropias estudio={estudio} />
       {sobreVideo ? null : codigo ? (
         <FondoDeCodigo estudio={estudio} fondo={codigo.fondo} oscurecer={codigo.oscurecer} lienzo={VERTICAL} />
       ) : foto ? (

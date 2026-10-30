@@ -1,5 +1,6 @@
 "use client";
 
+import { familiaDePropia, fuenteValida } from "@/lib/fuentes-propias";
 import { analizarLogo } from "@/lib/logo-cliente";
 import { getFontEmbedCSS, toBlob } from "html-to-image";
 import JSZip from "jszip";
@@ -88,8 +89,13 @@ export async function imagenesDe(
         if (nodo.firstElementChild instanceof HTMLElement) nodo.firstElementChild.style.background = "transparent";
       }
     }
-    if (!fuentes.has(estudio.tipografia)) fuentes.set(estudio.tipografia, getFontEmbedCSS(nodos[0]));
-    const fontEmbedCSS = await fuentes.get(estudio.tipografia)!;
+    // Las tipografías propias (archivo de la empresa) tienen que estar cargadas antes de embeberlas en el PNG.
+    for (const f of estudio.fuentesPropias ?? []) {
+      if (fuenteValida(f)) await document.fonts.load(`700 40px "${familiaDePropia(f.id)}"`).catch(() => []);
+    }
+    const claveFuentes = `${estudio.id}|${estudio.tipografia}|${estudio.tipografiaTexto}|${(estudio.fuentesPropias ?? []).map((f) => f.id).join(",")}`;
+    if (!fuentes.has(claveFuentes)) fuentes.set(claveFuentes, getFontEmbedCSS(nodos[0]));
+    const fontEmbedCSS = await fuentes.get(claveFuentes)!;
 
     const base = nombreBase(estudio, pieza);
     const imagenes: Imagen[] = [];

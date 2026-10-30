@@ -76,8 +76,9 @@ export function estudioDeCuenta(fila: { id: string; plan: Plan; estado?: string 
     esLista(p.temasPermitidos) && esLista(p.temasProhibidos) && esLista(p.hashtagsFijos) &&
     esTexto(o("publico").descripcion) && esTexto(o("contacto").whatsapp);
   if (!completo) return null;
-  const { logo: _logo, ...resto } = p;
+  const { logo: _logo, fuentesPropias: _fuentes, ...resto } = p;
   void _logo;
+  void _fuentes;
   const estudio = acotarJSON({ ...resto, id: fila.id, slug: fila.id, plan: fila.plan, estado: fila.estado ?? "activa" });
   // El logo (a veces una imagen embebida) no aporta al texto: se reemplaza por uno mínimo.
   return { ...estudio, logo: { tipo: "simbolo", simbolo: "monograma" } } as unknown as Estudio;

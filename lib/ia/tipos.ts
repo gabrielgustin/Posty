@@ -4,7 +4,7 @@ import type { Contenido, Estudio, Formato, MetaPieza } from "@/lib/tipos";
 import type { Uso } from "./openrouter";
 
 // Perfil de la marca que recibe el generador (sin el logo, que no aporta al texto).
-export type Perfil = Omit<Estudio, "logo" | "colores" | "tipografia" | "tipografiaTexto" | "estiloPlacas">;
+export type Perfil = Omit<Estudio, "logo" | "colores" | "tipografia" | "tipografiaTexto" | "estiloPlacas" | "fuentesPropias">;
 
 export function perfilDe(estudio: Estudio): Perfil {
   const perfil: Partial<Estudio> = { ...estudio };
@@ -13,6 +13,7 @@ export function perfilDe(estudio: Estudio): Perfil {
   delete perfil.tipografia;
   delete perfil.tipografiaTexto;
   delete perfil.estiloPlacas;
+  delete perfil.fuentesPropias;
   return perfil as Perfil;
 }
 

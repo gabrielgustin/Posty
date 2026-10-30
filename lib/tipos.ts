@@ -83,6 +83,8 @@ export interface Estudio {
   colores: { primario: string; secundario: string; acento: string; fondo: string };
   tipografia: string; // títulos
   tipografiaTexto: string;
+  // Tipografías de la empresa subidas por la marca (archivo guardado como dirección de datos). Se eligen con la clave «u:<id>».
+  fuentesPropias?: { id: string; nombre: string; datos: string }[];
   voz: Voz;
   areas: string[];
   diferenciales: string[];

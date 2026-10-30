@@ -5,6 +5,8 @@ import { useEstudio } from "@/components/proveedor-datos";
 import { GaleriaFotos } from "@/components/perfil/fotos";
 import { LeerSitio } from "@/components/perfil/leer-sitio";
 import { LogoDeLaMarca } from "@/components/perfil/logo";
+import { TipografiasPropias } from "@/components/perfil/tipografias";
+import { claveDePropia, familiaDePropia, fuenteValida, type FuentePropia } from "@/lib/fuentes-propias";
 import { Escalado } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
@@ -267,9 +269,23 @@ function Opciones<T extends string>({
   );
 }
 
-function SelectorTipografia({ valor, onCambio }: { valor: string; onCambio(clave: string): void }) {
+function SelectorTipografia({ valor, onCambio, propias = [] }: { valor: string; onCambio(clave: string): void; propias?: FuentePropia[] }) {
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+      {propias.map((f) => (
+        <button
+          key={f.id}
+          type="button"
+          aria-pressed={valor === claveDePropia(f.id)}
+          onClick={() => onCambio(claveDePropia(f.id))}
+          className={`rounded-xl border px-3 py-2.5 text-left transition ${valor === claveDePropia(f.id) ? "border-tinta bg-realce" : "border-linea hover:bg-realce"}`}
+        >
+          <span className="block truncate text-xl font-semibold leading-tight" style={{ fontFamily: `"${familiaDePropia(f.id)}", system-ui, sans-serif` }}>
+            {f.nombre}
+          </span>
+          <span className="mt-0.5 block text-xs text-suave">De tu empresa</span>
+        </button>
+      ))}
       {Object.entries(TIPOGRAFIAS).map(([clave, t]) => (
         <button
           key={clave}
@@ -332,6 +348,7 @@ export function Perfil() {
   const voz = (cambios: Partial<Voz>) => cambiar({ voz: { ...estudio.voz, ...cambios } });
   const contacto = (cambios: Partial<Estudio["contacto"]>) => cambiar({ contacto: { ...estudio.contacto, ...cambios } });
   const avance = pendientes(estudio);
+  const propias = (estudio.fuentesPropias ?? []).filter(fuenteValida);
   const rubros = RUBROS.includes(estudio.rubro) ? RUBROS : [estudio.rubro, ...RUBROS];
 
   return (
@@ -537,12 +554,13 @@ export function Perfil() {
             </div>
             <div>
               <span className="mb-1.5 block text-sm font-medium">Tipografía de los títulos</span>
-              <SelectorTipografia valor={estudio.tipografia} onCambio={(tipografia) => cambiar({ tipografia })} />
+              <SelectorTipografia valor={estudio.tipografia} onCambio={(tipografia) => cambiar({ tipografia })} propias={propias} />
             </div>
             <div>
               <span className="mb-1.5 block text-sm font-medium">Tipografía de los textos</span>
-              <SelectorTipografia valor={estudio.tipografiaTexto} onCambio={(tipografiaTexto) => cambiar({ tipografiaTexto })} />
+              <SelectorTipografia valor={estudio.tipografiaTexto} onCambio={(tipografiaTexto) => cambiar({ tipografiaTexto })} propias={propias} />
             </div>
+            <TipografiasPropias estudio={estudio} onCambiar={cambiar} />
           </Seccion>
 
           <Seccion

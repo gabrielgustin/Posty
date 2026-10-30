@@ -2,7 +2,7 @@
 
 import { fuentes, paleta } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
-import { FondoFoto, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
+import { FondoFoto, FuentesPropias, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
 import { ajusteLibre, margenesDeBloque } from "./libre";
 import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo, TituloResaltado, Vinietas } from "./fondo";
 import { lineasDe } from "@/lib/resaltado";
@@ -78,6 +78,7 @@ export function LaminaCarrusel({
   if (esPortada) {
     return (
       <div style={base}>
+        <FuentesPropias estudio={estudio} />
         {fondoCodigo ? (
           fondoCodigo
         ) : foto ? (
@@ -153,6 +154,7 @@ export function LaminaCarrusel({
   if (esCierre) {
     return (
       <div style={base}>
+        <FuentesPropias estudio={estudio} />
         {fondoCodigo}
         <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} sobre={p.fondo} />
         <div style={{ marginTop: "auto", marginBottom: 90 }}>
@@ -170,6 +172,7 @@ export function LaminaCarrusel({
   const punto = puntos[indice - 1];
   return (
     <div style={base}>
+      <FuentesPropias estudio={estudio} />
       {fondoCodigo}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <LogoEstudio estudio={estudio} alto={52 * e.tam("logo")} color={p.texto} soloSimbolo={estudio.logo.tipo === "simbolo"} sobre={p.fondo} />

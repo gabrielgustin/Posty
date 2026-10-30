@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fuentes } from "@/lib/marca";
+import { cssDePropias } from "@/lib/fuentes-propias";
 import { necesitaPlaca } from "@/lib/logo";
 import { useInfoLogo } from "@/lib/logo-cliente";
 import type { Estudio } from "@/lib/tipos";
@@ -125,6 +126,18 @@ export function Simbolo({
         {estudio.nombre.replace(/^Estudio\s+/i, "").charAt(0).toUpperCase()}
       </text>
     </svg>
+  );
+}
+
+// Define las tipografías propias de la marca para las piezas. React lo sube al <head> una sola vez por marca, y desde ahí
+// también las toma la exportación a PNG para embeberlas.
+export function FuentesPropias({ estudio }: { estudio: Estudio }) {
+  const css = cssDePropias(estudio);
+  if (!css) return null;
+  return (
+    <style href={`fp-${estudio.id}-${(estudio.fuentesPropias ?? []).map((f) => f.id).join("-")}`} precedence="fuentes">
+      {css}
+    </style>
   );
 }
 
