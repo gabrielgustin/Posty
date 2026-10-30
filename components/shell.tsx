@@ -401,7 +401,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </button>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-[calc(var(--nav-h,4.25rem)+3.5rem)] pt-6 md:px-10 md:pb-12 md:pt-10">
+      {/* Aprobación usa más ancho: lista, pieza y chat juntos no entran en 1152 px. */}
+      <main className={`mx-auto px-4 pb-[calc(var(--nav-h,4.25rem)+3.5rem)] pt-6 md:px-10 md:pb-12 md:pt-10 ${seccion === "aprobacion" ? "max-w-[1480px]" : "max-w-6xl"}`}>
         {dueno && (
           <div
             role="status"

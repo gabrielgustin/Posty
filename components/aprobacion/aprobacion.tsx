@@ -8,6 +8,7 @@ import { Asistente } from "@/components/aprobacion/asistente";
 import { Confirmacion } from "@/components/confirmacion";
 import { Cumplimiento } from "@/components/cumplimiento";
 import { MarcoInstagram } from "@/components/instagram/marco";
+import { Miniatura } from "@/components/piezas/miniatura";
 import { useEstudio } from "@/components/proveedor-datos";
 import {
   Boton,
@@ -198,8 +199,9 @@ function Bandeja() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
-          <aside className="hidden max-h-[calc(100dvh-7rem)] flex-col gap-3 overflow-y-auto lg:sticky lg:top-6 lg:flex">
+        <div className={`grid grid-cols-1 gap-6 lg:items-start ${modo === "asistente" ? "" : "lg:grid-cols-[300px_minmax(0,1fr)]"}`}>
+          {/* Con el asistente abierto la lista se oculta: la pieza y el chat usan todo el ancho. */}
+          <aside className={`hidden max-h-[calc(100dvh-7rem)] flex-col gap-3 overflow-y-auto lg:sticky lg:top-6 ${modo === "asistente" ? "" : "lg:flex"}`}>
             {selector}
             <nav aria-label="Piezas" className="flex flex-col gap-1.5">
               {lista.map((p) => {
@@ -213,12 +215,17 @@ function Bandeja() {
                     type="button"
                     aria-current={activa}
                     onClick={() => elegir(p.id)}
-                    className={`rounded-xl border p-3 text-left transition ${
+                    className={`flex items-center gap-3 rounded-xl border p-2.5 text-left transition ${
                       activa
                         ? "border-tinta/30 bg-panel shadow-sm"
                         : "border-transparent hover:bg-realce"
                     }`}
                   >
+                    {/* Marco vertical fijo: historias y reels lo llenan y los posts quedan centrados. */}
+                    <span className="flex aspect-[9/16] w-12 shrink-0 items-center justify-center">
+                      <Miniatura estudio={estudio} pieza={p} className="rounded-md" />
+                    </span>
+                    <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2 text-xs text-suave">
                       <span
                         className={`size-2 rounded-full ${COLOR_ESTADO[p.estado].punto}`}
@@ -236,6 +243,7 @@ function Bandeja() {
                     </span>
                     <span className="mt-1 block text-sm font-medium leading-snug">
                       {p.tema}
+                    </span>
                     </span>
                   </button>
                 );
@@ -346,7 +354,7 @@ function Bandeja() {
                 </Tarjeta>
 
                 {revisable && modo === null && (
-                  <div ref={barraRef} className={`${suelta ? "" : "fixed "}inset-x-3 bottom-[calc(var(--nav-h,4.25rem)+0.5rem)] z-20 rounded-2xl border border-linea bg-panel/95 p-2 shadow-lg shadow-black/10 backdrop-blur max-[480px]:[@media(max-height:560px)]:static max-[480px]:[@media(max-height:560px)]:shadow-none md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:shadow-none`}>
+                  <div ref={barraRef} className={`${suelta ? "" : "fixed "}inset-x-3 bottom-[calc(var(--nav-h,4.25rem)+0.5rem)] z-20 rounded-2xl border border-linea bg-panel/95 p-2 shadow-lg shadow-black/10 backdrop-blur max-[480px]:[@media(max-height:560px)]:static max-[480px]:[@media(max-height:560px)]:shadow-none md:sticky md:bottom-4 md:inset-x-auto md:rounded-2xl md:p-2.5`}>
                     <div className="@container">
                     <div className="flex flex-wrap gap-2">
                     <Boton
