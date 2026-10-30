@@ -654,6 +654,14 @@ function EditorIdea({
   onCancelar(): void;
 }) {
   const [borrador, setBorrador] = useState(idea);
+  // El enfoque crece con lo que se escribe, así no tiene barra de desplazamiento propia.
+  const enfoque = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = enfoque.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; // suma el borde
+  }, [borrador.enfoque]);
   return (
     <form
       className="grid gap-3 border-t border-linea p-3 sm:grid-cols-2"
@@ -676,12 +684,13 @@ function EditorIdea({
       <label className="block sm:col-span-2">
         <span className="mb-1 block text-xs text-suave">Enfoque (qué va a contar la pieza)</span>
         <textarea
+          ref={enfoque}
           value={borrador.enfoque}
           maxLength={MAX_ENFOQUE}
           rows={2}
           placeholder="Ej.: los tres errores más comunes y cómo evitarlos"
           onChange={(e) => setBorrador({ ...borrador, enfoque: e.target.value })}
-          className={`${CAMPO} resize-y`}
+          className={`${CAMPO} resize-none overflow-hidden`}
         />
       </label>
       <label className="block">
