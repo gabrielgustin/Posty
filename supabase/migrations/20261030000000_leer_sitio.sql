@@ -1,7 +1,7 @@
 -- «Leer mi sitio»: la lectura del sitio web de la marca es una operación de texto nueva, con su propio tope mensual
 -- (3 por cuenta). Solo redefine reservar_pedido: suma 'leer-sitio' a las operaciones válidas y el motivo 'tope-sitio'.
 -- Cuenta como un pedido de texto (el tope normal de texto también se aplica) y se permite también en cuentas en prueba.
--- SIN APLICAR: se aplica con la herramienta de Supabase después del OK de Gabriel y antes de desplegar el código que la usa.
+-- Aplicada en la base real el 2026-10-30 (con el OK de Gabriel), antes de desplegar el código que la usa.
 
 create or replace function public.reservar_pedido(p_cuenta text, p_operacion text)
 returns table (reserva bigint, motivo text)
