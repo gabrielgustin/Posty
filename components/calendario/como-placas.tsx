@@ -180,7 +180,6 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, onArm
     return previo && disponible(previo) ? previo : "diseno";
   });
   const [categoria, setCategoria] = useState<Categoria | undefined>(guardado?.categoria);
-  const [ahorro, setAhorro] = useState(guardado?.ahorro ?? false);
   const [confirmaIA, setConfirmaIA] = useState(false);
 
   const afines = categoriasDe(estudio);
@@ -213,7 +212,7 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, onArm
               onArmar({
                 modo,
                 ...(modo === "diseno" && categoria ? { categoria } : {}),
-                ahorro,
+                ahorro: false, // el modo ahorro ya no se ofrece
               })
             }
           >
@@ -316,20 +315,6 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, onArm
             </span>
           </label>
         </Tarjeta>
-
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-linea bg-panel p-3.5 sm:p-4">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={ahorro}
-            onChange={(e) => setAhorro(e.target.checked)}
-            className="mt-0.5 size-4 shrink-0 accent-[var(--coral)]"
-          />
-          <span>
-            <span className="block font-titulo text-[15px] font-bold">Modo ahorro de IA</span>
-            <span className="block text-[13px] text-suave">Gasta menos: no compara con piezas anteriores y redacta una sola vez.</span>
-          </span>
-        </label>
       </div>
     </VentanaDelMes>
   );
