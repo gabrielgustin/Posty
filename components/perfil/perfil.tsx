@@ -582,7 +582,7 @@ export function Perfil() {
               </p>
               <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-2">
                 {extras.map((hex, i) => (
-                  <div key={hex} className="flex items-center gap-3 rounded-xl border border-linea p-2.5">
+                  <div key={hex} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-linea p-2.5">
                     <label className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-black/10" style={{ background: hex }}>
                       <input
                         type="color"
@@ -592,10 +592,11 @@ export function Perfil() {
                         className="absolute inset-0 size-full cursor-pointer opacity-0"
                       />
                     </label>
-                    <span className="min-w-0 flex-1 text-sm font-medium">
-                      Tu color {i + 1} <span className="font-normal uppercase text-suave">{hex}</span>
+                    <span className="min-w-[6rem] flex-1 text-sm font-medium">
+                      <span className="block">Tu color {i + 1}</span>
+                      <span className="block text-xs font-normal uppercase text-suave">{hex}</span>
                     </span>
-                    <Boton variante="sutil" aria-label={`Quitar color ${i + 1}`} onClick={() => cambiar({ coloresExtra: extras.filter((_, k) => k !== i) })}>
+                    <Boton variante="sutil" className="ml-auto" aria-label={`Quitar color ${i + 1}`} onClick={() => cambiar({ coloresExtra: extras.filter((_, k) => k !== i) })}>
                       Quitar
                     </Boton>
                   </div>
