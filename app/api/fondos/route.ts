@@ -70,6 +70,7 @@ async function manejar(request: Request): Promise<Response> {
   const prompt = promptDeFondo(marca, formato, descripcion);
   const tamano = cuadrado ? TAMANO_CUADRADO : TAMANOS[formato];
 
+  const motivos: string[] = []; // por qué la revisión rechazó cada intento, para poder corregir el pedido
   for (let n = 0; n < INTENTOS_POR_CLIC; n++) {
     if (n > 0 && Date.now() - inicio > PRESUPUESTO_MS - MARGEN_MS) break;
 
@@ -107,6 +108,7 @@ async function manejar(request: Request): Promise<Response> {
         }
       } else if (revision) {
         resultado = "fondo-ia-rechazado";
+        motivos.push(revision.motivo);
       }
     } catch (e) {
       anotarError(e, { ms: Date.now() - inicioIntento });
@@ -115,7 +117,10 @@ async function manejar(request: Request): Promise<Response> {
     await acceso.cerrarFondoIA(id, resultado, costo);
   }
 
-  return fallo(502, "No logramos un fondo que sirva esta vez. Probá de nuevo o cambiá la descripción.");
+  return Response.json(
+    { error: `No logramos un fondo que sirva esta vez. Probá de nuevo o cambiá la descripción.${motivos[0] ? ` (${motivos[0]})` : ""}`, motivos },
+    { status: 502 },
+  );
 }
 
 export const POST = protegerRuta(manejar);
