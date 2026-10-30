@@ -37,6 +37,7 @@ export function describirPerfil(p: Perfil) {
     p.proceso?.length ? `Cómo trabaja, paso a paso: ${lista(p.proceso)}` : "",
     p.errores?.length ? `Errores comunes que ve en su rubro: ${lista(p.errores)}` : "",
     p.datos?.length ? `Datos propios y reales: ${lista(p.datos)}` : "",
+    p.sitio?.ideas.length ? `Ideas posibles que salieron de su sitio web (anclas para publicaciones): ${lista(p.sitio.ideas)}` : "",
     `Público: ${p.publico.descripcion || "sin definir"}.${p.publico.zona ? ` Zona: ${p.publico.zona}.` : ""}`,
     `Objetivos del contenido: ${lista(p.objetivos)}`,
     `Pilares de contenido: ${lista(p.pilares)}`,

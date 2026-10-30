@@ -40,3 +40,18 @@ describe("salida de la IA", () => {
     expect(limpiar({ ...base, resaltado: "otra" }, "post")).not.toHaveProperty("resaltado");
   });
 });
+
+import { FOCOS, sugerirFocos } from "@/lib/contexto-mes";
+
+describe("focos sugeridos para el mes", () => {
+  it("salen del perfil, el rubro y la época, sin repetirse y hasta 3", () => {
+    const s = sugerirFocos("Estudio jurídico", ["Conseguir clientes nuevos"], 10);
+    expect(s.length).toBeLessThanOrEqual(3);
+    expect(new Set(s.map((x) => x.foco)).size).toBe(s.length);
+    expect(s.every((x) => FOCOS.includes(x.foco) && x.motivo)).toBe(true);
+    expect(s.map((x) => x.foco)).toContain("Conseguir consultas nuevas");
+  });
+  it("noviembre sugiere vender (Black Friday) a un comercio", () => {
+    expect(sugerirFocos("Tienda de ropa", [], 10)[0].foco).toBe("Vender un producto o servicio");
+  });
+});

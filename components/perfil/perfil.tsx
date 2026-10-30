@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEstudio } from "@/components/proveedor-datos";
 import { GaleriaFotos } from "@/components/perfil/fotos";
+import { LeerSitio } from "@/components/perfil/leer-sitio";
 import { Confirmacion } from "@/components/confirmacion";
 import { Suscripcion } from "@/components/perfil/suscripcion";
 import { cancelarCobro, cobroDisponible, estadoDeLaSuscripcion } from "@/lib/mp/cliente";
@@ -659,6 +660,7 @@ export function Perfil() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           <Seccion id="negocio" titulo="Tu negocio" ayuda="Quién sos y qué hacés. Es la base de todo lo que escribimos.">
+            <LeerSitio estudio={estudio} onCambiar={cambiar} />
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo etiqueta="Nombre de la marca">
                 <input className={CAMPO} value={estudio.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} />

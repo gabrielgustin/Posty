@@ -91,6 +91,8 @@ export interface Estudio {
   proceso?: string[]; // cómo trabaja, paso a paso
   errores?: string[]; // errores comunes que ve en su rubro
   datos?: string[]; // datos y números propios y reales
+  // Lo que se aceptó al leer el sitio web de la marca: cuándo se leyó y las ideas que dejó (anclas para la propuesta del mes).
+  sitio?: { leido: string; ideas: string[] };
   publico: { descripcion: string; zona: string };
   objetivos: string[];
   pilares: string[];

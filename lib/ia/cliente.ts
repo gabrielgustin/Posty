@@ -2,6 +2,7 @@ import { hayBaseDeDatos, supabase } from "@/lib/supabase/cliente";
 import type { Recuerdo } from "@/lib/memoria";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import type { RespuestaAjuste } from "./ajustar";
+import type { PropuestasSitio } from "./sitio/extraer";
 import type { PedidoPropuesta, RespuestaPropuesta } from "./planificar";
 import { perfilDe, type Borrador, type Mensaje, type Respuesta, type Resultado, type Solicitud } from "./tipos";
 
@@ -172,5 +173,24 @@ export async function consultarIA(): Promise<boolean> {
     return Boolean((await enviar<{ ia: boolean }>("/api/generar", { consulta: "estado" }, "")).ia);
   } catch {
     return false;
+  }
+}
+
+// «Leer mi sitio»: el servidor lee la web guardada en el perfil y devuelve propuestas (sin demo = con sesión). No guarda nada.
+export async function leerMiSitio(
+  cuentaId: string,
+): Promise<{ ok: true; propuestas: PropuestasSitio; demo?: boolean } | { ok: false; error: string }> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  try {
+    if (hayBaseDeDatos) {
+      const { data } = await supabase().auth.getSession();
+      if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
+    }
+    const r = await fetch("/api/sitio", { method: "POST", headers, body: JSON.stringify({ cuentaId, esMiSitio: true }) });
+    const d = (await r.json().catch(() => null)) as { propuestas?: PropuestasSitio; demo?: boolean; error?: string } | null;
+    if (r.ok && d?.propuestas) return { ok: true, propuestas: d.propuestas, ...(d.demo ? { demo: true } : {}) };
+    return { ok: false, error: d?.error || "No pudimos leer tu sitio. Probá de nuevo en un rato." };
+  } catch {
+    return { ok: false, error: "No pudimos leer tu sitio. Revisá tu conexión y probá de nuevo." };
   }
 }

@@ -563,6 +563,23 @@ export function Alta({
                   </Campo>
                 </div>
 
+                <Campo
+                  etiqueta="Tu sitio web (opcional)"
+                  error={errores.web}
+                  ayuda="Si tenés sitio, después Posty lo puede leer para ayudarte a completar tu perfil."
+                >
+                  <input
+                    className={CAMPO}
+                    inputMode="url"
+                    autoComplete="url"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={datos.web}
+                    onChange={(e) => cambiar("web", e.target.value)}
+                    placeholder="tusitio.com.ar"
+                  />
+                </Campo>
+
                 <div className="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
                   <button type="button" onClick={() => setPaso("plan")} className={clasesBoton("secundario")}>
                     Volver

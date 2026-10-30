@@ -27,6 +27,8 @@ export interface DatosAlta {
   nombre: string;
   rubro: string;
   instagram: string;
+  // Opcional. Quien lo deja vacío igual avanza; si lo escribe, se valida que parezca una dirección.
+  web: string;
   email: string;
   // Para volver a ingresar a la cuenta. No viaja a ningún lado: ver lib/accesos.ts.
   clave: string;
@@ -42,6 +44,7 @@ export const DATOS_VACIOS: Omit<DatosAlta, "plan"> = {
   nombre: "",
   rubro: "",
   instagram: "",
+  web: "",
   email: "",
   clave: "",
   whatsapp: "",
@@ -150,13 +153,14 @@ export const planDeLaMarca = (d: Pick<DatosAlta, "plan" | "planMarca">): Plan =>
   d.plan === "community-manager" ? "avanzado" : d.plan;
 
 export function validar(d: DatosAlta) {
-  const errores: Partial<Record<"nombre" | "rubro" | "email" | "clave" | "instagram" | "whatsapp", string>> = {};
+  const errores: Partial<Record<"nombre" | "rubro" | "email" | "clave" | "instagram" | "web" | "whatsapp", string>> = {};
   if (d.nombre.trim().length < 2) errores.nombre = "Contanos cómo se llama tu marca.";
   if (!d.rubro) errores.rubro = "Elegí a qué se dedica.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) errores.email = "Escribí un email válido.";
   if (d.clave.length < 6) errores.clave = "Usá al menos 6 caracteres.";
   if (d.instagram && !/^@?[A-Za-z0-9._]{1,30}$/.test(d.instagram.trim()))
     errores.instagram = "Solo letras, números, puntos y guiones bajos.";
+  if (d.web.trim() && !/^[^\s]+\.[^\s]{2,}$/.test(d.web.trim())) errores.web = "Revisá la dirección";
   if (d.whatsapp && d.whatsapp.replace(/\D/g, "").length < 8) errores.whatsapp = "Revisá el número.";
   return errores;
 }
@@ -213,7 +217,8 @@ export function armarEstudio(d: DatosAlta, slug: string): Estudio {
     temasProhibidos: [],
     hashtagsFijos: [],
     aclaracion: "",
-    contacto: { whatsapp: d.whatsapp.trim(), web: "", email: d.email.trim(), direccion: "", horario: "" },
+    // `?? ""`: un borrador guardado antes de este campo no trae `web` (ver completarAltaPendiente).
+    contacto: { whatsapp: d.whatsapp.trim(), web: (d.web ?? "").trim(), email: d.email.trim(), direccion: "", horario: "" },
     ...(d.plan === "community-manager" ? { marcasContratadas: d.marcas, reelMensual: d.reel } : {}),
     pruebaHasta: finDeLaPrueba(),
   };

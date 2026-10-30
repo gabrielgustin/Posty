@@ -15,6 +15,7 @@ export const LIMITES = {
   conversar: 3.5 * MB,
   medios: 3.2 * MB,
   fondos: 8 * KB,
+  sitio: 4 * KB,
 } as const;
 
 export type LecturaJSON = { ok: true; dato: unknown } | { ok: false; respuesta: Response };

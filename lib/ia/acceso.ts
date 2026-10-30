@@ -32,6 +32,8 @@ export function traducirMotivo(motivo: string | null | undefined): { estado: num
   switch (motivo) {
     case "tope":
       return { estado: 429, error: "Llegaste al tope de pedidos de este mes. Escribinos si necesitás más." };
+    case "tope-sitio":
+      return { estado: 429, error: "Ya leímos tu sitio 3 veces este mes. Probá de nuevo el mes que viene." };
     case "minuto":
       return { estado: 429, error: "Vas muy rápido: esperá un minuto y probá de nuevo." };
     case "suspendida":
