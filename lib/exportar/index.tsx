@@ -1,5 +1,6 @@
 "use client";
 
+import { analizarLogo } from "@/lib/logo-cliente";
 import { getFontEmbedCSS, toBlob } from "html-to-image";
 import JSZip from "jszip";
 import { createRoot } from "react-dom/client";
@@ -41,6 +42,8 @@ export async function imagenesDe(
 ): Promise<Imagen[]> {
   const placas = pieza.contenido.placas;
   if (placas?.length) return placasDe(estudio, pieza, placas, indices);
+  // El logo se dibuja sobre una placa clara si no contrasta: el análisis tiene que estar listo antes de dibujar.
+  if (estudio.logo.tipo === "imagen") await analizarLogo(estudio.logo.src);
   const vertical = esVertical(pieza);
   const medida = vertical ? VERTICAL : POST;
   const escenas = vertical ? escenasDe(pieza) : [];

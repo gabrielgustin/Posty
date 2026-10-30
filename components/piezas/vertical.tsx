@@ -104,7 +104,7 @@ export function EscenaVertical({
           {e.ver("logo") && (
             <div style={entra()}>
               <AlinearLogo alineacion={e.alineacion("logo")}>
-                <LogoEstudio estudio={estudio} alto={76 * e.tam("logo")} color={p.texto} />
+                <LogoEstudio estudio={estudio} alto={76 * e.tam("logo")} color={p.texto} sobre={p.fondo} />
               </AlinearLogo>
             </div>
           )}
@@ -234,7 +234,7 @@ export function EscenaVertical({
             {cierre}
           </div>
           <div style={entra({ marginTop: 110 })}>
-            <LogoEstudio estudio={estudio} alto={92 * e.tam("logo")} color={p.texto} />
+            <LogoEstudio estudio={estudio} alto={92 * e.tam("logo")} color={p.texto} sobre={p.fondo} />
           </div>
           {libre.usuario && <div style={entra({ marginTop: 36, fontSize: 40, fontWeight: 600 })}>@{estudio.usuario}</div>}
           {estudio.aclaracion && (

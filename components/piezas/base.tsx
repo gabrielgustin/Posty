@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fuentes } from "@/lib/marca";
+import { necesitaPlaca } from "@/lib/logo";
+import { useInfoLogo } from "@/lib/logo-cliente";
 import type { Estudio } from "@/lib/tipos";
 
 // Las plantillas se dibujan siempre a tamaño real (1080 px de ancho) y se
@@ -131,17 +133,31 @@ export function LogoEstudio({
   alto = 40,
   color = "currentColor",
   soloSimbolo = false,
+  sobre,
 }: {
   estudio: Estudio;
   alto?: number;
   color?: string;
   soloSimbolo?: boolean;
+  // Color del fondo sobre el que va: si el logo no se ve bien ahí (recuadro blanco o poco contraste), va sobre una placa clara.
+  sobre?: string;
 }) {
+  const src = estudio.logo.tipo === "imagen" ? estudio.logo.src : "";
+  const info = useInfoLogo(src);
   // Un logo de imagen todavía sin cargar (src vacío) se dibuja solo con el nombre de la marca.
-  if (estudio.logo.tipo === "imagen" && estudio.logo.src) {
+  if (estudio.logo.tipo === "imagen" && src) {
+    if (sobre && necesitaPlaca(info, sobre)) {
+      const margen = alto * 0.13;
+      return (
+        <span style={{ display: "inline-flex", background: "#FFFFFF", borderRadius: alto * 0.2, padding: margen, boxShadow: "0 1px 6px rgba(0,0,0,0.18)" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={estudio.nombre} style={{ height: alto - margen * 2, width: "auto", maxWidth: alto * 4.5 }} />
+        </span>
+      );
+    }
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={estudio.logo.src} alt={estudio.nombre} style={{ height: alto, width: "auto", maxWidth: alto * 5 }} />
+      <img src={src} alt={estudio.nombre} style={{ height: alto, width: "auto", maxWidth: alto * 5 }} />
     );
   }
   return (

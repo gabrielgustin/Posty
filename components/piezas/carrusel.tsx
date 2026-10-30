@@ -90,7 +90,7 @@ export function LaminaCarrusel({
         {!codigo && <Capa opacidad={e.oscurecer} />}
         {e.ver("logo") && (
           <AlinearLogo alineacion={e.alineacion("logo")}>
-            <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} />
+            <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} sobre={p.fondo} />
           </AlinearLogo>
         )}
         <div style={{ position: "relative", ...margenesDeBloque(libre.zona, { marginTop: "auto", marginBottom: 90 }, 60), ...alinear(e.alineacion("titulo")) }}>
@@ -154,7 +154,7 @@ export function LaminaCarrusel({
     return (
       <div style={base}>
         {fondoCodigo}
-        <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} />
+        <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} sobre={p.fondo} />
         <div style={{ marginTop: "auto", marginBottom: 90 }}>
           <div style={{ width: 96, height: 8, background: p.acento, borderRadius: 8 }} />
           <div style={{ marginTop: 44, fontFamily: f.titulo, fontSize: 76 * e.tam("cierre"), fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", textWrap: "balance" }}>
@@ -172,7 +172,7 @@ export function LaminaCarrusel({
     <div style={base}>
       {fondoCodigo}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <LogoEstudio estudio={estudio} alto={52 * e.tam("logo")} color={p.texto} soloSimbolo={estudio.logo.tipo === "simbolo"} />
+        <LogoEstudio estudio={estudio} alto={52 * e.tam("logo")} color={p.texto} soloSimbolo={estudio.logo.tipo === "simbolo"} sobre={p.fondo} />
         <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: p.suave }}>
           {titulo.length > 34 ? pieza.area : titulo}
         </span>

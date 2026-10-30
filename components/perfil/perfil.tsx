@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useEstudio } from "@/components/proveedor-datos";
 import { GaleriaFotos } from "@/components/perfil/fotos";
 import { LeerSitio } from "@/components/perfil/leer-sitio";
-import { Escalado, LogoEstudio } from "@/components/piezas/base";
+import { LogoDeLaMarca } from "@/components/perfil/logo";
+import { Escalado } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
 import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
 import { Selector } from "@/components/selector";
@@ -288,23 +289,6 @@ function SelectorTipografia({ valor, onCambio }: { valor: string; onCambio(clave
 }
 
 // Achica el logo antes de guardarlo para que entre en el almacenamiento del navegador.
-function leerLogo(archivo: File): Promise<string> {
-  return new Promise((resolver, rechazar) => {
-    const imagen = new Image();
-    imagen.onload = () => {
-      const escala = Math.min(1, 480 / Math.max(imagen.width, imagen.height));
-      const lienzo = document.createElement("canvas");
-      lienzo.width = Math.round(imagen.width * escala);
-      lienzo.height = Math.round(imagen.height * escala);
-      lienzo.getContext("2d")!.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
-      URL.revokeObjectURL(imagen.src);
-      resolver(lienzo.toDataURL("image/png"));
-    };
-    imagen.onerror = rechazar;
-    imagen.src = URL.createObjectURL(archivo);
-  });
-}
-
 function VistaPrevia({ estudio }: { estudio: Estudio }) {
   const { piezas } = useEstudio();
   const pieza = piezas.find((p) => p.formato === "post" && p.estado !== "descartada") ?? piezas[0];
@@ -331,7 +315,6 @@ function VistaPrevia({ estudio }: { estudio: Estudio }) {
 export function Perfil() {
   const { listo, estudio, guardarEstudio, real } = useEstudio();
   const plataforma = usePlataforma();
-  const archivo = useRef<HTMLInputElement>(null);
   const [verMasLlamados, setVerMasLlamados] = useState(false);
   const [otroObjetivo, setOtroObjetivo] = useState("");
 
@@ -348,7 +331,6 @@ export function Perfil() {
   const cambiar = (cambios: Partial<Estudio>) => guardarEstudio({ ...estudio, ...cambios });
   const voz = (cambios: Partial<Voz>) => cambiar({ voz: { ...estudio.voz, ...cambios } });
   const contacto = (cambios: Partial<Estudio["contacto"]>) => cambiar({ contacto: { ...estudio.contacto, ...cambios } });
-  const simboloOriginal = "asterisco";
   const avance = pendientes(estudio);
   const rubros = RUBROS.includes(estudio.rubro) ? RUBROS : [estudio.rubro, ...RUBROS];
 
@@ -516,42 +498,7 @@ export function Perfil() {
               claro
               recuadro
             />
-            <div>
-              <span className="mb-1.5 block text-sm font-medium">Logo</span>
-              <div className="flex flex-wrap items-center gap-4">
-                <div
-                  className="flex h-20 min-w-[min(12rem,100%)] items-center justify-center rounded-xl px-5"
-                  style={{ background: estudio.colores.primario }}
-                >
-                  <LogoEstudio estudio={estudio} alto={36} color="#fff" />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    ref={archivo}
-                    type="file"
-                    accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const elegido = e.target.files?.[0];
-                      e.target.value = "";
-                      if (elegido) cambiar({ logo: { tipo: "imagen", src: await leerLogo(elegido) } });
-                    }}
-                  />
-                  <Boton onClick={() => archivo.current?.click()}>
-                    <Icono nombre="subir" className="size-4" />
-                    Subir logo
-                  </Boton>
-                  {estudio.logo.tipo === "imagen" && estudio.logo.src && (
-                    <Boton variante="sutil" onClick={() => cambiar({ logo: { tipo: "simbolo", simbolo: simboloOriginal } })}>
-                      Eliminar
-                    </Boton>
-                  )}
-                </div>
-              </div>
-              <p className="mt-2 text-xs text-suave">
-                Mejor en PNG con fondo transparente y en color claro, porque se usa sobre el color principal.
-              </p>
-            </div>
+            <LogoDeLaMarca estudio={estudio} onCambiar={cambiar} />
           </Seccion>
 
           <div className="lg:hidden">
