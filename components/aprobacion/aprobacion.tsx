@@ -345,19 +345,6 @@ function Bandeja() {
                   )}
                 </Tarjeta>
 
-                {pieza.estado !== "publicada" &&
-                  pieza.estado !== "descartada" &&
-                  !tienePlacas(pieza) && (
-                    <button
-                      type="button"
-                      onClick={() => setEditandoDiseno(true)}
-                      className="toque inline-flex items-center gap-2 self-start text-sm text-suave underline underline-offset-4 hover:text-tinta"
-                    >
-                      <Icono nombre="editar" className="size-4" />
-                      Editar diseño
-                    </button>
-                  )}
-
                 {revisable && modo === null && (
                   <div ref={barraRef} className={`${suelta ? "" : "fixed "}inset-x-3 bottom-[calc(var(--nav-h,4.25rem)+0.5rem)] z-20 rounded-2xl border border-linea bg-panel/95 p-2 shadow-lg shadow-black/10 backdrop-blur max-[480px]:[@media(max-height:560px)]:static max-[480px]:[@media(max-height:560px)]:shadow-none md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:shadow-none`}>
                     <div className="@container">
@@ -372,6 +359,12 @@ function Bandeja() {
                       <Boton onClick={() => setModo("asistente")} className="min-w-fit flex-1 !px-3">
                         <Icono nombre="generar" className="size-4" />
                         Corregir con el asistente
+                      </Boton>
+                    )}
+                    {corregible && (
+                      <Boton onClick={() => setEditandoDiseno(true)} className="min-w-fit flex-1 !px-3">
+                        <Icono nombre="editar" className="size-4" />
+                        Editar diseño
                       </Boton>
                     )}
                     <Boton
@@ -440,10 +433,16 @@ function Bandeja() {
 
                 {!revisable && corregible && (
                   <div className="flex flex-col items-start gap-2">
-                    <Boton onClick={() => setModo("asistente")}>
-                      <Icono nombre="generar" className="size-4" />
-                      Corregir con el asistente
-                    </Boton>
+                    <div className="flex flex-wrap gap-2">
+                      <Boton onClick={() => setModo("asistente")}>
+                        <Icono nombre="generar" className="size-4" />
+                        Corregir con el asistente
+                      </Boton>
+                      <Boton onClick={() => setEditandoDiseno(true)}>
+                        <Icono nombre="editar" className="size-4" />
+                        Editar diseño
+                      </Boton>
+                    </div>
                     <p className="text-xs text-suave">Si la cambiás, vuelve a «Para revisar» y sale de Entrega hasta que la apruebes de nuevo.</p>
                   </div>
                 )}
