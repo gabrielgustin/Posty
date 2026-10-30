@@ -52,9 +52,11 @@ export function EscenaVertical({
   // La foto propia va solo en la portada de la historia o del reel.
   const foto = escena.tipo === "portada" ? pieza.contenido.imagen : undefined;
   // Con el fondo clásico o la foto, los colores y la capa del diseño cambian solo la portada.
-  const base = foto || sobreVideo ? { ...paleta(estudio, variante), ...SOBRE_FOTO } : paleta(estudio, variante);
+  // Un color extra del fondo clásico se usa solo en la portada, como la variante elegida.
+  const colorPortada = portada ? e.color : undefined;
+  const base = foto || sobreVideo ? { ...paleta(estudio, variante, colorPortada), ...SOBRE_FOTO } : paleta(estudio, variante, colorPortada);
   const p = codigo
-    ? conColores(paleta(estudio, codigo.fondo.variante ?? "primario"), codigo.colores)
+    ? conColores(paleta(estudio, codigo.fondo.variante ?? "primario", codigo.fondo.color), codigo.colores)
     : portada && !sobreVideo
       ? conColores(base, e.colores)
       : base;

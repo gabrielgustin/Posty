@@ -1,5 +1,5 @@
 import type { FondoDiseno } from "@/lib/diseno/esquema";
-import type { Variante } from "@/lib/marca";
+import { colorValido, type Variante } from "@/lib/marca";
 import type { Estudio, Formato } from "@/lib/tipos";
 import { CATALOGO } from "./catalogo";
 import type { ColoresFondo, DefinicionFondo, Lienzo, Movimiento, NombreParam, Params } from "./tipos";
@@ -35,10 +35,10 @@ export function acotarParams(def: DefinicionFondo, params: Partial<Params>): Par
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 const seguro = (c: string, respaldo: string) => (typeof c === "string" && HEX.test(c) ? c : respaldo);
 
-export function coloresDeFondo(estudio: Pick<Estudio, "colores">, variante: Variante): ColoresFondo {
+export function coloresDeFondo(estudio: Pick<Estudio, "colores">, variante: Variante, color?: string): ColoresFondo {
   const { primario, secundario, fondo, acento } = estudio.colores;
   const c = { primario: seguro(primario, "#1F2937"), secundario: seguro(secundario, "#6B7280"), fondo: seguro(fondo, "#FFFFFF"), acento: seguro(acento, "#E5484D") };
-  return { ...c, base: c[variante] };
+  return { ...c, base: colorValido(color) ? color : c[variante] };
 }
 
 type FondoCodigo = Extract<FondoDiseno, { tipo: "codigo" }>;
@@ -48,7 +48,7 @@ export function movimientoDeFondo(fondo: FondoCodigo, estudio: Pick<Estudio, "co
   const def = fondoPorId(fondo.id);
   if (!def?.movimiento) return null;
   return def.movimiento({
-    c: coloresDeFondo(estudio, fondo.variante ?? "primario"),
+    c: coloresDeFondo(estudio, fondo.variante ?? "primario", fondo.color),
     p: acotarParams(def, fondo.params),
     w: lienzo.ancho,
     h: lienzo.alto,
@@ -63,7 +63,7 @@ export function svgDeFondo(fondo: FondoCodigo, estudio: Pick<Estudio, "colores">
   if (!def) return null;
   const limpio = prefijo.replace(/[^a-zA-Z0-9_-]/g, "");
   const cuerpo = def.dibujar({
-    c: coloresDeFondo(estudio, fondo.variante ?? "primario"),
+    c: coloresDeFondo(estudio, fondo.variante ?? "primario", fondo.color),
     p: acotarParams(def, fondo.params),
     w: lienzo.ancho,
     h: lienzo.alto,

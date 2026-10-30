@@ -1,3 +1,4 @@
+import { TextareasQueCrecen } from "@/components/textareas-crecen";
 import type { Metadata, Viewport } from "next";
 // Tipografías servidas desde el propio proyecto: la demo no depende de internet.
 import "@fontsource-variable/geist";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full font-sans">
         {children}
+        <TextareasQueCrecen />
       </body>
     </html>
   );

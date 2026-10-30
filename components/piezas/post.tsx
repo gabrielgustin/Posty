@@ -36,7 +36,8 @@ export function PlantillaPost({
   const codigo = e.codigo;
   const foto = pieza.contenido.imagen;
   const variante = codigo?.fondo.variante ?? e.variante ?? variantePorId(pieza.id);
-  const p = conColores(foto && !codigo ? { ...paleta(estudio, variante), ...SOBRE_FOTO } : paleta(estudio, variante), e.colores);
+  const colorFondo = codigo?.fondo.color ?? e.color;
+  const p = conColores(foto && !codigo ? { ...paleta(estudio, variante, colorFondo), ...SOBRE_FOTO } : paleta(estudio, variante, colorFondo), e.colores);
   const f = fuentes(estudio);
   const { titulo, bajada, puntos, cierre } = pieza.contenido;
   const libre = ajusteLibre(pieza.contenido);

@@ -93,8 +93,8 @@ export interface AjusteFondo {
 
 // Decide los colores del texto sobre un fondo medido. Parte de la paleta de la variante (lo que se usaría
 // hoy) y solo pisa lo que no se lee: texto y bajada a 4.5, acento (etiquetas y números grandes) a 3.
-export function ajustarSobreFondo(estudio: Pick<Estudio, "colores">, variante: Variante, rango: RangoLuz): AjusteFondo {
-  const p = paleta(estudio as Estudio, variante);
+export function ajustarSobreFondo(estudio: Pick<Estudio, "colores">, variante: Variante, rango: RangoLuz, color?: string): AjusteFondo {
+  const p = paleta(estudio as Estudio, variante, color);
   const tinta = esOscuro(estudio.colores.primario) ? estudio.colores.primario : TINTA;
   const colores: ColoresDiseno = {};
   let oscurecer = 0;

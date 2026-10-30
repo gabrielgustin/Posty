@@ -1,5 +1,5 @@
 import type { FondoDiseno } from "@/lib/diseno/esquema";
-import { variantePorId } from "@/lib/marca";
+import { extrasDe, variantePorId } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { acotarParams, fondoPorId, FONDOS } from "./registro";
 import { hash } from "./svg";
@@ -90,9 +90,20 @@ function variar(def: DefinicionFondo, semilla: string): Params {
 // del feed (por fecha). Para la misma pieza y los mismos usados, devuelve siempre lo mismo.
 // Con `preferencia.categoria` se elige solo dentro de ese estilo (sigue variando y sin repetir el último);
 // con `preferencia.liso` va el color liso de la marca, alternando primario y secundario.
+// Con colores extra, los posts nuevos se reparten entre los tres fondos de la marca y los extras: devuelve el color extra que
+// le toca a la pieza, o nada si le toca uno de los tres de siempre.
+export function colorExtraDe(id: string, estudio: Partial<Pick<Estudio, "coloresExtra">>): { color: string } | Record<string, never> {
+  const extras = extrasDe(estudio);
+  if (extras.length === 0) return {};
+  let suma = 0;
+  for (const letra of id) suma += letra.charCodeAt(0);
+  const lugar = suma % (3 + extras.length);
+  return lugar >= 3 ? { color: extras[lugar - 3] } : {};
+}
+
 export function elegirFondo(
   pieza: Pick<Pieza, "id" | "formato">,
-  estudio: Pick<Estudio, "id" | "tipografia" | "rubro">,
+  estudio: Pick<Estudio, "id" | "tipografia" | "rubro"> & Partial<Pick<Estudio, "coloresExtra">>,
   usadosDelMes: string[],
   preferencia?: PreferenciaFondo,
 ): FondoCodigo {
@@ -100,7 +111,16 @@ export function elegirFondo(
   if (preferencia?.liso) {
     const def = fondoPorId(ID_LISO)!;
     const previos = usadosDelMes.filter((id) => id === ID_LISO).length;
-    return { tipo: "codigo", id: def.id, variante: previos % 2 === 0 ? "primario" : "secundario", params: variar(def, semilla) };
+    // Con colores extra, el liso también los recorre: primario, secundario, extra 1, extra 2…
+    const colores = ["primario", "secundario", ...extrasDe(estudio)];
+    const turno = previos % colores.length;
+    return {
+      tipo: "codigo",
+      id: def.id,
+      variante: turno === 1 ? "secundario" : "primario",
+      ...(turno >= 2 ? { color: colores[turno] } : {}),
+      params: variar(def, semilla),
+    };
   }
   const ultimo = usadosDelMes.at(-1);
   const elegibles = FONDOS.filter((f) => !f.manual);
@@ -115,6 +135,8 @@ export function elegirFondo(
     tipo: "codigo",
     id: def.id,
     variante: def.variante ?? (pieza.formato === "post" ? variantePorId(pieza.id) : "primario"),
+    // Los posts nuevos también pueden llevar uno de los colores extra de la marca (los demás formatos siguen con el primario).
+    ...(def.variante === undefined && pieza.formato === "post" ? colorExtraDe(pieza.id, estudio) : {}),
     params: variar(def, semilla),
   };
 }

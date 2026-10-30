@@ -81,6 +81,8 @@ export interface Estudio {
   usuario: string;
   logo: Logo;
   colores: { primario: string; secundario: string; acento: string; fondo: string };
+  // Hasta 6 colores propios más (#rrggbb): Posty los rota como fondos y detalles de algunas piezas nuevas, cuidando el contraste.
+  coloresExtra?: string[];
   tipografia: string; // títulos
   tipografiaTexto: string;
   // Tipografías de la empresa subidas por la marca (archivo guardado como dirección de datos). Se eligen con la clave «u:<id>».

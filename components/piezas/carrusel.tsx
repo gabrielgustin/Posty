@@ -33,8 +33,8 @@ export function LaminaCarrusel({
   // La foto propia va solo en la portada.
   const foto = esPortada ? pieza.contenido.imagen : undefined;
   const colores = codigo
-    ? conColores(paleta(estudio, codigo.fondo.variante ?? "primario"), codigo.colores)
-    : paleta(estudio, esPortada ? (e.variante ?? "primario") : esCierre ? "primario" : "fondo");
+    ? conColores(paleta(estudio, codigo.fondo.variante ?? "primario", codigo.fondo.color), codigo.colores)
+    : paleta(estudio, esPortada ? (e.variante ?? "primario") : esCierre ? "primario" : "fondo", esPortada ? e.color : undefined);
   const p = codigo ? colores : esPortada ? conColores(foto ? { ...colores, ...SOBRE_FOTO } : colores, e.colores) : colores;
   const fondoCodigo = codigo && (
     <FondoDeCodigo estudio={estudio} fondo={codigo.fondo} oscurecer={codigo.oscurecer} lienzo={POST} />

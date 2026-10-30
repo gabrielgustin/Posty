@@ -1,3 +1,4 @@
+import { razonContraste, TINTA } from "@/lib/diseno/contraste";
 import { familiaDePropia, propiaDe } from "@/lib/fuentes-propias";
 import type { Estudio } from "@/lib/tipos";
 
@@ -42,6 +43,13 @@ export function esOscuro(hex: string) {
 
 export type Variante = "primario" | "secundario" | "fondo";
 
+export const MAX_COLORES_EXTRA = 6;
+const HEX6 = /^#[0-9a-fA-F]{6}$/;
+export const colorValido = (c: unknown): c is string => typeof c === "string" && HEX6.test(c);
+// Los colores extra válidos de la marca (hasta MAX_COLORES_EXTRA, sin repetir).
+export const extrasDe = (estudio: Pick<Estudio, "coloresExtra">): string[] =>
+  [...new Set((estudio.coloresExtra ?? []).filter(colorValido).map((c) => c.toUpperCase()))].slice(0, MAX_COLORES_EXTRA);
+
 export interface Paleta {
   fondo: string;
   texto: string;
@@ -50,7 +58,8 @@ export interface Paleta {
 }
 
 // Combinación de colores de una pieza, a partir de uno de los fondos de la marca.
-export function paleta(estudio: Estudio, variante: Variante): Paleta {
+export function paleta(estudio: Estudio, variante: Variante, color?: string): Paleta {
+  if (colorValido(color)) return paletaSobre(estudio, color);
   const { primario, acento } = estudio.colores;
   const base = estudio.colores[variante];
   const oscuro = esOscuro(base);
@@ -63,6 +72,22 @@ export function paleta(estudio: Estudio, variante: Variante): Paleta {
     texto: oscuro ? "#FFFFFF" : esOscuro(primario) ? primario : "#16181C",
     suave: oscuro ? "rgba(255,255,255,0.76)" : "rgba(20,24,28,0.66)",
     acento: contraste < 0.12 || pocoLegible ? (oscuro ? "#FFFFFF" : primario) : acento,
+  };
+}
+
+// Paleta sobre un color extra de la marca. El texto es blanco o tinta, el que más contraste dé (nunca menos de 4,5:1) y el
+// acento es el primero de los colores de la marca que se distingue del fondo (3:1); si ninguno, el color del texto.
+function paletaSobre(estudio: Estudio, base: string): Paleta {
+  // Blanco o tinta, el que más contraste dé; en los tonos medios, donde ninguno llega a 4,5:1, negro.
+  const claro = razonContraste("#FFFFFF", base) >= razonContraste(TINTA, base);
+  const mejor = claro ? "#FFFFFF" : TINTA;
+  const texto = razonContraste(mejor, base) >= 4.5 ? mejor : "#000000";
+  const acento = [estudio.colores.acento, ...extrasDe(estudio), estudio.colores.primario].find((c) => colorValido(c) && razonContraste(c, base) >= 3);
+  return {
+    fondo: base,
+    texto,
+    suave: texto === "#FFFFFF" ? "rgba(255,255,255,0.76)" : "rgba(20,24,28,0.66)",
+    acento: acento ?? texto,
   };
 }
 

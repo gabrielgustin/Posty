@@ -1,7 +1,7 @@
 import { MINIMO } from "@/lib/diseno/contraste";
 import { peorContraste, rangoDeLuz, zonaDeTexto, type RangoLuz } from "@/lib/fondos/contraste";
 import type { Pixeles } from "@/lib/fondos/diseno";
-import { paleta } from "@/lib/marca";
+import { extrasDe, paleta } from "@/lib/marca";
 import type { Contenido, Estudio, Formato } from "@/lib/tipos";
 import { luminanciaRelativa } from "./contraste";
 import { ColorHex, validarDiseno, type DisenoPieza, type NombreElemento, type OriginalDiseno } from "./esquema";
@@ -43,13 +43,14 @@ export interface ColorDePaleta {
 }
 
 // Colores que se pueden elegir: los de la marca, más blanco y tinta (los neutros de la paleta de la pieza).
-export function coloresDePaleta(estudio: Pick<Estudio, "colores">): ColorDePaleta[] {
+export function coloresDePaleta(estudio: Pick<Estudio, "colores" | "coloresExtra">): ColorDePaleta[] {
   const c = estudio.colores;
   const lista: ColorDePaleta[] = [
     { nombre: "Principal", hex: c.primario },
     { nombre: "Secundario", hex: c.secundario },
     { nombre: "Acento", hex: c.acento },
     { nombre: "Fondo", hex: c.fondo },
+    ...extrasDe(estudio).map((hex, i) => ({ nombre: `Tu color ${i + 1}`, hex })),
     { nombre: "Blanco", hex: "#FFFFFF" },
     { nombre: "Tinta", hex: "#16181C" },
   ];
@@ -70,7 +71,7 @@ const minimoDe = (rol: RolColor) => (rol === "acento" ? MINIMO.grande : MINIMO.n
 // con los píxeles que pasa quien llama. Sin medición posible, null.
 export function rangoDelFondo(diseno: DisenoPieza, estudio: Pick<Estudio, "colores">, formato: Formato, pixeles?: Pixeles | null): RangoLuz | null {
   if (diseno.fondo.tipo === "clasico") {
-    const l = luminanciaRelativa(estudio.colores[diseno.fondo.variante ?? "primario"]);
+    const l = luminanciaRelativa(diseno.fondo.color ?? estudio.colores[diseno.fondo.variante ?? "primario"]);
     return { min: l, max: l };
   }
   return pixeles ? rangoDeLuz(pixeles.datos, pixeles.ancho, pixeles.alto, zonaDeTexto(formato)) : null;
@@ -98,7 +99,7 @@ export function colorEfectivo(diseno: DisenoPieza, estudio: Estudio, rol: RolCol
   const conFoto = diseno.fondo.tipo === "foto" || diseno.fondo.tipo === "ia";
   if (conFoto) return "#FFFFFF";
   const variante = diseno.fondo.tipo === "clasico" || diseno.fondo.tipo === "codigo" ? (diseno.fondo.variante ?? "primario") : "primario";
-  const p = paleta(estudio, variante);
+  const p = paleta(estudio, variante, diseno.fondo.tipo === "clasico" || diseno.fondo.tipo === "codigo" ? diseno.fondo.color : undefined);
   return rol === "acento" ? p.acento : p.texto;
 }
 

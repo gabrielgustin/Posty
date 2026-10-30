@@ -30,7 +30,8 @@ export const Variante = z.enum(["primario", "secundario", "fondo"]);
 
 // El fondo de hoy: un color de la paleta y el símbolo de la marca como marca de agua.
 // `variante` elige cuál de los tres fondos de la marca usa la portada.
-const FondoClasico = z.object({ tipo: z.literal("clasico"), variante: Variante.optional() });
+// `color` (opcional) es uno de los colores extra de la marca y pisa a la variante.
+const FondoClasico = z.object({ tipo: z.literal("clasico"), variante: Variante.optional(), color: ColorHex.optional() });
 
 // Fondo dibujado con código (lib/fondos). `variante` es el color de la marca que domina el fondo:
 // de ahí salen los colores de texto de la paleta antes de los ajustes de contraste.
@@ -38,6 +39,7 @@ const FondoCodigo = z.object({
   tipo: z.literal("codigo"),
   id: z.string().min(1).max(60),
   variante: Variante.optional(),
+  color: ColorHex.optional(),
   params: z.object({
     intensidad: enRango(RANGOS.intensidad),
     escala: enRango(RANGOS.escala),

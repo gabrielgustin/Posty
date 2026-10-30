@@ -14,7 +14,7 @@ import { Selector } from "@/components/selector";
 import { WHATSAPP } from "@/components/landing/contenido";
 import { usePlataforma } from "@/components/plataforma";
 import { conNombre } from "@/lib/plataforma";
-import { TIPOGRAFIAS } from "@/lib/marca";
+import { extrasDe, MAX_COLORES_EXTRA, TIPOGRAFIAS } from "@/lib/marca";
 import { pendientes } from "@/lib/perfil";
 import { usuarioDeInstagram } from "@/lib/referencias";
 import { pautasActivas, quitarPauta } from "@/lib/ia/pautas";
@@ -328,6 +328,12 @@ function VistaPrevia({ estudio }: { estudio: Estudio }) {
   );
 }
 
+// Un color para arrancar al sumar uno nuevo: uno de los cuatro de la marca que todavía no esté entre los extras.
+function siguienteExtra(estudio: Estudio) {
+  const usados = new Set([...Object.values(estudio.colores), ...extrasDe(estudio)].map((c) => c.toUpperCase()));
+  return ["#F59E0B", "#10B981", "#3B82F6", "#EC4899", "#8B5CF6", "#14B8A6"].find((c) => !usados.has(c)) ?? "#F59E0B";
+}
+
 export function Perfil() {
   const { listo, estudio, guardarEstudio, real } = useEstudio();
   const plataforma = usePlataforma();
@@ -349,6 +355,7 @@ export function Perfil() {
   const contacto = (cambios: Partial<Estudio["contacto"]>) => cambiar({ contacto: { ...estudio.contacto, ...cambios } });
   const avance = pendientes(estudio);
   const propias = (estudio.fuentesPropias ?? []).filter(fuenteValida);
+  const extras = extrasDe(estudio);
   const rubros = RUBROS.includes(estudio.rubro) ? RUBROS : [estudio.rubro, ...RUBROS];
 
   return (
@@ -551,6 +558,38 @@ export function Perfil() {
                   </label>
                 ))}
               </div>
+            </div>
+            <div>
+              <span className="mb-1 block text-sm font-medium">Colores extra (opcional)</span>
+              <p className="mb-2 text-xs text-suave">
+                {conNombre("Posty los usa de fondo y de detalle en algunas piezas nuevas, siempre con texto que se lea.", plataforma)} Hasta {MAX_COLORES_EXTRA}.
+              </p>
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-2">
+                {extras.map((hex, i) => (
+                  <div key={hex} className="flex items-center gap-3 rounded-xl border border-linea p-2.5">
+                    <label className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-black/10" style={{ background: hex }}>
+                      <input
+                        type="color"
+                        value={hex}
+                        aria-label={`Color extra ${i + 1}`}
+                        onChange={(e) => cambiar({ coloresExtra: extras.map((x, k) => (k === i ? e.target.value.toUpperCase() : x)) })}
+                        className="absolute inset-0 size-full cursor-pointer opacity-0"
+                      />
+                    </label>
+                    <span className="min-w-0 flex-1 text-sm font-medium">
+                      Tu color {i + 1} <span className="font-normal uppercase text-suave">{hex}</span>
+                    </span>
+                    <Boton variante="sutil" aria-label={`Quitar color ${i + 1}`} onClick={() => cambiar({ coloresExtra: extras.filter((_, k) => k !== i) })}>
+                      Quitar
+                    </Boton>
+                  </div>
+                ))}
+              </div>
+              {extras.length < MAX_COLORES_EXTRA && (
+                <div className="mt-2.5">
+                  <Boton onClick={() => cambiar({ coloresExtra: [...extras, siguienteExtra(estudio)] })}>+ Sumar un color</Boton>
+                </div>
+              )}
             </div>
             <div>
               <span className="mb-1.5 block text-sm font-medium">Tipografía de los títulos</span>

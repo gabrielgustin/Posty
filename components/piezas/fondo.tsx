@@ -35,8 +35,9 @@ export interface Estilo {
   colores: ColoresDiseno;
   // Capa oscura sobre la foto o el fondo clásico (en los de código la dibuja FondoDeCodigo).
   oscurecer: number;
-  // Variante elegida para el fondo clásico de la portada.
+  // Variante (o color extra de la marca) elegida para el fondo clásico de la portada.
   variante?: Variante;
+  color?: string;
   tam: (el: NombreElemento) => number;
   ver: (el: NombreElemento) => boolean;
   alineacion: (el: NombreElemento) => AlineacionDiseno;
@@ -54,6 +55,7 @@ export function estiloDe(contenido: Contenido): Estilo {
     colores: d.colores,
     oscurecer: d.fondo.tipo === "codigo" && !contenido.imagen ? 0 : d.oscurecer,
     variante: d.fondo.tipo === "clasico" ? d.fondo.variante : undefined,
+    color: d.fondo.tipo === "clasico" ? d.fondo.color : undefined,
     tam: (el) => d.elementos[el].tamano,
     ver: (el) => d.elementos[el].visible,
     alineacion: (el) => d.elementos[el].alineacion,

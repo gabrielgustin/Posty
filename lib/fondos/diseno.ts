@@ -26,7 +26,7 @@ export const FACTOR_MEDICION = 0.25;
 // medido sobre los píxeles del fondo. Puro: los píxeles los pone quien llama.
 export function disenoConFondo(pieza: ConDiseno, estudio: Estudio, fondo: FondoCodigo, pixeles: Pixeles): DisenoPieza {
   const rango = rangoDeLuz(pixeles.datos, pixeles.ancho, pixeles.alto, zonaDeTexto(pieza.formato));
-  const { colores, oscurecer } = ajustarSobreFondo(estudio, fondo.variante ?? "primario", rango);
+  const { colores, oscurecer } = ajustarSobreFondo(estudio, fondo.variante ?? "primario", rango, fondo.color);
   return { ...disenoPorDefecto(pieza, estudio), fondo, colores, oscurecer };
 }
 
