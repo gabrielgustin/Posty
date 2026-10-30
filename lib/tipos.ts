@@ -87,6 +87,8 @@ export interface Estudio {
   tipografiaTexto: string;
   // Tipografías de la empresa subidas por la marca (archivo guardado como dirección de datos). Se eligen con la clave «u:<id>».
   fuentesPropias?: { id: string; nombre: string; datos: string }[];
+  // Tipografías de Google Fonts elegidas por nombre (hasta 4). Se eligen con la clave «g:<nombre>».
+  tipografiasGoogle?: string[];
   voz: Voz;
   areas: string[];
   diferenciales: string[];

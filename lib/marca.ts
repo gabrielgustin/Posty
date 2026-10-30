@@ -1,4 +1,5 @@
 import { razonContraste, TINTA } from "@/lib/diseno/contraste";
+import { familiaDeGoogle, googleDeClave } from "@/lib/fuentes-google";
 import { familiaDePropia, propiaDe } from "@/lib/fuentes-propias";
 import type { Estudio } from "@/lib/tipos";
 
@@ -20,7 +21,9 @@ export const TIPOGRAFIAS: Record<string, { nombre: string; estilo: string; famil
 const familia = (clave: string) => (TIPOGRAFIAS[clave] ?? TIPOGRAFIAS.montserrat).familia;
 const familiaDe = (estudio: Estudio, clave: string) => {
   const propia = propiaDe(estudio, clave);
-  return propia ? `"${familiaDePropia(propia.id)}", system-ui, sans-serif` : familia(clave);
+  if (propia) return `"${familiaDePropia(propia.id)}", system-ui, sans-serif`;
+  const google = googleDeClave(estudio, clave);
+  return google ? familiaDeGoogle(google) : familia(clave);
 };
 
 // Tipografía de los títulos y de los textos de las piezas de una marca.

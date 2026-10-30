@@ -1,5 +1,6 @@
 "use client";
 
+import { googleDe, googleDeClave } from "@/lib/fuentes-google";
 import { familiaDePropia, fuenteValida } from "@/lib/fuentes-propias";
 import { analizarLogo } from "@/lib/logo-cliente";
 import { getFontEmbedCSS, toBlob } from "html-to-image";
@@ -93,7 +94,11 @@ export async function imagenesDe(
     for (const f of estudio.fuentesPropias ?? []) {
       if (fuenteValida(f)) await document.fonts.load(`700 40px "${familiaDePropia(f.id)}"`).catch(() => []);
     }
-    const claveFuentes = `${estudio.id}|${estudio.tipografia}|${estudio.tipografiaTexto}|${(estudio.fuentesPropias ?? []).map((f) => f.id).join(",")}`;
+    for (const clave of [estudio.tipografia, estudio.tipografiaTexto]) {
+      const google = googleDeClave(estudio, clave);
+      if (google) await document.fonts.load(`700 40px "${google}"`, "Aá").catch(() => []);
+    }
+    const claveFuentes = `${estudio.id}|${estudio.tipografia}|${estudio.tipografiaTexto}|${(estudio.fuentesPropias ?? []).map((f) => f.id).join(",")}|${googleDe(estudio).join(",")}`;
     if (!fuentes.has(claveFuentes)) fuentes.set(claveFuentes, getFontEmbedCSS(nodos[0]));
     const fontEmbedCSS = await fuentes.get(claveFuentes)!;
 

@@ -5,7 +5,8 @@ import { useEstudio } from "@/components/proveedor-datos";
 import { GaleriaFotos } from "@/components/perfil/fotos";
 import { LeerSitio } from "@/components/perfil/leer-sitio";
 import { LogoDeLaMarca } from "@/components/perfil/logo";
-import { TipografiasPropias } from "@/components/perfil/tipografias";
+import { TipografiasGoogle, TipografiasPropias } from "@/components/perfil/tipografias";
+import { claveDeGoogle, familiaDeGoogle, googleDe } from "@/lib/fuentes-google";
 import { claveDePropia, familiaDePropia, fuenteValida, type FuentePropia } from "@/lib/fuentes-propias";
 import { Escalado } from "@/components/piezas/base";
 import { PlantillaPost, POST } from "@/components/piezas/post";
@@ -269,9 +270,23 @@ function Opciones<T extends string>({
   );
 }
 
-function SelectorTipografia({ valor, onCambio, propias = [] }: { valor: string; onCambio(clave: string): void; propias?: FuentePropia[] }) {
+function SelectorTipografia({ valor, onCambio, propias = [], google = [] }: { valor: string; onCambio(clave: string): void; propias?: FuentePropia[]; google?: string[] }) {
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+      {google.map((n) => (
+        <button
+          key={n}
+          type="button"
+          aria-pressed={valor === claveDeGoogle(n)}
+          onClick={() => onCambio(claveDeGoogle(n))}
+          className={`rounded-xl border px-3 py-2.5 text-left transition ${valor === claveDeGoogle(n) ? "border-tinta bg-realce" : "border-linea hover:bg-realce"}`}
+        >
+          <span className="block truncate text-xl font-semibold leading-tight" style={{ fontFamily: familiaDeGoogle(n) }}>
+            {n}
+          </span>
+          <span className="mt-0.5 block text-xs text-suave">Google Fonts</span>
+        </button>
+      ))}
       {propias.map((f) => (
         <button
           key={f.id}
@@ -356,6 +371,7 @@ export function Perfil() {
   const avance = pendientes(estudio);
   const propias = (estudio.fuentesPropias ?? []).filter(fuenteValida);
   const extras = extrasDe(estudio);
+  const google = googleDe(estudio);
   const rubros = RUBROS.includes(estudio.rubro) ? RUBROS : [estudio.rubro, ...RUBROS];
 
   return (
@@ -593,12 +609,13 @@ export function Perfil() {
             </div>
             <div>
               <span className="mb-1.5 block text-sm font-medium">Tipografía de los títulos</span>
-              <SelectorTipografia valor={estudio.tipografia} onCambio={(tipografia) => cambiar({ tipografia })} propias={propias} />
+              <SelectorTipografia valor={estudio.tipografia} onCambio={(tipografia) => cambiar({ tipografia })} propias={propias} google={google} />
             </div>
             <div>
               <span className="mb-1.5 block text-sm font-medium">Tipografía de los textos</span>
-              <SelectorTipografia valor={estudio.tipografiaTexto} onCambio={(tipografiaTexto) => cambiar({ tipografiaTexto })} propias={propias} />
+              <SelectorTipografia valor={estudio.tipografiaTexto} onCambio={(tipografiaTexto) => cambiar({ tipografiaTexto })} propias={propias} google={google} />
             </div>
+            <TipografiasGoogle estudio={estudio} onCambiar={cambiar} />
             <TipografiasPropias estudio={estudio} onCambiar={cambiar} />
           </Seccion>
 

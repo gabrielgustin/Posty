@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fuentes } from "@/lib/marca";
+import { googleDeClave } from "@/lib/fuentes-google";
 import { cssDePropias } from "@/lib/fuentes-propias";
 import { necesitaPlaca } from "@/lib/logo";
 import { useInfoLogo } from "@/lib/logo-cliente";
@@ -133,11 +134,20 @@ export function Simbolo({
 // también las toma la exportación a PNG para embeberlas.
 export function FuentesPropias({ estudio }: { estudio: Estudio }) {
   const css = cssDePropias(estudio);
-  if (!css) return null;
+  // Google Fonts: se pide el CSS a nuestro servidor solo de las que la pieza usa (no las cuatro de la marca).
+  const usadas = [...new Set([estudio.tipografia, estudio.tipografiaTexto].map((c) => googleDeClave(estudio, c)).filter((n): n is string => !!n))];
+  if (!css && usadas.length === 0) return null;
   return (
-    <style href={`fp-${estudio.id}-${(estudio.fuentesPropias ?? []).map((f) => f.id).join("-")}`} precedence="fuentes">
-      {css}
-    </style>
+    <>
+      {css && (
+        <style href={`fp-${estudio.id}-${(estudio.fuentesPropias ?? []).map((f) => f.id).join("-")}`} precedence="fuentes">
+          {css}
+        </style>
+      )}
+      {usadas.map((nombre) => (
+        <link key={nombre} rel="stylesheet" href={`/api/fuentes?familia=${encodeURIComponent(nombre)}`} precedence="fuentes" />
+      ))}
+    </>
   );
 }
 
