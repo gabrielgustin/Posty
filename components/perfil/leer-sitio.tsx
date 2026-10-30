@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { usePlataforma } from "@/components/plataforma";
 import { Boton, Icono, Tarjeta } from "@/components/ui";
 import { leerMiSitio } from "@/lib/ia/cliente";
 import type { PropuestasSitio } from "@/lib/ia/sitio/extraer";
+import { conNombre } from "@/lib/plataforma";
 import type { Estudio } from "@/lib/tipos";
 
 // Aviso rápido: la dirección completa se valida en el servidor (que además bloquea direcciones privadas).
@@ -47,6 +49,7 @@ export function LeerSitio({
   estudio: Estudio;
   onCambiar(cambios: Partial<Estudio>): void;
 }) {
+  const plataforma = usePlataforma();
   const id = useId();
   const web = estudio.contacto.web ?? "";
   const valida = pareceWeb(web);
@@ -70,8 +73,7 @@ export function LeerSitio({
     <Tarjeta className="p-4 sm:p-5">
       <h3 className="font-titulo text-base font-bold">¿Tenés sitio web?</h3>
       <p className="mt-1 text-sm text-suave">
-        Posty lee hasta 5 páginas de tu sitio y te propone datos para completar
-        tu perfil. Vos elegís qué sumar.
+        {conNombre("Posty lee hasta 5 páginas de tu sitio y te propone datos para completar tu perfil. Vos elegís qué sumar.", plataforma)}
       </p>
       <label className="mt-3 block text-sm font-medium" htmlFor={`${id}-web`}>
         Dirección de tu sitio
