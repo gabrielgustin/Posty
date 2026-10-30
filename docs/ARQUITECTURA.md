@@ -19,10 +19,10 @@ app/
   page.tsx                landing de venta
   alta/  ingresar/        inscripción (plan, marca, pago simulado) e ingreso
   terminos/  privacidad/  legales
-  (panel)/[estudio]/      /<cuenta>/perfil|calendario|generador|aprobacion|entrega|historial
+  (panel)/[estudio]/      /<cuenta>/perfil|calendario|aprobacion|entrega|historial (generador solo redirige a aprobacion)
   admin/                  consola del dueño (clientes, ajustes, consumo)
   api/generar             redacta una pieza
-  api/conversar           un turno del asistente del Generador
+  api/conversar           un turno del asistente del Corrector, que vive en Aprobación
 components/
   landing/ alta/ admin/   secciones de cada área
   piezas/ instagram/      plantillas con la marca de la cuenta y vista previa tipo Instagram

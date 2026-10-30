@@ -4,11 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { EditorDiseno } from "@/components/editor/editor-diseno";
-import {
-  OfertaFondoIA,
-  useCambio,
-  VistaPropuesta,
-} from "@/components/ajustes/cambio";
+import { Asistente } from "@/components/aprobacion/asistente";
+import { Confirmacion } from "@/components/confirmacion";
 import { Cumplimiento } from "@/components/cumplimiento";
 import { MarcoInstagram } from "@/components/instagram/marco";
 import { useEstudio } from "@/components/proveedor-datos";
@@ -27,13 +24,7 @@ import { fechaCorta, fechaLarga } from "@/lib/fechas";
 import { guionDe, tienePlacas } from "@/lib/piezas";
 import { porRevisar, type Pieza } from "@/lib/tipos";
 
-const PEDIDOS_RAPIDOS = [
-  "Hacelo más corto",
-  "Aclarar que cada caso se evalúa en particular",
-  "Un título más directo",
-];
-
-type Modo = null | "cambios" | "descartar";
+type Modo = null | "asistente" | "descartar";
 
 export function Aprobacion() {
   const { listo, estudio } = useEstudio();
@@ -43,15 +34,23 @@ export function Aprobacion() {
 function Bandeja() {
   const { estudio, piezas, guardarPieza } = useEstudio();
   const pedida = useSearchParams().get("pieza");
-  const [verTodas, setVerTodas] = useState(false);
+  const corregirPedido = useSearchParams().get("corregir") === "1";
+  // Si la pieza pedida ya no está por revisar (p. ej. una aprobada), se abre en «Todas».
+  const [verTodas, setVerTodas] = useState(() => {
+    const p = piezas.find((x) => x.id === pedida);
+    return !!p && !porRevisar(p);
+  });
   const [elegida, setElegida] = useState<string | null>(pedida);
-  const [modo, setModo] = useState<Modo>(null);
+  const [modo, setModo] = useState<Modo>(() => {
+    const p = piezas.find((x) => x.id === pedida);
+    return corregirPedido && p && p.estado !== "publicada" && p.estado !== "descartada" && !tienePlacas(p) ? "asistente" : null;
+  });
+  // Hay pedidos al asistente sin guardar; al cambiar de pieza se pregunta antes de perderlos.
+  const [sucio, setSucio] = useState(false);
+  const [yendoA, setYendoA] = useState<{ id: string | null } | null>(null);
   const [editandoDiseno, setEditandoDiseno] = useState(false);
   const [comentario, setComentario] = useState("");
-  const cambio = useCambio();
-  const trabajando = cambio.trabajando;
   const [aviso, setAviso] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   // La barra de acciones flota abajo en el celular; si apilada tapa más del 30 % de la pantalla
   // (letra del sistema agrandada), pasa a ser parte de la página, debajo de la pieza.
   const barraRef = useRef<HTMLDivElement>(null);
@@ -86,12 +85,18 @@ function Bandeja() {
   const posicion = pieza ? lista.findIndex((p) => p.id === pieza.id) : -1;
   const revisable = !!pieza && porRevisar(pieza);
 
-  function elegir(id: string | null) {
+  const corregible = !!pieza && pieza.estado !== "publicada" && pieza.estado !== "descartada" && !tienePlacas(pieza);
+
+  function irA(id: string | null) {
     setElegida(id);
     setModo(null);
     setComentario("");
-    setError(null);
-    cambio.limpiar();
+    setSucio(false);
+  }
+
+  function elegir(id: string | null) {
+    if (modo === "asistente" && sucio) setYendoA({ id });
+    else irA(id);
   }
 
   // Después de decidir, pasa a la siguiente pieza por revisar.
@@ -123,22 +128,6 @@ function Bandeja() {
     setAviso(`Descartaste “${pieza.tema}”.`);
     if (verTodas) elegir(pieza.id);
     else siguienteDe(pieza);
-  }
-
-  async function pedirCambios() {
-    if (!pieza) return;
-    const pedido = comentario.trim();
-    if (!pedido) return;
-    setError(null);
-    // El cambio vuelve como propuesta (antes y después) y se guarda solo al aceptarlo.
-    await cambio.pedir(pieza, pedido);
-  }
-
-  function aceptarCambio() {
-    const guardada = cambio.aceptar();
-    if (!guardada) return;
-    setAviso("Listo: guardamos el cambio. Revisala de nuevo.");
-    elegir(guardada.id);
   }
 
   const selector = (
@@ -255,7 +244,7 @@ function Bandeja() {
           </aside>
 
           <div>
-            <div className="mb-4 flex items-center justify-between gap-3 lg:hidden">
+            <div className={`mb-4 items-center justify-between gap-3 lg:hidden ${modo === "asistente" ? "hidden" : "flex"}`}>
               <Boton
                 onClick={() => elegir(lista[posicion - 1].id)}
                 disabled={posicion <= 0}
@@ -277,10 +266,27 @@ function Bandeja() {
               </Boton>
             </div>
 
+            {modo === "asistente" && corregible ? (
+              <Asistente
+                key={pieza.id}
+                editando={pieza}
+                textoInicial={alertas.length > 0 ? "Sacar las frases marcadas por el chequeo de cumplimiento" : ""}
+                alCambiarSucio={setSucio}
+                alCerrar={() => {
+                  setModo(null);
+                  setSucio(false);
+                }}
+                alGuardar={(id) => {
+                  setSucio(false);
+                  setModo(null);
+                  setVerTodas(false);
+                  setElegida(id);
+                  setAviso("Guardamos los cambios. Revisala y, si te gusta, aprobala.");
+                }}
+              />
+            ) : (
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
-              <div
-                className={trabajando ? "opacity-40 transition" : "transition"}
-              >
+              <div>
                 <MarcoInstagram estudio={estudio} pieza={pieza} />
               </div>
 
@@ -352,16 +358,6 @@ function Bandeja() {
                     </button>
                   )}
 
-                {revisable && modo === null && !tienePlacas(pieza) && (
-                  <Link
-                    href={`/${estudio.slug}/generador?pieza=${pieza.id}`}
-                    className="toque inline-flex items-center gap-2 self-start text-sm text-suave underline underline-offset-4 hover:text-tinta"
-                  >
-                    <Icono nombre="editar" className="size-4" />
-                    Ajustarla conversando con el asistente
-                  </Link>
-                )}
-
                 {revisable && modo === null && (
                   <div ref={barraRef} className={`${suelta ? "" : "fixed "}inset-x-3 bottom-[calc(var(--nav-h,4.25rem)+0.5rem)] z-20 rounded-2xl border border-linea bg-panel/95 p-2 shadow-lg shadow-black/10 backdrop-blur max-[480px]:[@media(max-height:560px)]:static max-[480px]:[@media(max-height:560px)]:shadow-none md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:shadow-none`}>
                     <div className="@container">
@@ -372,19 +368,12 @@ function Bandeja() {
                     >
                       Descartar
                     </Boton>
-                    <Boton
-                      onClick={() => {
-                        setModo("cambios");
-                        setComentario(
-                          alertas.length > 0
-                            ? "Sacar las frases marcadas por el chequeo de cumplimiento"
-                            : "",
-                        );
-                      }}
-                      className="min-w-fit flex-1 !px-3"
-                    >
-                      Pedir cambios
-                    </Boton>
+                    {corregible && (
+                      <Boton onClick={() => setModo("asistente")} className="min-w-fit flex-1 !px-3">
+                        <Icono nombre="generar" className="size-4" />
+                        Corregir con el asistente
+                      </Boton>
+                    )}
                     <Boton
                       variante="primario"
                       onClick={aprobar}
@@ -404,92 +393,24 @@ function Bandeja() {
                   </div>
                 )}
 
-                {revisable && modo !== null && (
+                {revisable && modo === "descartar" && (
                   <Tarjeta className="p-5">
                     <label className="block">
-                      <span className="mb-1.5 block text-sm font-semibold">
-                        {modo === "cambios"
-                          ? "¿Qué querés cambiar?"
-                          : "¿Por qué la descartás? (opcional)"}
-                      </span>
+                      <span className="mb-1.5 block text-sm font-semibold">¿Por qué la descartás? (opcional)</span>
                       <textarea
                         autoFocus
                         rows={3}
                         value={comentario}
                         onChange={(e) => setComentario(e.target.value)}
-                        placeholder={
-                          modo === "cambios"
-                            ? "Contalo con tus palabras"
-                            : "Queda anotado en el historial"
-                        }
+                        placeholder="Queda anotado en el historial"
                         className={CAMPO}
                       />
                     </label>
-                    {modo === "cambios" && (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {PEDIDOS_RAPIDOS.map((p) => (
-                          <button
-                            key={p}
-                            type="button"
-                            onClick={() => setComentario(p)}
-                            className="min-h-11 rounded-full border md:min-h-0 border-linea px-3 py-1.5 text-sm hover:bg-realce"
-                          >
-                            {p}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {cambio.aclaracion?.piezaId === pieza.id && (
-                      <p
-                        role="status"
-                        className="mt-3 rounded-xl bg-realce px-3 py-2 text-sm"
-                      >
-                        {cambio.aclaracion.mensaje}
-                      </p>
-                    )}
-                    <OfertaFondoIA cambio={cambio} pieza={pieza} />
-                    {cambio.propuesta?.piezaId === pieza.id && (
-                      <div className="mt-3">
-                        <VistaPropuesta
-                          propuesta={cambio.propuesta}
-                          onAceptar={aceptarCambio}
-                          onDescartar={cambio.descartar}
-                        />
-                      </div>
-                    )}
-                    {(error ?? cambio.error) && (
-                      <p className="mt-3 text-sm text-red-700 dark:text-red-300">
-                        {error ?? cambio.error}
-                      </p>
-                    )}
                     <div className="mt-4 flex gap-2">
-                      <Boton
-                        onClick={() => setModo(null)}
-                        disabled={trabajando}
-                      >
-                        Cancelar
+                      <Boton onClick={() => setModo(null)}>Cancelar</Boton>
+                      <Boton variante="primario" className="flex-1" onClick={descartar}>
+                        Descartar pieza
                       </Boton>
-                      {modo === "cambios" ? (
-                        <Boton
-                          variante="primario"
-                          className="flex-1"
-                          disabled={!comentario.trim() || trabajando}
-                          onClick={pedirCambios}
-                        >
-                          <Icono nombre="rehacer" className="size-4" />
-                          {trabajando
-                            ? "Preparando el cambio…"
-                            : "Ver el cambio"}
-                        </Boton>
-                      ) : (
-                        <Boton
-                          variante="primario"
-                          className="flex-1"
-                          onClick={descartar}
-                        >
-                          Descartar pieza
-                        </Boton>
-                      )}
                     </div>
                   </Tarjeta>
                 )}
@@ -516,10 +437,35 @@ function Bandeja() {
                     )}
                   </p>
                 )}
+
+                {!revisable && corregible && (
+                  <div className="flex flex-col items-start gap-2">
+                    <Boton onClick={() => setModo("asistente")}>
+                      <Icono nombre="generar" className="size-4" />
+                      Corregir con el asistente
+                    </Boton>
+                    <p className="text-xs text-suave">Si la cambiás, vuelve a «Para revisar» y sale de Entrega hasta que la apruebes de nuevo.</p>
+                  </div>
+                )}
               </div>
             </div>
+            )}
           </div>
         </div>
+      )}
+      {yendoA && (
+        <Confirmacion
+          titulo="¿Salir sin guardar?"
+          confirmar="Salir sin guardar"
+          cancelar="Seguir corrigiendo"
+          onConfirmar={() => {
+            irA(yendoA.id);
+            setYendoA(null);
+          }}
+          onCerrar={() => setYendoA(null)}
+        >
+          Los cambios que pediste en la conversación todavía no se guardaron.
+        </Confirmacion>
       )}
       {editandoDiseno && pieza && (
         <EditorDiseno pieza={pieza} onCerrar={() => setEditandoDiseno(false)} />

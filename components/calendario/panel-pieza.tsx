@@ -96,9 +96,9 @@ export function PanelPieza({ pieza, medios = false, onCerrar }: { pieza: Pieza; 
 
         <div className="mt-5 flex flex-col gap-2">
           {!cerrada && !tienePlacas(pieza) && (
-            <Link href={`/${estudio.slug}/generador?pieza=${pieza.id}`} className={`${ENLACE} bg-coral font-titulo font-bold text-sobre-coral hover:brightness-95`}>
+            <Link href={`/${estudio.slug}/aprobacion?pieza=${pieza.id}&corregir=1`} className={`${ENLACE} bg-coral font-titulo font-bold text-sobre-coral hover:brightness-95`}>
               <Icono nombre="editar" className="size-4" />
-              Cambiar esta pieza
+              Corregir con el asistente
             </Link>
           )}
           {!cerrada && !tienePlacas(pieza) && (

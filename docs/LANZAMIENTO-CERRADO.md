@@ -46,7 +46,7 @@ Todo lo que figura acá se comprobó contra el código y la base; lo que no se p
 - **Todos los días (2 minutos)**: `/admin` → ¿clientes nuevos? ¿alguien en rojo? ¿gasto raro? En `/admin/invitaciones`: ¿invitaciones por vencer?
 - **Primeros días de cada mes**: que cada cliente haya hecho "Completar el mes".
 - **Cada semana**: `/admin/finanzas` y el gasto de OpenRouter y fal contra lo que muestra el admin.
-- **Si un cliente se queja de un texto**: que use **Corrector AI** (corrige piezas ya creadas).
+- **Si un cliente se queja de un texto**: que lo corrija con el asistente desde Aprobación (corrige piezas ya creadas).
 
 ## 5. Si algo sale mal
 | Problema | Qué hacer |

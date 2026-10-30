@@ -13,6 +13,10 @@ describe("recorrido de bienvenida", () => {
     expect(debeMostrarse({}, hoy)).toBe(false);
     expect(debeMostrarse({ estado: "prueba", pruebaHasta: "2026-10-01" }, hoy)).toBe(false);
   });
+  it("no tiene paso propio del Corrector: vive dentro de Aprobación", () => {
+    expect(PASOS.some((p) => p.ruta === "generador")).toBe(false);
+    expect(PASOS).toHaveLength(7);
+  });
   it("empieza y termina sin sección resaltada, y cada paso tiene su texto", () => {
     expect(PASOS[0].ruta).toBeUndefined();
     expect(PASOS.at(-1)?.ruta).toBeUndefined();

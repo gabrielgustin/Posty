@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Confirmacion } from "@/components/confirmacion";
 import { Cumplimiento } from "@/components/cumplimiento";
 import { MarcoInstagram } from "@/components/instagram/marco";
 import { Miniatura } from "@/components/piezas/miniatura";
 import { useEstudio } from "@/components/proveedor-datos";
-import { Boton, CAMPO, Encabezado, Icono, Tarjeta } from "@/components/ui";
+import { Boton, CAMPO, Icono, Tarjeta } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
 import { fechaCorta } from "@/lib/fechas";
 import { imagenParaGuia } from "@/lib/fotos";
 import { consultarIA, conversarCon } from "@/lib/ia/cliente";
 import { MAX_IMAGENES_GUIA, type Borrador, type Mensaje, type Origen } from "@/lib/ia/tipos";
+import { aprenderDelPedido } from "@/lib/ia/pautas";
 import { memoriaDe, sobreElMismoTema } from "@/lib/memoria";
-import { guionDe, horarioSugerido, tienePlacas } from "@/lib/piezas";
+import { guionDe, horarioSugerido } from "@/lib/piezas";
 import { FORMATOS, PLANES, type Pieza } from "@/lib/tipos";
 
 interface Burbuja extends Mensaje {
@@ -28,74 +28,24 @@ const NOTA_ORIGEN: Partial<Record<Origen, string>> = {
   generico: "Texto de ejemplo general. Con la IA conectada se redacta a medida.",
 };
 
-const CORRECCIONES = ["Hacelo más corto", "Más cercano", "Cambiá el título", "Otro enfoque", "Cambiá el cierre"];
+export const CORRECCIONES = ["Hacelo más corto", "Más cercano", "Cambiá el título", "Otro enfoque", "Cambiá el cierre"];
 
-// Elegir qué pieza corregir: solo las que todavía no se publicaron ni se descartaron.
-function ElegirPieza() {
-  const { estudio, piezas } = useEstudio();
-  const marca = estudio!;
-  const lista = piezas
-    // Las piezas con placas ya diseñadas no se corrigen acá: su texto está dentro de la imagen.
-    .filter((p) => p.estado !== "publicada" && p.estado !== "descartada" && !tienePlacas(p))
-    .sort((a, b) => a.fecha.localeCompare(b.fecha));
-  return (
-    <>
-      <Encabezado
-        titulo="Corrector AI"
-        descripcion="Elegí una pieza para corregirla. Conversás con el asistente, pedís los cambios y la pieza vuelve a Aprobación."
-      />
-      {lista.length === 0 ? (
-        <Tarjeta className="p-6 text-center">
-          <p className="text-sm font-medium">No hay piezas para corregir</p>
-          <p className="mt-1 text-sm text-suave">Las piezas se crean desde el calendario. Cuando haya alguna sin publicar, la vas a ver acá.</p>
-          <Link
-            href={`/${marca.slug}/calendario`}
-            className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-medium text-tinta"
-          >
-            Ir al calendario
-          </Link>
-        </Tarjeta>
-      ) : (
-        <>
-          <p className="mb-3 text-sm font-medium">Elegí una pieza para corregirla</p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {lista.map((p) => (
-              <li key={p.id}>
-                <Link
-                  href={`/${marca.slug}/generador?pieza=${p.id}`}
-                  className="flex h-full items-center gap-3 rounded-2xl border border-linea bg-panel p-3 transition hover:bg-realce"
-                >
-                  {/* Marco vertical fijo: historias y reels lo llenan, y los posts quedan centrados, sin fondo. Así todas las tarjetas miden lo mismo. */}
-                  <span className="flex aspect-[9/16] w-16 shrink-0 items-center justify-center">
-                    <Miniatura estudio={marca} pieza={p} className="rounded-lg" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{p.tema}</span>
-                    <span className="block text-xs text-suave">
-                      {FORMATOS[p.formato]} · {fechaCorta(p.fecha)}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </>
-  );
-}
-
-export function Generador() {
-  const { listo, estudio, piezas } = useEstudio();
-  const pedida = useSearchParams().get("pieza");
-  if (!listo || !estudio) return null;
-  const editando = piezas.find((p) => p.id === pedida && p.estado !== "publicada" && p.estado !== "descartada") ?? null;
-  if (!editando) return <ElegirPieza />;
-  return <Taller key={`${estudio.id}-${editando.id}`} editando={editando} />;
-}
-
-function Taller({ editando }: { editando: Pieza }) {
-  const { estudio, piezas, guardarPieza } = useEstudio();
+// Asistente para corregir una pieza conversando (vive dentro de Aprobación). Al guardar, la pieza vuelve a "Para revisar"
+// como un cambio pedido, así siguen andando las métricas y lo que Posty aprende de los pedidos.
+export function Asistente({
+  editando,
+  textoInicial = "",
+  alGuardar,
+  alCerrar,
+  alCambiarSucio,
+}: {
+  editando: Pieza;
+  textoInicial?: string;
+  alGuardar(id: string): void;
+  alCerrar(): void;
+  alCambiarSucio?(sucio: boolean): void; // hay pedidos sin guardar
+}) {
+  const { estudio, piezas, guardarPieza, guardarEstudio } = useEstudio();
   const marca = estudio!;
   const memoria = useMemo(() => memoriaDe(piezas, editando.id), [piezas, editando.id]);
 
@@ -113,7 +63,9 @@ function Taller({ editando }: { editando: Pieza }) {
     contenido: editando.contenido,
   }));
   const [origen, setOrigen] = useState<Origen | null>(null);
-  const [texto, setTexto] = useState("");
+  const [texto, setTexto] = useState(textoInicial);
+  const [pedidos, setPedidos] = useState<string[]>([]);
+  const [saliendo, setSaliendo] = useState(false);
   const [adjuntas, setAdjuntas] = useState<string[]>([]);
   const [errorImagen, setErrorImagen] = useState("");
   const entradaImagen = useRef<HTMLInputElement>(null);
@@ -121,7 +73,6 @@ function Taller({ editando }: { editando: Pieza }) {
   const [pensando, setPensando] = useState(false);
   const [fecha, setFecha] = useState(() => editando.fecha);
   const [horaElegida, setHoraElegida] = useState<string | null>(editando.hora ?? null);
-  const [guardada, setGuardada] = useState<string | null>(null);
   const [vista, setVista] = useState<"chat" | "pieza">("chat");
   const [ia, setIa] = useState<boolean | null>(null);
   const fin = useRef<HTMLDivElement>(null);
@@ -140,11 +91,12 @@ function Taller({ editando }: { editando: Pieza }) {
     if (!limpio || pensando) return;
     const charla: Burbuja[] = [...mensajes, { rol: "usuario", texto: limpio, imagenes: imagenes.length ? imagenes : undefined }];
     setMensajes(charla);
+    setPedidos((p) => [...p, limpio]);
+    alCambiarSucio?.(true);
     setTexto("");
     setAdjuntas([]);
     setErrorImagen("");
     setPensando(true);
-    setGuardada(null);
     try {
       const r = await conversarCon(
         marca,
@@ -188,7 +140,7 @@ function Taller({ editando }: { editando: Pieza }) {
     ...borrador,
     fecha,
     hora,
-    estado: "pendiente",
+    estado: "cambios",
     version: editando.version + 1,
     actualizada: new Date().toISOString(),
   };
@@ -201,31 +153,51 @@ function Taller({ editando }: { editando: Pieza }) {
     // Si la pieza ya tenía una foto elegida, se conserva aunque el texto se haya rehecho.
     const foto = editando.contenido.imagen;
     const aGuardar = foto && !pieza.contenido.imagen ? { ...pieza, contenido: { ...pieza.contenido, imagen: foto } } : pieza;
-    guardarPieza(aGuardar, "editada", "Corregida con el asistente");
-    setGuardada(pieza.id);
+    const comentario = pedidos.join(" · ").slice(0, 300) || "Corregida con el asistente";
+    guardarPieza({ ...aGuardar, estado: "cambios", comentario }, "cambios", comentario);
+    // Si la marca repite el mismo tipo de pedido, Posty lo aprende como preferencia.
+    let aprendida = marca;
+    for (const p of pedidos) aprendida = aprenderDelPedido(aprendida, p) ?? aprendida;
+    if (aprendida !== marca) guardarEstudio(aprendida);
+    alCambiarSucio?.(false);
+    alGuardar(pieza.id);
   }
 
   const ultimo = mensajes.at(-1);
 
   return (
     <>
-      <Encabezado
-        titulo="Corrector AI"
-        descripcion={`Corrigiendo “${editando.tema}”. Pedí los cambios en la conversación y, cuando quede bien, mandala a Aprobación.`}
-      >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Boton onClick={() => (pedidos.length ? setSaliendo(true) : alCerrar())} className="min-h-11 md:min-h-9">
+          ← Volver a la pieza
+        </Boton>
         {ia !== null && (
           <span className="inline-flex items-center gap-2 rounded-full border border-linea bg-panel px-3 py-1.5 text-xs text-suave">
             <span className={`size-2 rounded-full ${ia ? "bg-emerald-500" : "bg-amber-500"}`} />
             {ia ? "IA conectada" : "Modo demo: textos de ejemplo"}
           </span>
         )}
-      </Encabezado>
+      </div>
+      {saliendo && (
+        <Confirmacion
+          titulo="¿Salir sin guardar?"
+          confirmar="Salir sin guardar"
+          cancelar="Seguir corrigiendo"
+          onConfirmar={() => {
+            alCambiarSucio?.(false);
+            alCerrar();
+          }}
+          onCerrar={() => setSaliendo(false)}
+        >
+          Los cambios que pediste en la conversación todavía no se guardaron.
+        </Confirmacion>
+      )}
 
-      <div className="mb-4 flex rounded-xl border border-linea bg-panel p-1 text-sm font-medium lg:hidden">
+      <div className="mb-4 flex rounded-xl border border-linea bg-panel p-1 text-sm font-medium xl:hidden">
         {(
           [
             ["chat", "Conversación"],
-            ["pieza", "Pieza"],
+            ["pieza", "Cómo queda"],
           ] as const
         ).map(([clave, nombre]) => (
           <button
@@ -241,9 +213,9 @@ function Taller({ editando }: { editando: Pieza }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)] xl:items-start">
         <Tarjeta
-          className={`flex h-[calc(100dvh-25.5rem)] min-h-[320px] flex-col overflow-hidden lg:h-[calc(100dvh-11rem)] ${vista === "chat" ? "" : "max-lg:hidden"}`}
+          className={`flex h-[calc(100dvh-22rem)] min-h-[320px] flex-col overflow-hidden xl:h-[calc(100dvh-11rem)] ${vista === "chat" ? "" : "max-xl:hidden"}`}
         >
           <div className="flex-1 overflow-y-auto p-4 md:p-5">
             <div className="flex flex-col gap-3">
@@ -268,7 +240,7 @@ function Taller({ editando }: { editando: Pieza }) {
                     <button
                       type="button"
                       onClick={() => setVista("pieza")}
-                      className="flex max-w-[88%] items-center gap-3 rounded-2xl border border-linea bg-panel p-2.5 pr-4 text-left lg:hidden"
+                      className="flex max-w-[88%] items-center gap-3 rounded-2xl border border-linea bg-panel p-2.5 pr-4 text-left xl:hidden"
                     >
                       <span className="w-14 shrink-0">
                         <Miniatura estudio={marca} pieza={pieza} className="rounded-lg" />
@@ -383,7 +355,7 @@ function Taller({ editando }: { editando: Pieza }) {
           </div>
         </Tarjeta>
 
-        <div className={`min-w-0 ${vista === "pieza" ? "" : "max-lg:hidden"}`}>
+        <div className={`min-w-0 ${vista === "pieza" ? "" : "max-xl:hidden"}`}>
           {!pieza ? (
             <div className="grid min-h-80 place-items-center rounded-2xl border border-dashed border-linea px-6 py-16 text-center">
               <div>
@@ -455,30 +427,9 @@ function Taller({ editando }: { editando: Pieza }) {
                 )}
               </Tarjeta>
 
-              {guardada ? (
-                <div className="rounded-2xl border border-emerald-600/25 bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-400/10 dark:text-emerald-200">
-                  <p className="font-semibold">¡Listo! Cambios guardados</p>
-                  <p className="mt-0.5 opacity-80">La pieza quedó pendiente de revisión en Aprobación.</p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Link
-                      href={`/${marca.slug}/aprobacion?pieza=${guardada}`}
-                      className="inline-flex min-h-10 items-center rounded-xl bg-coral px-4 font-titulo text-sm font-bold text-sobre-coral hover:brightness-95"
-                    >
-                      Ir a aprobación
-                    </Link>
-                    <Link
-                      href={`/${marca.slug}/generador`}
-                      className="inline-flex min-h-10 items-center rounded-xl border border-linea bg-panel px-4 text-sm font-medium text-tinta"
-                    >
-                      Corregir otra pieza
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <Boton variante="primario" className="w-full" disabled={pensando || !fecha} onClick={guardar}>
-                  Guardar y enviar a Aprobación
-                </Boton>
-              )}
+              <Boton variante="primario" className="w-full" disabled={pensando || !fecha} onClick={guardar}>
+                Guardar cambios
+              </Boton>
             </div>
           )}
         </div>

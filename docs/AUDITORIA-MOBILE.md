@@ -5,7 +5,7 @@ Regla: si un texto no entra en su recuadro **se reubica** (flex-wrap, apilar, an
 ## Medidas a probar
 - Ancho 320, 340, 360 y 390 px (alto 740) con `resize_window`.
 - Texto del sistema agrandado: ejecutar antes `document.documentElement.style.fontSize='20px'` y luego `'24px'` (la app usa rem); volver a `''`.
-- Rutas: `/`, `/alta`, `/ingresar`, `/ingresar/recuperar`, `/terminos`, `/privacidad`, `/cambel/perfil`, calendario, aprobacion, entrega, historial, generador.
+- Rutas: `/`, `/alta`, `/ingresar`, `/ingresar/recuperar`, `/terminos`, `/privacidad`, `/cambel/perfil`, calendario, aprobacion (con el asistente del Corrector, `?pieza=…&corregir=1`), entrega, historial; `generador` solo redirige.
 - Ventanas: Completar el mes (3 pasos), panel de pieza, Editar diseño, "Pedir cambios" de Aprobación, selector de la propuesta de historias.
 
 ## Umbrales

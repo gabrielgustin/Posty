@@ -20,7 +20,6 @@ import { PLANES, porRevisar, type Estudio } from "@/lib/tipos";
 const SECCIONES = [
   { ruta: "perfil", nombre: "Perfil de la marca", corto: "Perfil", icono: "perfil" },
   { ruta: "calendario", nombre: "Calendario", corto: "Calendario", icono: "calendario" },
-  { ruta: "generador", nombre: "Corrector AI", corto: "Corregir", icono: "generar" },
   { ruta: "aprobacion", nombre: "Aprobación", corto: "Aprobar", icono: "aprobar" },
   { ruta: "entrega", nombre: "Entrega", corto: "Entrega", icono: "entrega" },
   { ruta: "resumen", nombre: "Resumen", corto: "Resumen", icono: "resumen" },

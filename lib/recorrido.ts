@@ -39,16 +39,8 @@ export const PASOS: PasoRecorrido[] = [
     ruta: "aprobacion",
     titulo: "3. Revisá y aprobá",
     texto:
-      "Cada pieza pasa por tu visto bueno: la aprobás, pedís cambios o la descartás. Nada se publica sin que vos lo digas.",
+      "Cada pieza pasa por tu visto bueno: la aprobás, la corregís conversando con el asistente («más corto», «otro título»), editás el diseño o la descartás. Nada se publica sin que vos lo digas.",
     ir: "Ir a Aprobación",
-  },
-  {
-    id: "generador",
-    ruta: "generador",
-    titulo: "¿Algo no te convence?",
-    texto:
-      "El Corrector AI te deja pedirle cambios conversando: «más corto», «sin emojis», «otro título». Ajusta la pieza y vuelve a Aprobación.",
-    ir: "Ir al Corrector AI",
   },
   {
     id: "entrega",
