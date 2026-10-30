@@ -17,6 +17,16 @@ import { PLANES, type Formato, type ModoPlacas, type Pieza } from "@/lib/tipos";
 // Cuántos fondos únicos con IA pone Posty solo por mes en el plan Imparable (≈ USD 0,005 cada uno).
 export const MAX_FONDOS_IA_MES = 4;
 
+// Qué pedirle al generador de imágenes según el estilo de fondo que eligió la IA para la pieza (sin objetos con escritura).
+const AMBIENTE_DEL_ESTILO: Record<string, string> = {
+  minimalista: "formas suaves y mucho espacio vacío, con un degradé sutil",
+  vibrante: "manchas de color amplias y luminosas, con energía",
+  elegante: "una textura sutil de tela o mármol con luz cálida",
+  organico: "formas orgánicas suaves, como hojas o piedras desenfocadas",
+  geometrico: "planos y formas geométricas simples, con sombras suaves",
+  textura: "una textura de yeso o lino muy suave, sin dibujos",
+};
+
 // Paso 3 de "Completar el mes": arma una por una las piezas de la propuesta aprobada (primero las
 // publicaciones y el reel con el enfoque acordado, después las historias que las acompañan). Vive en el
 // calendario y no en la ventana: si la persona la cierra, el armado sigue.
@@ -108,7 +118,8 @@ export function useArmadoDelMes(alAvisar?: (aviso: string) => void) {
       cola = cola.then(async () => {
         if (sinIA) return;
         try {
-          const r = await crearFondoIA(actual!.id, pieza.id, pieza.formato, pieza.tema, {
+          // No se manda el tema: palabras como «contrato» hacían que dibujara papeles con texto. Va un ambiente según el estilo.
+          const r = await crearFondoIA(actual!.id, pieza.id, pieza.formato, AMBIENTE_DEL_ESTILO[pieza.contenido.estiloFondo ?? ""] ?? AMBIENTE_DEL_ESTILO.minimalista, {
             rubro: actual!.rubro ?? "",
             colores: [actual!.colores.primario, actual!.colores.secundario, actual!.colores.acento],
           });

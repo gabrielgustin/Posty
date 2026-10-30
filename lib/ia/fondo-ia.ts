@@ -67,6 +67,7 @@ export function promptDeFondo(marca: MarcaFondo, formato: Formato, descripcion: 
     idea ? `Inspiración: ${idea}.` : "",
     "Dejá el centro y buena parte de la imagen despejados y de tono parejo, para poder escribir texto encima.",
     "Estilo limpio, iluminación suave. Sin texto, letras, números, logos, marcas ni personas.",
+    "Nada de papeles, documentos, libros, carteles, pantallas ni objetos con escritura.",
   ]
     .filter(Boolean)
     .join(" ");
