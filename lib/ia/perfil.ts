@@ -126,6 +126,8 @@ export const FORMATO_DE_PIEZA = `Formato de cada pieza
 - post: solo con titulo en cada punto (hasta 45 caracteres); texto vacío. La cantidad de puntos depende del tipo de pieza (arriba).
 - carrusel: 4 o 5 puntos; titulo hasta 40 caracteres y texto hasta 120. Cada punto lleva rotulo (hasta 14 caracteres, en mayúsculas: «PASO 2», «ERROR 1», «CLAVE», «TIP»; si son pasos o errores, numerados). Si un punto tiene varias ideas cortas, el texto son 2 o 3 viñetas, una por renglón (separadas por salto de línea), de hasta 36 caracteres cada una; si no, una sola frase.
 - rotulo vacío en post, historia y reel.
+- estilo: el estilo de fondo que mejor acompaña el tema y el tono de esta pieza, uno de: minimalista, vibrante, elegante, organico, geometrico, textura. Vacío si da igual.
+- imagenUnica: true solo si es una publicación especial que merece una imagen creada a medida (un lanzamiento, una promoción, una novedad fuerte o el carrusel insignia del mes); en el resto, false. Historias y reels, siempre false.
 - historia: 3 puntos; titulo hasta 32 caracteres y texto hasta 70.
 - reel: 3 puntos; titulo es lo que se lee en pantalla (hasta 36 caracteres) y texto es la frase que se dice en voz alta (hasta 110).
 - texto: el pie de la publicación, en 2 o 3 párrafos breves separados por una línea en blanco. Si la marca tiene una aclaración de cierre, el último párrafo es exactamente esa aclaración.

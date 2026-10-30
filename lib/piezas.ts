@@ -149,3 +149,10 @@ export function areaSugerida(tema: string, areas: string[], rubro?: string): str
 export function areaPorTurno(areas: string[], turno: number) {
   return areas.length > 0 ? areas[((turno % areas.length) + areas.length) % areas.length] : "";
 }
+
+// ¿Queda lugar para otro fondo con IA en el mes? Cuenta las piezas del mes que ya lo tienen y las que lo están esperando.
+export function quedanFondosIA(piezas: Pick<Pieza, "id" | "fecha" | "contenido">[], pedidas: Set<string>, mes: string, max: number) {
+  const delMes = piezas.filter((p) => p.fecha.startsWith(mes));
+  const ocupadas = new Set(delMes.filter((p) => p.contenido.diseno?.fondo.tipo === "ia" || pedidas.has(p.id)).map((p) => p.id));
+  return ocupadas.size < max;
+}

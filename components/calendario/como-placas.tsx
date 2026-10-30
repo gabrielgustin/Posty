@@ -11,7 +11,7 @@ import { categoriasDe } from "@/lib/fondos/elegir";
 import { disenoConFondo, FACTOR_MEDICION, rasterizar } from "@/lib/fondos/diseno";
 import { FONDOS, fondoPorId, lienzoDe, paramsPorDefecto, svgDeFondo } from "@/lib/fondos/registro";
 import { CATEGORIAS, type Categoria, type DefinicionFondo } from "@/lib/fondos/tipos";
-import { type Estudio, type EstiloPlacas, type ModoPlacas } from "@/lib/tipos";
+import { PLANES, type Estudio, type EstiloPlacas, type ModoPlacas } from "@/lib/tipos";
 import { VentanaDelMes } from "./ventana-del-mes";
 
 // Paso previo al armado: cómo querés las placas (el fondo de cada pieza) y si querés gastar menos IA.
@@ -160,31 +160,19 @@ function Tarjeta({
   );
 }
 
-export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, onArmar, onVolver, onCerrar }: Propiedades) {
+export function ComoPlacas({ estudio, piezas, onArmar, onVolver, onCerrar }: Propiedades) {
   const { nombre } = usePlataforma();
   const guardado = estudio.estiloPlacas;
-  const motivoIA =
-    estudio.plan !== "avanzado"
-      ? "Los fondos con IA son del plan Imparable."
-      : !real
-        ? "Disponible con tu cuenta, no en la demostración."
-        : !medios
-          ? "Todavía no está disponible."
-          : publicaciones === 0
-            ? "Este mes no hay publicaciones, solo historias."
-            : null;
-
-  const disponible = (m: ModoPlacas) => (m === "fotos" ? false : m === "ia" ? !motivoIA : true);
+  // Los fondos con IA ya no son una opción aparte: los pone Posty solo dentro de «Fondos de diseño» (ver armado.ts).
+  const disponible = (m: ModoPlacas) => m === "diseno" || m === "liso";
   const [modo, setModo] = useState<ModoPlacas>(() => {
     const previo = guardado?.modo;
     return previo && disponible(previo) ? previo : "diseno";
   });
   const [categoria, setCategoria] = useState<Categoria | undefined>(guardado?.categoria);
-  const [confirmaIA, setConfirmaIA] = useState(false);
 
   const afines = categoriasDe(estudio);
   const sugeridas = afines.slice(0, 3);
-  const puedeArmar = modo !== "ia" || confirmaIA;
 
   const chip = (activo: boolean) =>
     `inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${
@@ -207,7 +195,6 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, onArm
           <Boton
             variante="primario"
             className="min-h-12 sm:min-w-60"
-            disabled={!puedeArmar}
             onClick={() =>
               onArmar({
                 modo,
@@ -228,7 +215,11 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, onArm
           onElegir={setModo}
           id="diseno"
           titulo="Fondos de diseño"
-          descripcion="Fondos dibujados con los colores de tu marca. Cada pieza lleva uno distinto."
+          descripcion={
+            PLANES[estudio.plan].fotosPropias
+              ? "Fondos dibujados con los colores de tu marca, elegidos para cada tema. Algunas publicaciones llevan además una imagen única creada para tu marca."
+              : "Fondos dibujados con los colores de tu marca, elegidos para cada tema."
+          }
           muestra={
             <Tira>
               {(categoria ? muestrasDe(categoria) : sugeridas.map((c) => muestrasDe(c)[0]).filter(Boolean)).map((d) => (
@@ -279,42 +270,6 @@ export function ComoPlacas({ estudio, real, medios, publicaciones, piezas, onArm
           }
         />
 
-        <Tarjeta
-          modo={modo}
-          onElegir={setModo}
-          id="ia"
-          titulo="Fondos con IA"
-          descripcion="Una imagen única para cada publicación, creada con tus colores."
-          motivo={motivoIA}
-          muestra={
-            <Tira>
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  className="grid aspect-[4/5] w-full place-items-center rounded-md bg-gradient-to-br from-coral/50 via-sol/40 to-cielo/50 text-tinta/70"
-                >
-                  <Icono nombre="foto" className="size-4" />
-                </span>
-              ))}
-            </Tira>
-          }
-        >
-          <p className="mt-3 text-[13px]">
-            Se crean solo para las publicaciones (no historias). Usa {publicaciones === 1 ? "1" : `hasta ${publicaciones}`} de tus fondos
-            con IA del mes. Si alguno no sale, esa pieza queda con un fondo de diseño.
-          </p>
-          <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl bg-realce p-3 text-sm">
-            <input
-              type="checkbox"
-              checked={confirmaIA}
-              onChange={(e) => setConfirmaIA(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 accent-[var(--coral)]"
-            />
-            <span className="font-semibold">
-              Sí, quiero usar {publicaciones === 1 ? "1 fondo" : `hasta ${publicaciones} fondos`} con IA de este mes
-            </span>
-          </label>
-        </Tarjeta>
       </div>
     </VentanaDelMes>
   );

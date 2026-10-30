@@ -9,10 +9,13 @@ import type { PreferenciaFondo } from "@/lib/fondos/elegir";
 import type { Categoria } from "@/lib/fondos/tipos";
 import { crearFondoIA, ordenarFotosIA } from "@/lib/medios";
 import { memoriaDe } from "@/lib/memoria";
-import { horarioSugerido } from "@/lib/piezas";
+import { horarioSugerido, quedanFondosIA } from "@/lib/piezas";
 import { historiaDelPlan, type HistoriaPlan, type Idea } from "@/lib/propuesta";
 import { nuevoId } from "@/lib/texto";
 import { PLANES, type Formato, type ModoPlacas, type Pieza } from "@/lib/tipos";
+
+// Cuántos fondos únicos con IA pone Posty solo por mes en el plan Imparable (≈ USD 0,005 cada uno).
+export const MAX_FONDOS_IA_MES = 4;
 
 // Paso 3 de "Completar el mes": arma una por una las piezas de la propuesta aprobada (primero las
 // publicaciones y el reel con el enfoque acordado, después las historias que las acompañan). Vive en el
@@ -91,13 +94,15 @@ export function useArmadoDelMes(alAvisar?: (aviso: string) => void) {
     const fotos = modo === "fotos" && PLANES[actual.plan].fotosPropias ? (actual.fotos ?? []) : [];
     const preferencia: PreferenciaFondo | undefined =
       modo === "liso" ? { liso: true } : modo === "diseno" && datos.categoria ? { categoria: datos.categoria } : undefined;
-    const conIA = modo === "ia" && PLANES[actual.plan].fotosPropias;
+    // Fondos únicos con IA: ya no se eligen aparte. Dentro de «Fondos de diseño», en el plan Imparable, Posty pone uno solo en
+    // las publicaciones especiales (las que marca la IA) y en las portadas de carrusel, hasta MAX_FONDOS_IA_MES por mes.
+    const conIA = modo === "diseno" && PLANES[actual.plan].fotosPropias;
+    const pedidosIA = new Set<string>(); // ids de piezas a las que ya se les pidió fondo con IA en esta corrida
+    const cupoIA = (mes: string) => quedanFondosIA(locales, pedidosIA, mes, MAX_FONDOS_IA_MES);
     const memoriaMax = datos.ahorro ? 20 : 80;
     // Fondos con IA: se piden de a uno, en cola, mientras el texto de las demás piezas sigue armándose.
     let cola: Promise<void> = Promise.resolve();
     let sinIA = false; // tope alcanzado o servicio no disponible: no se insiste
-    let fallidos = 0;
-    let avisoTope: string | null = null;
 
     function fondoConIA(pieza: Pieza) {
       cola = cola.then(async () => {
@@ -110,9 +115,7 @@ export function useArmadoDelMes(alAvisar?: (aviso: string) => void) {
           if (!r.ok) {
             if (r.motivo === "tope" || r.motivo === "no-disponible") {
               sinIA = true;
-              avisoTope = r.motivo === "tope" ? "Llegaste al tope de fondos con IA de este mes." : "Los fondos con IA no están disponibles ahora.";
             }
-            fallidos++;
             return;
           }
           // Se parte de la pieza como está ahora (la persona pudo tocarla mientras tanto).
@@ -123,7 +126,7 @@ export function useArmadoDelMes(alAvisar?: (aviso: string) => void) {
           const i = locales.findIndex((p) => p.id === pieza.id);
           if (i >= 0) locales[i] = conFondo;
         } catch {
-          fallidos++;
+          // sin fondo con IA: queda el de diseño
         }
       });
     }
@@ -212,13 +215,19 @@ export function useArmadoDelMes(alAvisar?: (aviso: string) => void) {
         }
         // Sin foto propia, la pieza lleva un fondo de código elegido para el mes, con el texto ajustado a él.
         if (nueva && !nueva.contenido.imagen) {
-          const diseno = await disenoNuevo(nueva, actual, fondosDelMes(locales, nueva.fecha), preferencia);
+          // Sin estilo elegido a mano, manda el que la IA sugirió para esta pieza (si sugirió uno).
+          const estilo = nueva.contenido.estiloFondo as Categoria | undefined;
+          const diseno = await disenoNuevo(nueva, actual, fondosDelMes(locales, nueva.fecha), preferencia ?? (estilo ? { categoria: estilo } : undefined));
           if (diseno) nueva = { ...nueva, contenido: { ...nueva.contenido, diseno } };
         }
         if (nueva) {
           guardarPieza(nueva, "planificada");
           locales.push(nueva);
-          if (conIA && esPublicacion(nueva.formato) && !nueva.contenido.imagen) fondoConIA(nueva);
+          const mes = nueva.fecha.slice(0, 7);
+          if (conIA && esPublicacion(nueva.formato) && !nueva.contenido.imagen && (nueva.contenido.imagenUnica || nueva.formato === "carrusel") && cupoIA(mes)) {
+            pedidosIA.add(nueva.id);
+            fondoConIA(nueva);
+          }
         }
         // Una historia sin publicación de base se da por resuelta para no trabar el resto.
         actualizar({ hechas: { ...estado.current.hechas, [tarea.clave]: nueva?.id ?? "" } });
@@ -236,16 +245,8 @@ export function useArmadoDelMes(alAvisar?: (aviso: string) => void) {
 
     // Los fondos con IA se terminan de pedir antes de dar el armado por cerrado.
     await cola;
-    const partes: string[] = [];
-    if (avisoTope) partes.push(avisoTope);
-    if (fallidos > 0) {
-      partes.push(
-        `${fallidos} ${fallidos === 1 ? "publicación quedó" : "publicaciones quedaron"} con su fondo de diseño porque no pudimos crear el fondo con IA.`,
-      );
-    }
-    const aviso = partes.length > 0 ? partes.join(" ") : null;
-    actualizar({ enCurso: false, aviso });
-    if (aviso) alAvisarVivo.current?.(aviso);
+    // Son un extra que pone Posty solo: si alguno no sale, la pieza queda con su fondo de diseño y no hace falta avisar.
+    actualizar({ enCurso: false, aviso: null });
   }
 
   function iniciar(ideas: Idea[], historias: HistoriaPlan[], contexto: ContextoMes | undefined, opciones: Opciones) {

@@ -28,13 +28,20 @@ describe("palabra resaltada", () => {
 });
 
 describe("salida de la IA", () => {
-  const base = { titulo: "Tu mes de contenido", resaltado: "contenido", bajada: "", cierre: "", texto: "", hashtags: [], puntos: [{ titulo: "Uno", texto: "a\nb", rotulo: " paso 1 " }, { titulo: "Dos", texto: " ", rotulo: "" }] };
+  const base = { titulo: "Tu mes de contenido", resaltado: "contenido", estilo: "", imagenUnica: false, bajada: "", cierre: "", texto: "", hashtags: [], puntos: [{ titulo: "Uno", texto: "a\nb", rotulo: " paso 1 " }, { titulo: "Dos", texto: " ", rotulo: "" }] };
   it("conserva el resaltado y el rótulo (solo en carrusel) y descarta lo vacío", () => {
     const c = limpiar(base, "carrusel");
     expect(c.resaltado).toBe("contenido");
     expect(c.puntos[0]).toEqual({ titulo: "Uno", texto: "a\nb", rotulo: "PASO 1" });
     expect(c.puntos[1]).toEqual({ titulo: "Dos" });
     expect(limpiar(base, "post").puntos[0]).not.toHaveProperty("rotulo");
+  });
+  it("guarda el estilo de fondo solo si existe y la imagen única solo en publicaciones", () => {
+    const c = limpiar({ ...base, estilo: "elegante", imagenUnica: true }, "carrusel");
+    expect(c.estiloFondo).toBe("elegante");
+    expect(c.imagenUnica).toBe(true);
+    expect(limpiar({ ...base, estilo: "inventado", imagenUnica: true }, "historia")).not.toHaveProperty("estiloFondo");
+    expect(limpiar({ ...base, imagenUnica: true }, "historia")).not.toHaveProperty("imagenUnica");
   });
   it("descarta el resaltado si la palabra no está en el título", () => {
     expect(limpiar({ ...base, resaltado: "otra" }, "post")).not.toHaveProperty("resaltado");

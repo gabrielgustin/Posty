@@ -126,6 +126,10 @@ export interface Punto {
 
 export interface Contenido {
   titulo: string;
+  // Lo que la IA sugiere para el diseño al armar la pieza: el estilo de fondo que mejor acompaña al tema (una categoría de
+  // lib/fondos) y si es una publicación especial que merece una imagen única con IA. Solo se usan al armarla.
+  estiloFondo?: string;
+  imagenUnica?: boolean;
   // Una palabra del título que se destaca con marcador (la que da el giro). Opcional: sin ella, el título va liso.
   resaltado?: string;
   bajada: string;

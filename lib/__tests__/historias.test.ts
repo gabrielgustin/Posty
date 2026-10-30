@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escenasDe, guionDe, laminasDe } from "@/lib/piezas";
+import { escenasDe, guionDe, laminasDe, quedanFondosIA } from "@/lib/piezas";
 import { historiaDelPlan, planDeHistorias, type BaseHistoria, type HistoriaPlan } from "@/lib/propuesta";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import type { Hueco } from "@/lib/planificador";
@@ -62,5 +62,16 @@ describe("historia con encuesta", () => {
     const bases: BaseHistoria[] = [{ id: "a", tema: "Divorcio", fecha: "2026-10-20" }];
     const tipos = planDeHistorias(historias("2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29"), bases).map((h) => h.tipo);
     expect(tipos).toContain("encuesta");
+  });
+});
+
+describe("fondos con IA automáticos", () => {
+  const pieza = (id: string, fecha: string, ia = false) =>
+    ({ id, fecha, contenido: ia ? { diseno: { fondo: { tipo: "ia" } } } : {} }) as unknown as Pick<Pieza, "id" | "fecha" | "contenido">;
+  it("cuenta las que ya tienen y las pedidas, sin contarlas dos veces y solo del mes", () => {
+    const piezas = [pieza("a", "2026-11-02", true), pieza("b", "2026-11-05"), pieza("c", "2026-11-09"), pieza("z", "2026-10-30", true)];
+    expect(quedanFondosIA(piezas, new Set(["b"]), "2026-11", 3)).toBe(true);
+    expect(quedanFondosIA(piezas, new Set(["b", "c"]), "2026-11", 3)).toBe(false);
+    expect(quedanFondosIA([pieza("a", "2026-11-02", true)], new Set(["a"]), "2026-11", 2)).toBe(true);
   });
 });
