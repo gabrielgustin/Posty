@@ -72,6 +72,7 @@ export function PropuestaDelMes(props: Propiedades) {
       : [{ rol: "asistente", texto: usted ? "Retomamos la propuesta que estaba armando. Puede seguir ajustándola." : "Retomamos la propuesta que estabas armando. Podés seguir ajustándola." }],
   );
   const [texto, setTexto] = useState("");
+  const [chatAbierto, setChatAbierto] = useState(false);
   const [pensando, setPensando] = useState<"todo" | string | null>(nueva ? "todo" : null);
   // Lo que la IA va avanzando mientras arma o ajusta la propuesta.
   const [avance, setAvance] = useState<AvanceIA | null>(null);
@@ -117,7 +118,10 @@ export function PropuestaDelMes(props: Propiedades) {
     if ((pensando && !primera) || (instruccion !== undefined && !limpio)) return;
     const n = ++pedido.current;
     const previa = charla.filter((m) => !m.error);
-    if (limpio) setCharla((c) => [...c, { rol: "usuario", texto: limpio }]);
+    if (limpio) {
+      setChatAbierto(true);
+      setCharla((c) => [...c, { rol: "usuario", texto: limpio }]);
+    }
     setTexto("");
     setEditando(null);
     setPensando(foco);
@@ -263,7 +267,9 @@ export function PropuestaDelMes(props: Propiedades) {
         </>
       }
     >
-
+      {/* En pantallas anchas el chat es una columna a la derecha; en las chicas, un panel que se abre y se cierra. */}
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-5" aria-busy={ocupada}>
           {pensando === "todo" && charla.length === 0 ? (
             <div className="space-y-4">
@@ -380,13 +386,37 @@ export function PropuestaDelMes(props: Propiedades) {
             {usted ? "Toque una idea para cambiar el tema, el enfoque, el día o el formato." : "Tocá una idea para cambiar el tema, el enfoque, el día o el formato."}
           </p>
         )}
+        </div>
         {ia !== false && (
-          <section aria-label="Pedile cambios al asistente" className="border-t border-linea bg-fondo/60 px-4 pt-3 sm:px-7">
+          <button
+            type="button"
+            aria-expanded={chatAbierto}
+            onClick={() => setChatAbierto((v) => !v)}
+            className="flex min-h-12 items-center justify-between gap-3 border-t border-linea bg-fondo/60 px-4 text-sm font-semibold sm:px-7 lg:hidden"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Icono nombre="generar" className="size-4" />
+              Pedile cambios a la IA
+            </span>
+            <span aria-hidden="true">{chatAbierto ? "Cerrar" : "Abrir"}</span>
+          </button>
+        )}
+        {ia !== false && (
+          <section
+            aria-label="Pedile cambios al asistente"
+            className={`flex-col border-t border-linea bg-fondo/60 px-4 pt-3 sm:px-7 lg:flex lg:w-[380px] lg:shrink-0 lg:border-l lg:border-t-0 lg:px-5 lg:py-4 ${chatAbierto ? "flex" : "hidden"}`}
+          >
+            <h3 className="mb-2 hidden text-sm font-semibold lg:block">Pedile cambios a la IA</h3>
+            {charla.length === 0 && (
+              <p className="mb-3 text-sm text-suave">
+                Escribile lo que quieras cambiar de la propuesta: un tema, un día, un formato. Por ejemplo, «cambiá el del 14 por la promo de primavera».
+              </p>
+            )}
             {charla.length > 0 && (
-              <div className="mb-2.5 max-h-36 space-y-2 overflow-y-auto" aria-live="polite">
-                {charla.slice(-4).map((m, i) => (
+              <div className="mb-2.5 max-h-40 space-y-2 overflow-y-auto lg:max-h-none lg:flex-1" aria-live="polite">
+                {charla.slice(-12).map((m, i, vistas) => (
                   <p
-                    key={charla.length - 4 + i}
+                    key={charla.length - vistas.length + i}
                     className={`w-fit max-w-[92%] rounded-2xl px-3.5 py-2 text-sm leading-snug ${
                       m.rol === "usuario"
                         ? "ml-auto rounded-br-md bg-tinta text-fondo"
@@ -433,7 +463,7 @@ export function PropuestaDelMes(props: Propiedades) {
                   }
                 }}
                 disabled={ia === null}
-                placeholder={usted ? "Pídale un cambio: «cambie el del 14 por la promo de primavera»" : "Pedí un cambio: «cambiá el del 14 por la promo de primavera»"}
+                placeholder={usted ? "Pídale un cambio" : "Pedí un cambio"}
                 aria-label="Pedido de cambios para la propuesta"
                 className={`${CAMPO} max-h-28 min-h-11 resize-none`}
               />
@@ -443,7 +473,7 @@ export function PropuestaDelMes(props: Propiedades) {
             </form>
           </section>
         )}
-
+      </div>
     </VentanaDelMes>
   );
 }
