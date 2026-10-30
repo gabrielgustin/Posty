@@ -40,3 +40,14 @@ describe("salida de la IA", () => {
     expect(limpiar({ ...base, resaltado: "otra" }, "post")).not.toHaveProperty("resaltado");
   });
 });
+
+import { CONTEXTO_VACIO, describirContexto } from "@/lib/contexto-mes";
+
+describe("contexto del mes en lista", () => {
+  it("las novedades, fechas y cosas a evitar llegan a la IA separadas con punto y coma", () => {
+    const t = describirContexto({ ...CONTEXTO_VACIO, novedades: "Nuevo local\nSumamos a Ana", fechas: "Cerramos del 20 al 25", evitar: "Precios\nLa mudanza" });
+    expect(t).toContain("quiere contar: Nuevo local; Sumamos a Ana");
+    expect(t).toContain("especiales: Cerramos del 20 al 25");
+    expect(t).toContain("aparezca este mes: Precios; La mudanza");
+  });
+});

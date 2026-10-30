@@ -151,16 +151,19 @@ export function temasDelContexto(c: ContextoMes | undefined): string[] {
 }
 
 // Texto para el pedido a la IA.
+// Los ítems de las listas se guardan uno por línea; a la IA le llegan separados con punto y coma.
+const enUnaLinea = (t: string) => t.split("\n").map((l) => l.trim()).filter(Boolean).join("; ");
+
 export function describirContexto(c: ContextoMes) {
   return [
     c.focos.length > 0 && `Lo que quiere lograr este mes: ${c.focos.join("; ")}`,
     c.tonos.length > 0 && `Cómo quiere sonar este mes (sin dejar de lado la voz de su perfil): ${c.tonos.join(", ")}`,
     c.tipos.length > 0 && `Tipos de contenido que le gustaría ver: ${c.tipos.join("; ")}`,
     c.llamados.length > 0 && `Qué quiere que haga la gente después de ver las piezas: ${c.llamados.join("; ")}`,
-    c.novedades && `Qué pasó o qué novedades quiere contar: ${c.novedades}`,
+    c.novedades && `Qué pasó o qué novedades quiere contar: ${enUnaLinea(c.novedades)}`,
     c.sumar && `Qué quiere sumar o destacar (cada línea es una pieza):\n${c.sumar}`,
-    c.fechas && `Fechas, promociones u horarios especiales: ${c.fechas}`,
-    c.evitar && `Qué NO quiere que aparezca este mes: ${c.evitar}`,
+    c.fechas && `Fechas, promociones u horarios especiales: ${enUnaLinea(c.fechas)}`,
+    c.evitar && `Qué NO quiere que aparezca este mes: ${enUnaLinea(c.evitar)}`,
   ]
     .filter(Boolean)
     .join("\n");
