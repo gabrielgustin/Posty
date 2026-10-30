@@ -34,7 +34,7 @@ const RUTAS = `Rutas que podés cambiar (cualquier otra se rechaza):
 - puntos.<n>.titulo, puntos.<n>.texto (n empieza en 0): texto de un punto. puntos: lista completa [{titulo, texto}] solo si cambian varios.
 - hashtags: lista completa (vacía para sacarlos).
 - elementos.<titulo|bajada|area|puntos|cierre|logo>.tamano: escala de 0.5 a 2 (1 es el tamaño de siempre; "más grande" ≈ ×1.25, "más chico" ≈ ×0.8).
-- elementos.<…>.alineacion: "izquierda", "centro" o "derecha". elementos.<…>.visible: true o false. Valen para la portada.
+- elementos.<…>.alineacion: "izquierda", "centro" o "derecha" (así se mueve de lugar, por ejemplo el logo). elementos.<…>.visible: true o false (false para sacar el logo o un texto, true para volver a mostrarlo). Valen para la portada.
 - colores.texto, colores.acento, colores.suave: color hexadecimal (#RRGGBB), o null para volver al de la paleta. El texto se ajusta solo para que se lea: no cambies colores salvo que lo pidan.
 - fondo.id: id de un fondo de la biblioteca, o "clasico" para volver al fondo de siempre de la marca.
 - fondo.params.<intensidad|escala|angulo|contraste>: número dentro del rango del fondo (solo si la placa ya tiene un fondo de la biblioteca o lo cambiás en el mismo pedido).
@@ -63,6 +63,7 @@ ${catalogo()}
 Cómo responder (JSON):
 - tipo "patch": operaciones con lo mínimo para cumplir el pedido y un mensaje corto en el trato de la marca que diga qué cambiaste. Los textos nuevos respetan la voz, los largos y las reglas del rubro; no cambies el tema de la pieza salvo que lo pidan.
 - tipo "aclaracion": si el pedido es ambiguo, imposible con estas rutas o pide datos que no tenés (precios, nombres, fechas que la marca no cargó), una pregunta breve. Nunca inventes datos. operaciones vacía.
+- tipo "rehacer": si piden rehacer o recrear la pieza entera, otra versión, otro enfoque o un texto totalmente nuevo (no un cambio puntual). operaciones vacía y un mensaje corto.
 - tipo "fondoIA": si piden un fondo o una imagen creada con IA (una foto que no existe, una ilustración). Poné en descripcionFondo qué pidieron y en fondos hasta 3 ids de la biblioteca que se acerquen.
 - explicito: true solo si el pedido nombra ese cambio de forma directa. Las rutas "editadas a mano" no se tocan salvo pedido explícito.
 - fondos y descripcionFondo van vacíos cuando no se usan.`;
@@ -87,9 +88,10 @@ Editado a mano (no tocar salvo pedido explícito): ${diseno.editadoAMano.length 
 Pedido: ${p.pedido}`;
 }
 
-export async function ajustarPieza(p: PedidoAjuste): Promise<RespuestaAjuste & { uso: Uso }> {
+// Sin sesión (la demostración) no se usa la IA: resuelven las reglas de ejemplo.
+export async function ajustarPieza(p: PedidoAjuste, conIA = true): Promise<RespuestaAjuste & { uso: Uso }> {
   const entrada = entradaDe(p.pieza, p.estudio);
-  if (!iaDisponible()) return { ...interpretar(p, entrada, ajusteDeEjemplo(p, entrada)).respuesta, uso: SIN_USO };
+  if (!conIA || !iaDisponible()) return { ...interpretar(p, entrada, ajusteDeEjemplo(p, entrada)).respuesta, uso: SIN_USO };
 
   let uso: Uso = SIN_USO;
   const mensajes: MensajeIA[] = [{ role: "user", content: mensajeDe(p, entrada) }];

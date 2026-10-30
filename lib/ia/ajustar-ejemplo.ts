@@ -33,6 +33,12 @@ export function ajusteDeEjemplo(p: PedidoAjuste, { contenido, diseno }: Entrada)
   const el = ELEMENTOS.find(([re]) => re.test(t))?.[1];
   const usados = diseno.fondo.tipo === "codigo" ? [diseno.fondo.id] : [];
 
+  if (/(rehac|recre|de nuevo|desde cero|otra version|otro enfoque|hacela nueva|nueva version)/.test(t))
+    return { tipo: "rehacer", mensaje: "Dale, la rehago entera.", operaciones: [], fondos: [], descripcionFondo: "" };
+
+  if (/logo/.test(t) && /(saca|quita|sin |borra|elimina|oculta)/.test(t)) return respuesta("Saqué el logo.", [op("elementos.logo.visible", false)]);
+  if (/logo/.test(t) && /(mostra|volve|pone|agrega)/.test(t) && !/(centr|derech|izquierd)/.test(t)) return respuesta("Volví a poner el logo.", [op("elementos.logo.visible", true)]);
+
   if (/(fondo|imagen|foto).*(con ia|inteligencia artificial|generad|ilustrac)/.test(t))
     return { tipo: "fondoIA", mensaje: "", operaciones: [], fondos: [], descripcionFondo: p.pedido.slice(0, 300) };
 

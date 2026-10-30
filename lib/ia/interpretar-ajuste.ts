@@ -31,10 +31,12 @@ export type RespuestaAjuste =
   | { tipo: "aclaracion"; mensaje: string; fondos?: string[] }
   // Pidió un fondo creado con IA: la pantalla ofrece crearlo (con `descripcion`) y, de alternativa, estos de la biblioteca.
   | { tipo: "fondoIA"; mensaje: string; descripcion: string; fondos: string[] }
+  // Pidió rehacer la pieza entera (otro enfoque, una versión nueva): lo resuelve el asistente que redacta de cero.
+  | { tipo: "rehacer"; mensaje: string }
   | { tipo: "error"; mensaje: string };
 
 export const EsquemaRespuestaModelo = z.object({
-  tipo: z.enum(["patch", "aclaracion", "fondoIA"]),
+  tipo: z.enum(["patch", "aclaracion", "fondoIA", "rehacer"]),
   // Mensaje corto para la persona: qué se cambió, o la pregunta.
   mensaje: z.string().max(400),
   operaciones: z.array(Operacion).max(20),
@@ -65,6 +67,7 @@ const nombres = (ids: string[]) => ids.map((id) => fondoPorId(id)?.nombre ?? id)
 // Convierte lo que devolvió el modelo (o el intérprete de ejemplo) en la respuesta para la pantalla,
 // validando el patch contra el documento real. Devuelve también los errores, para reintentar.
 export function interpretar(p: PedidoAjuste, entrada: Entrada, r: RespuestaModelo): { respuesta: RespuestaAjuste; errores: string[] } {
+  if (r.tipo === "rehacer") return { respuesta: { tipo: "rehacer", mensaje: r.mensaje || "Dale, la rehago entera." }, errores: [] };
   if (r.tipo === "aclaracion") return { respuesta: { tipo: "aclaracion", mensaje: r.mensaje, fondos: r.fondos.filter((id) => fondoPorId(id)) }, errores: [] };
   if (r.tipo === "fondoIA") {
     const fondos = sugeridos(p, r.fondos);

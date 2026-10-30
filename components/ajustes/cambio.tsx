@@ -60,6 +60,10 @@ export function useCambio(opciones?: {
         setEstado({ propuesta: null, aclaracion: null, fondoIA: { piezaId: pieza.id, mensaje: r.mensaje, descripcion: r.descripcion, fondos: r.fondos }, trabajando: false, error: null });
         return true;
       }
+      if (r.tipo === "rehacer") {
+        setEstado({ propuesta: null, aclaracion: { piezaId: pieza.id, mensaje: "Para rehacerla entera, usá «Corregir con el asistente» en Aprobación." }, trabajando: false, error: null });
+        return true;
+      }
       if (r.tipo === "error") throw new Error(r.mensaje);
       const aplicado = await aplicarPatchMedido(pieza, estudio, r.patch);
       if (!aplicado.ok) throw new Error("No pudimos aplicar ese cambio. La placa no cambió: probá decirlo de otra forma.");

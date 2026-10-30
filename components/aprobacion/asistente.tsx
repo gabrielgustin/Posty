@@ -10,7 +10,9 @@ import { Boton, CAMPO, Icono, Tarjeta } from "@/components/ui";
 import { revisar } from "@/lib/cumplimiento";
 import { fechaCorta } from "@/lib/fechas";
 import { imagenParaGuia } from "@/lib/fotos";
-import { consultarIA, conversarCon } from "@/lib/ia/cliente";
+import { consultarIA, conversarCon, pedirAjuste } from "@/lib/ia/cliente";
+import { aplicarPatchMedido, contenidoConFondoIA } from "@/lib/fondos/diseno";
+import { crearFondoIA } from "@/lib/medios";
 import { MAX_IMAGENES_GUIA, type Borrador, type Mensaje, type Origen } from "@/lib/ia/tipos";
 import { aprenderDelPedido } from "@/lib/ia/pautas";
 import { memoriaDe, sobreElMismoTema } from "@/lib/memoria";
@@ -28,7 +30,7 @@ const NOTA_ORIGEN: Partial<Record<Origen, string>> = {
   generico: "Texto de ejemplo general. Con la IA conectada se redacta a medida.",
 };
 
-export const CORRECCIONES = ["Hacelo más corto", "Más cercano", "Cambiá el título", "Otro enfoque", "Cambiá el cierre"];
+export const CORRECCIONES = ["Hacelo más corto", "Sacá el logo", "Logo al centro", "Cambiá el fondo", "Título más grande", "Rehacela entera"];
 
 // Asistente para corregir una pieza conversando (vive dentro de Aprobación). Al guardar, la pieza vuelve a "Para revisar"
 // como un cambio pedido, así siguen andando las métricas y lo que Posty aprende de los pedidos.
@@ -45,13 +47,13 @@ export function Asistente({
   alCerrar(): void;
   alCambiarSucio?(sucio: boolean): void; // hay pedidos sin guardar
 }) {
-  const { estudio, piezas, guardarPieza, guardarEstudio } = useEstudio();
+  const { estudio, piezas, guardarPieza, guardarEstudio, real } = useEstudio();
   const marca = estudio!;
   const memoria = useMemo(() => memoriaDe(piezas, editando.id), [piezas, editando.id]);
 
   const saludo = (): Burbuja => ({
     rol: "asistente",
-    texto: `Vamos a corregir “${editando.tema}” (${FORMATOS[editando.formato].toLowerCase()} del ${fechaCorta(editando.fecha)}). Decime qué querés cambiar y lo ajusto.`,
+    texto: `Vamos a corregir “${editando.tema}” (${FORMATOS[editando.formato].toLowerCase()} del ${fechaCorta(editando.fecha)}). Decime qué querés cambiar: un texto, el logo (sacarlo, moverlo o achicarlo), el fondo, los colores o rehacerla entera.`,
     sugerencias: CORRECCIONES,
   });
 
@@ -65,6 +67,8 @@ export function Asistente({
   const [origen, setOrigen] = useState<Origen | null>(null);
   const [texto, setTexto] = useState(textoInicial);
   const [pedidos, setPedidos] = useState<string[]>([]);
+  // Versiones anteriores de la pieza en esta conversación, para «Deshacer el último cambio».
+  const [anteriores, setAnteriores] = useState<Borrador[]>([]);
   const [saliendo, setSaliendo] = useState(false);
   const [adjuntas, setAdjuntas] = useState<string[]>([]);
   const [errorImagen, setErrorImagen] = useState("");
@@ -97,7 +101,32 @@ export function Asistente({
     setAdjuntas([]);
     setErrorImagen("");
     setPensando(true);
+    const responder = (texto: string, conPieza = false) => setMensajes([...charla, { rol: "asistente", texto, conPieza }]);
     try {
+      // Primero, el asistente de cambios: textos puntuales, logo (sacarlo, moverlo, achicarlo), colores, fondo, capa oscura…
+      // Con imágenes guía, o si piden rehacerla entera, la redacta de nuevo el asistente que escribe (más abajo).
+      if (!imagenes.length && pieza) {
+        const a = await pedirAjuste(marca, pieza, limpio).catch(() => ({ tipo: "rehacer" as const, mensaje: "" }));
+        if (a.tipo === "patch") {
+          const aplicado = await aplicarPatchMedido(pieza, marca, a.patch);
+          if (!aplicado.ok) return responder("No pude aplicar ese cambio. ¿Me lo decís de otra forma?");
+          setAnteriores((h) => [...h, borrador!]);
+          setBorrador({ ...borrador!, contenido: aplicado.contenido });
+          setOrigen(null);
+          return responder([a.mensaje, ...aplicado.avisos].filter(Boolean).join(" "), true);
+        }
+        if (a.tipo === "aclaracion" || a.tipo === "error") return responder(a.mensaje);
+        if (a.tipo === "fondoIA") {
+          if (!real || !PLANES[marca.plan].fotosPropias) return responder("Los fondos creados con IA son del plan Imparable. Si querés, te cambio el fondo por uno de la biblioteca: decime qué estilo te gusta.");
+          const f = await crearFondoIA(marca.id, pieza.id, pieza.formato, a.descripcion, { rubro: marca.rubro, colores: [marca.colores.primario, marca.colores.secundario, marca.colores.acento] });
+          if (!f.ok) return responder(f.aviso || "No pude crear el fondo esta vez. Probá describirlo de otra forma.");
+          const contenidoNuevo = await contenidoConFondoIA(pieza, marca, f.fondo);
+          setAnteriores((h) => [...h, borrador!]);
+          setBorrador({ ...borrador!, contenido: contenidoNuevo });
+          return responder("Listo: creé un fondo nuevo para la portada. Mirá cómo queda.", true);
+        }
+        // a.tipo === "rehacer": sigue abajo.
+      }
       const r = await conversarCon(
         marca,
         // Solo viajan las imágenes del último mensaje: las anteriores ya se tuvieron en cuenta.
@@ -105,8 +134,13 @@ export function Asistente({
         borrador,
         memoria,
       );
-      const cambio = !!r.borrador && JSON.stringify(r.borrador) !== JSON.stringify(borrador);
-      setBorrador(r.borrador);
+      // Al rehacer el texto se conserva el diseño de la pieza (fondo, logo, colores, posiciones) y su foto.
+      const nuevo = r.borrador && borrador
+        ? { ...r.borrador, contenido: { ...r.borrador.contenido, ...(borrador.contenido.diseno ? { diseno: borrador.contenido.diseno } : {}), ...(borrador.contenido.imagen && !r.borrador.contenido.imagen ? { imagen: borrador.contenido.imagen } : {}) } }
+        : r.borrador;
+      const cambio = !!nuevo && JSON.stringify(nuevo) !== JSON.stringify(borrador);
+      if (cambio && borrador) setAnteriores((h) => [...h, borrador]);
+      setBorrador(nuevo);
       if (cambio) setOrigen(r.origen);
       setMensajes([...charla, { rol: "asistente", texto: r.texto, sugerencias: r.sugerencias, conPieza: cambio }]);
     } catch (e) {
@@ -215,7 +249,7 @@ export function Asistente({
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)] xl:items-start">
         <Tarjeta
-          className={`flex h-[calc(100dvh-22rem)] min-h-[320px] flex-col overflow-hidden xl:h-[calc(100dvh-11rem)] ${vista === "chat" ? "" : "max-xl:hidden"}`}
+          className={`flex h-[calc(100dvh-22rem)] min-h-[320px] flex-col overflow-hidden xl:sticky xl:top-6 xl:h-[calc(100dvh-8rem)] ${vista === "chat" ? "" : "max-xl:hidden"}`}
         >
           <div className="flex-1 overflow-y-auto p-4 md:p-5">
             <div className="flex flex-col gap-3">
@@ -269,6 +303,20 @@ export function Asistente({
           </div>
 
           <div className="border-t border-linea p-3 md:p-4">
+            {anteriores.length > 0 && !pensando && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBorrador(anteriores.at(-1)!);
+                  setAnteriores((h) => h.slice(0, -1));
+                  setMensajes((m) => [...m, { rol: "asistente", texto: "Volví a la versión anterior." }]);
+                }}
+                className="toque mb-2 inline-flex items-center gap-1.5 text-sm text-suave underline underline-offset-4 hover:text-tinta"
+              >
+                <Icono nombre="rehacer" className="size-4 -scale-x-100" />
+                Deshacer el último cambio
+              </button>
+            )}
             {!pensando && ultimo?.rol === "asistente" && (ultimo.sugerencias?.length ?? 0) > 0 && (
               <div className="mb-2.5 flex flex-wrap gap-2">
                 {ultimo.sugerencias!.map((s) => (
