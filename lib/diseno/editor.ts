@@ -187,7 +187,7 @@ export function aplicarEdicion(borrador: Borrador, ops: Operacion[], ctx: Contex
 // --- La original ---------------------------------------------------------------------------------------
 
 export function capturarOriginal(b: Borrador): OriginalDiseno {
-  const { colores, oscurecer, disposicion, elementos, usuarioVisible } = b.contenido.diseno;
+  const { colores, oscurecer, disposicion, elementos, usuarioVisible, logoLibre } = b.contenido.diseno;
   const { titulo, bajada, cierre, puntos } = b.contenido;
   return structuredClone({
     colores,
@@ -195,6 +195,7 @@ export function capturarOriginal(b: Borrador): OriginalDiseno {
     disposicion,
     elementos,
     ...(usuarioVisible === undefined ? {} : { usuarioVisible }),
+    ...(logoLibre === undefined ? {} : { logoLibre }),
     area: b.area,
     titulo,
     bajada,
@@ -209,8 +210,9 @@ export const originalDe = (actual: Borrador, inicial: Borrador): OriginalDiseno 
 
 export function volverALaOriginal(actual: Borrador, inicial: Borrador): Borrador {
   const o = originalDe(actual, inicial);
-  const { usuarioVisible: _usuario, ...sinUsuario } = actual.contenido.diseno;
+  const { usuarioVisible: _usuario, logoLibre: _libre, ...sinUsuario } = actual.contenido.diseno;
   void _usuario;
+  void _libre;
   const diseno = validarDiseno({
     ...sinUsuario,
     colores: o.colores,
@@ -218,6 +220,7 @@ export function volverALaOriginal(actual: Borrador, inicial: Borrador): Borrador
     disposicion: o.disposicion,
     elementos: o.elementos,
     ...(o.usuarioVisible === undefined ? {} : { usuarioVisible: o.usuarioVisible }),
+    ...(o.logoLibre === undefined ? {} : { logoLibre: o.logoLibre }),
     editadoAMano: [],
     original: o,
   });

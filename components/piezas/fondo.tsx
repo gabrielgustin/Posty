@@ -38,6 +38,8 @@ export interface Estilo {
   // Variante (o color extra de la marca) elegida para el fondo clásico de la portada.
   variante?: Variante;
   color?: string;
+  // Si el logo va suelto: su punto en la portada (0 a 100 de izquierda a derecha y de arriba hacia abajo).
+  logoLibre?: { x: number; y: number };
   tam: (el: NombreElemento) => number;
   ver: (el: NombreElemento) => boolean;
   alineacion: (el: NombreElemento) => AlineacionDiseno;
@@ -56,6 +58,7 @@ export function estiloDe(contenido: Contenido): Estilo {
     oscurecer: d.fondo.tipo === "codigo" && !contenido.imagen ? 0 : d.oscurecer,
     variante: d.fondo.tipo === "clasico" ? d.fondo.variante : undefined,
     color: d.fondo.tipo === "clasico" ? d.fondo.color : undefined,
+    logoLibre: d.logoLibre ? { x: d.elementos.logo.x, y: d.elementos.logo.y } : undefined,
     tam: (el) => d.elementos[el].tamano,
     ver: (el) => d.elementos[el].visible,
     alineacion: (el) => d.elementos[el].alineacion,
@@ -68,6 +71,23 @@ export function alinear(a: AlineacionDiseno): React.CSSProperties {
 }
 
 // El logo se alinea como un bloque flexible; a la izquierda queda tal cual (sin envoltorio).
+// Logo suelto en un punto cualquiera de la portada, dentro de los márgenes de la placa (x e y de 0 a 100).
+export function LogoSuelto({ x, y, margenes, children }: { x: number; y: number; margenes: { izq: number; der: number; arr: number; abj: number }; children: React.ReactNode }) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        zIndex: 2,
+        left: `calc(${margenes.izq}px + (100% - ${margenes.izq + margenes.der}px) * ${x / 100})`,
+        top: `calc(${margenes.arr}px + (100% - ${margenes.arr + margenes.abj}px) * ${y / 100})`,
+        transform: `translate(-${x}%, -${y}%)`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function AlinearLogo({ alineacion, children }: { alineacion: AlineacionDiseno; children: React.ReactNode }) {
   if (alineacion === "izquierda") return children;
   return <div style={{ display: "flex", justifyContent: alineacion === "centro" ? "center" : "flex-end" }}>{children}</div>;

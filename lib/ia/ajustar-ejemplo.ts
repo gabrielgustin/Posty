@@ -36,6 +36,14 @@ export function ajusteDeEjemplo(p: PedidoAjuste, { contenido, diseno }: Entrada)
   if (/(rehac|recre|de nuevo|desde cero|otra version|otro enfoque|hacela nueva|nueva version)/.test(t))
     return { tipo: "rehacer", mensaje: "Dale, la rehago entera.", operaciones: [], fondos: [], descripcionFondo: "" };
 
+  if (/logo/.test(t) && /(arriba|abajo|centro|medio|izquierd|derech|esquina|mas arriba|mas abajo)/.test(t)) {
+    const actual = diseno.elementos.logo;
+    const libre = diseno.logoLibre ? actual : { x: 0, y: 0 };
+    // «Al centro» es centrado en horizontal (mantiene la altura); «en el medio de la placa» también en vertical.
+    const x = /izquierd/.test(t) ? 0 : /derech/.test(t) ? 100 : /(centro|medio)/.test(t) ? 50 : libre.x;
+    const y = /mas arriba/.test(t) ? Math.max(0, libre.y - 10) : /mas abajo/.test(t) ? Math.min(100, libre.y + 10) : /arriba/.test(t) ? 0 : /abajo/.test(t) ? 100 : /medio/.test(t) ? 50 : libre.y;
+    return respuesta("Moví el logo.", [op("elementos.logo.x", x), op("elementos.logo.y", y)]);
+  }
   if (/logo/.test(t) && /(saca|quita|sin |borra|elimina|oculta)/.test(t)) return respuesta("Saqué el logo.", [op("elementos.logo.visible", false)]);
   if (/logo/.test(t) && /(mostra|volve|pone|agrega)/.test(t) && !/(centr|derech|izquierd)/.test(t)) return respuesta("Volví a poner el logo.", [op("elementos.logo.visible", true)]);
 

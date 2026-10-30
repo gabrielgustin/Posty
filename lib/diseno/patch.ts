@@ -132,6 +132,7 @@ function aplicarUna(
     if (prop === "alineacion") {
       if (valor !== "izquierda" && valor !== "centro" && valor !== "derecha") return `${ruta}: tiene que ser izquierda, centro o derecha`;
       e.alineacion = valor;
+      if (el === "logo") d.logoLibre = false; // alinearlo lo devuelve a su lugar de siempre
     } else if (prop === "visible") {
       if (typeof valor !== "boolean") return `${ruta}: tiene que ser verdadero o falso`;
       e.visible = valor;
@@ -141,8 +142,9 @@ function aplicarUna(
       const acotado = enRango(valor, r);
       if (acotado !== valor) avisos.push(prop === "tamano" ? (valor > r.max ? "Lo agrandamos al máximo que entra en la placa." : "Lo achicamos al mínimo que se sigue leyendo.") : "Ajustamos la posición para que no se salga de la placa.");
       e[prop as "tamano" | "x" | "y" | "ancho"] = acotado;
-      // Mover algo deja la portada en posición libre (la dibuja el editor).
-      if (prop !== "tamano") d.disposicion = "libre";
+      // Mover un texto deja la portada en posición libre (la dibuja el editor); el logo se mueve solo, en cualquier punto.
+      if (el === "logo" && (prop === "x" || prop === "y")) d.logoLibre = true;
+      else if (prop !== "tamano") d.disposicion = "libre";
     }
     d.elementos = { ...d.elementos, [el]: e };
     return null;

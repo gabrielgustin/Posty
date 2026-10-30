@@ -237,3 +237,22 @@ describe("respuesta del modelo", () => {
     expect(entradaDe(pedido.pieza, estudio).diseno).toEqual(disenoPorDefecto(pedido.pieza, estudio));
   });
 });
+
+describe("logo suelto", () => {
+  const entrada = () => {
+    const contenido = { titulo: "Hola", bajada: "", puntos: [], cierre: "", texto: "", hashtags: [] } as never;
+    return { contenido, diseno: disenoPorDefecto({ id: "p1", formato: "post", contenido } as never, estudio as never) };
+  };
+  it("mover el logo con x e y lo deja suelto y no toca la disposición de los textos", () => {
+    const r = aplicarPatch(entrada(), { operaciones: [{ ruta: "elementos.logo.x", valor: 100, explicito: true }, { ruta: "elementos.logo.y", valor: 0, explicito: true }] }, { estudio: estudio as never, formato: "post" });
+    expect(r.ok && r.diseno.logoLibre).toBe(true);
+    expect(r.ok && r.diseno.elementos.logo).toMatchObject({ x: 100, y: 0 });
+    expect(r.ok && r.diseno.disposicion).toBe("plantilla");
+  });
+  it("alinearlo lo devuelve a su lugar de siempre", () => {
+    const suelto = aplicarPatch(entrada(), { operaciones: [{ ruta: "elementos.logo.x", valor: 50, explicito: true }, { ruta: "elementos.logo.y", valor: 50, explicito: true }] }, { estudio: estudio as never, formato: "post" });
+    if (!suelto.ok) throw new Error("no aplicó");
+    const vuelto = aplicarPatch({ contenido: suelto.contenido, diseno: suelto.diseno }, { operaciones: [{ ruta: "elementos.logo.alineacion", valor: "centro", explicito: true }] }, { estudio: estudio as never, formato: "post" });
+    expect(vuelto.ok && vuelto.diseno.logoLibre).toBe(false);
+  });
+});

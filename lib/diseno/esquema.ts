@@ -112,6 +112,7 @@ export const Original = z.object({
   disposicion: Disposicion,
   elementos: Elementos,
   usuarioVisible: z.boolean().optional(),
+  logoLibre: z.boolean().optional(),
   area: z.string().max(200),
   titulo: z.string().max(300),
   bajada: z.string().max(400),
@@ -129,6 +130,9 @@ export const EsquemaDiseno = z.object({
   editadoAMano: z.array(Ruta).max(100),
   // Mostrar el @usuario de la marca en la placa. Sin valor, se muestra (como siempre).
   usuarioVisible: z.boolean().optional(),
+  // El logo va suelto en cualquier punto de la portada: usa elementos.logo.x / .y (0 a 100, de izquierda a derecha y de
+  // arriba hacia abajo, dentro de los márgenes de la placa). Sin valor, va alineado como siempre.
+  logoLibre: z.boolean().optional(),
   // La placa tal como se armó, para volver a ella desde el editor. La guarda el editor al primer guardado.
   original: Original.optional(),
 });

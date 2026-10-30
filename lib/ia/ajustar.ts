@@ -34,14 +34,15 @@ const RUTAS = `Rutas que podés cambiar (cualquier otra se rechaza):
 - puntos.<n>.titulo, puntos.<n>.texto (n empieza en 0): texto de un punto. puntos: lista completa [{titulo, texto}] solo si cambian varios.
 - hashtags: lista completa (vacía para sacarlos).
 - elementos.<titulo|bajada|area|puntos|cierre|logo>.tamano: escala de 0.5 a 2 (1 es el tamaño de siempre; "más grande" ≈ ×1.25, "más chico" ≈ ×0.8).
-- elementos.<…>.alineacion: "izquierda", "centro" o "derecha" (así se mueve de lugar, por ejemplo el logo). elementos.<…>.visible: true o false (false para sacar el logo o un texto, true para volver a mostrarlo). Valen para la portada.
+- elementos.logo.x y elementos.logo.y: el logo suelto en CUALQUIER punto de la portada, en porcentaje: x de 0 (izquierda) a 100 (derecha), y de 0 (arriba) a 100 (abajo), siempre dentro de los márgenes. Siempre pedí las dos juntas. "Arriba a la derecha" = x 100, y 0; "arriba a la izquierda" = x 0, y 0; "abajo a la derecha" = x 100, y 100; "centrado" o "al centro" = x 50 sin cambiar la y; "en el medio de la placa" = x 50, y 50; "un poco más abajo" = sumá ~10 a la y actual; "pegado al borde" = 0 o 100. Si el pedido es solo izquierda, centro o derecha de siempre, usá la alineación.
+- elementos.<…>.alineacion: "izquierda", "centro" o "derecha" (para el logo lo devuelve a su lugar de siempre, arriba). elementos.<…>.visible: true o false (false para sacar el logo o un texto, true para volver a mostrarlo). Valen para la portada.
 - colores.texto, colores.acento, colores.suave: color hexadecimal (#RRGGBB), o null para volver al de la paleta. El texto se ajusta solo para que se lea: no cambies colores salvo que lo pidan.
 - fondo.id: id de un fondo de la biblioteca, o "clasico" para volver al fondo de siempre de la marca.
 - fondo.params.<intensidad|escala|angulo|contraste>: número dentro del rango del fondo (solo si la placa ya tiene un fondo de la biblioteca o lo cambiás en el mismo pedido).
 - fondo.variante: "primario", "secundario" o "fondo": qué color de la marca domina el fondo.
 - oscurecer: capa oscura de 0 a 0.9 sobre el fondo (para "más oscuro" o para que se lea mejor una foto).
 - imagen: null para quitar la foto propia (solo si lo piden; si no, la foto se queda).
-No uses elementos.<…>.x, .y ni .ancho: las posiciones libres llegan con el editor manual.`;
+Para los textos no uses x, y ni ancho (las posiciones libres de los textos llegan con el editor manual); el logo sí se puede mover con x e y.`;
 
 function sistema(m: MarcaAjuste, formato: Formato) {
   return `Sos el diseñador y redactor de Posty. La persona mira una placa de Instagram ya armada y pide un cambio. No rehacés la pieza: devolvés solo las operaciones mínimas que cumplen el pedido.

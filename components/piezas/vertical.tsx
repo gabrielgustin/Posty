@@ -5,7 +5,7 @@ import type { Escena } from "@/lib/piezas";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, FuentesPropias, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
 import { ajusteLibre } from "./libre";
-import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo, TituloResaltado, Vinietas } from "./fondo";
+import { alinear, AlinearLogo, LogoSuelto, Capa, conColores, estiloDe, FondoDeCodigo, TituloResaltado, Vinietas } from "./fondo";
 import { lineasDe } from "@/lib/resaltado";
 import { tamanioTitulo } from "./post";
 
@@ -102,9 +102,17 @@ export function EscenaVertical({
       )}
       {portada && !codigo && !sobreVideo && <Capa opacidad={e.oscurecer} />}
 
+      {portada && e.ver("logo") && e.logoLibre && (
+        <LogoSuelto x={e.logoLibre.x} y={e.logoLibre.y} margenes={{ izq: 96, der: 96, arr: 270, abj: 330 }}>
+          <div style={entra()}>
+            <LogoEstudio estudio={estudio} alto={76 * e.tam("logo")} color={p.texto} sobre={p.fondo} />
+          </div>
+        </LogoSuelto>
+      )}
+
       {portada && (
         <div style={{ position: "relative" }}>
-          {e.ver("logo") && (
+          {e.ver("logo") && !e.logoLibre && (
             <div style={entra()}>
               <AlinearLogo alineacion={e.alineacion("logo")}>
                 <LogoEstudio estudio={estudio} alto={76 * e.tam("logo")} color={p.texto} sobre={p.fondo} />

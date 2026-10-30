@@ -4,7 +4,7 @@ import { fuentes, paleta } from "@/lib/marca";
 import type { Estudio, Pieza } from "@/lib/tipos";
 import { FondoFoto, FuentesPropias, LogoEstudio, PlacaPropia, SOBRE_FOTO, Simbolo } from "./base";
 import { ajusteLibre, margenesDeBloque } from "./libre";
-import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo, TituloResaltado, Vinietas } from "./fondo";
+import { alinear, AlinearLogo, Capa, conColores, estiloDe, FondoDeCodigo, LogoSuelto, TituloResaltado, Vinietas } from "./fondo";
 import { lineasDe } from "@/lib/resaltado";
 import { POST, tamanioTitulo } from "./post";
 
@@ -89,10 +89,15 @@ export function LaminaCarrusel({
           </div>
         )}
         {!codigo && <Capa opacidad={e.oscurecer} />}
-        {e.ver("logo") && (
+        {e.ver("logo") && !e.logoLibre && (
           <AlinearLogo alineacion={e.alineacion("logo")}>
             <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} sobre={p.fondo} />
           </AlinearLogo>
+        )}
+        {e.ver("logo") && e.logoLibre && (
+          <LogoSuelto x={e.logoLibre.x} y={e.logoLibre.y} margenes={{ izq: 88, der: 88, arr: 88, abj: 88 }}>
+            <LogoEstudio estudio={estudio} alto={64 * e.tam("logo")} color={p.texto} sobre={p.fondo} />
+          </LogoSuelto>
         )}
         <div style={{ position: "relative", ...margenesDeBloque(libre.zona, { marginTop: "auto", marginBottom: 90 }, 60), ...alinear(e.alineacion("titulo")) }}>
           {e.ver("area") && (
