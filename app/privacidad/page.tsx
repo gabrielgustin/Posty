@@ -65,7 +65,12 @@ export default function Privacidad() {
           <li>Alojamiento y base de datos: Vercel y Supabase.</li>
           <li>
             Inteligencia artificial: el perfil de tu marca y el pedido de contenido se envían al proveedor de IA (Anthropic)
-            para generar los textos.
+            para generar los textos, a través de OpenRouter. Si le pedís a Posty que lea el sitio web de tu marca, el texto
+            público de ese sitio se envía al mismo proveedor para extraer los datos de tu perfil.
+          </li>
+          <li>
+            Fondos e imágenes con IA: la descripción del fondo (sin datos personales) se envía a fal.ai para crear la
+            imagen.
           </li>
           <li>Pagos: Mercado Pago.</li>
         </ul>
