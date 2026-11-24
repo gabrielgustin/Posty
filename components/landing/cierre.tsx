@@ -38,7 +38,7 @@ export function Pie() {
 
       <div className="border-t border-linea">
         <div className="mx-auto flex max-w-6xl items-center justify-center gap-3 px-5 py-5 text-sm text-suave md:px-8">
-          <span>Powered by</span>
+          <span>Desarrollado por</span>
           <a
             href="https://www.autogestiva.com.ar"
             target="_blank"
@@ -46,9 +46,8 @@ export function Pie() {
             aria-label="Autogestiva (se abre en una pestaña nueva)"
             className="transition hover:opacity-80"
           >
-            {/* Logo recoloreado a Tinta y recortado, para que acompañe la paleta de Posty. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/aliados/autogestiva-tinta.png" alt="Autogestiva" className="h-10 w-auto" />
+            {/* La A de Autogestiva toma el color del texto, así acompaña la paleta de Posty. */}
+            <svg viewBox="0 0 40 42" className="h-[1.3em] w-auto" role="img" aria-label="Autogestiva"><path d="M0 40 L15.5 0 H24.5 L40 40 H30.5 L20 13 L9.5 40 Z" fill="currentColor" /><path transform="translate(-4.4 -6) scale(1.2)" d="M19 22 V37.5 l3.9-3.7 2.9 6 2.8-1.4-2.9-5.9 h5.3z" fill="#f97316" /></svg>
           </a>
         </div>
       </div>
