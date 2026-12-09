@@ -137,7 +137,7 @@ export function Recorrido({ estudio, automatico }: { estudio: Estudio; automatic
           aria-modal="true"
           aria-labelledby="recorrido-titulo"
           aria-describedby="recorrido-texto"
-          className={`relative w-full animate-[subir_.22s_ease-out] rounded-3xl bg-panel p-6 shadow-2xl ${conFoco && !angosto ? "w-[22rem]" : "max-w-md"}`}
+          className={`relative animate-[subir_.22s_ease-out] rounded-3xl bg-panel p-6 shadow-2xl ${conFoco && !angosto ? "w-[22rem] max-w-[calc(100vw-18rem)]" : "w-full max-w-md"}`}
         >
           <p className="text-xs font-semibold uppercase tracking-wide text-coral-profundo" aria-live="polite">
             Paso {paso + 1} de {PASOS.length}
