@@ -1,4 +1,4 @@
-import { Seccion } from "./base";
+import { Resalte, Seccion } from "./base";
 import { NOMBRE } from "./contenido";
 import { Revelar } from "./efectos";
 
@@ -35,10 +35,14 @@ export function Comparacion() {
   return (
     <Seccion
       id="comparacion"
-      banda
+      fondo="blanco"
       escalonado
-      titulo="¿Quién hace qué cada mes?"
-      bajada={`${NOMBRE} hace el mismo trabajo que un community manager, con una cuota mucho más accesible.`}
+      etiqueta="¿Quién hace qué?"
+      titulo={
+        <>
+          El mismo trabajo de un community manager, <Resalte>con una cuota mucho más accesible.</Resalte>
+        </>
+      }
     >
       <div className="mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2">
         {OPCIONES.map((opcion, n) => {
@@ -47,14 +51,14 @@ export function Comparacion() {
               como="article"
               retraso={n * 110}
               key={opcion.id}
-              className={`flex flex-col rounded-3xl border bg-fondo p-6 md:p-7 ${
-                opcion.destacada ? "border-tinta shadow-xl shadow-black/5" : "border-linea"
+              className={`flex flex-col rounded-3xl border-2 bg-fondo p-6 md:p-7 ${
+                opcion.destacada ? "border-tinta shadow-[0_20px_40px_rgba(31,58,52,0.10)]" : "border-transparent"
               }`}
             >
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-lg tracking-tight">{opcion.nombre}</h3>
                 {opcion.destacada && (
-                  <span className="rounded-full bg-[var(--coral)] px-3 py-1 text-xs font-bold text-tinta">Más accesible</span>
+                  <span className="rounded-full bg-[var(--coral)] px-3 py-1 text-[13px] font-bold text-tinta">Más accesible</span>
                 )}
               </div>
 
@@ -77,7 +81,7 @@ export function Comparacion() {
                   return (
                     <li key={paso} className="flex items-center justify-between gap-3 border-t border-linea py-3 text-[15px]">
                       <span>{paso}</span>
-                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${etiqueta.chip}`}>
+                      <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-semibold ${etiqueta.chip}`}>
                         {etiqueta.texto}
                       </span>
                     </li>
