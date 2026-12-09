@@ -196,7 +196,23 @@ html:has(.landing) {
   }
 }
 
+/* Carrusel de Ejemplos: cada formato entra deslizándose desde la derecha. */
+.landing .formato-entra {
+  animation: formato-entra 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes formato-entra {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+/* Al cambiar de rubro, los colores de la ficha cambian con transición. */
+.landing .color-marca {
+  transition: background-color 0.45s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .landing .formato-entra,
   .landing .globo,
   .landing .punto-sol {
     animation: none;

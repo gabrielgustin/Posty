@@ -1,121 +1,115 @@
 "use client";
 
-import { useState } from "react";
-import { LogoEstudio } from "@/components/piezas/base";
+import dynamic from "next/dynamic";
+import { useRef, useState } from "react";
 import { fuentes, TIPOGRAFIAS } from "@/lib/marca";
-import { PLANES } from "@/lib/tipos";
-import { Seccion } from "./base";
+import { Resalte, Seccion } from "./base";
 import { EJEMPLOS, NOMBRE, type Ejemplo } from "./contenido";
-import { CarruselFeed, Historia, PublicacionFeed, Reel } from "./piezas";
 
 const TRATO = { vos: "De vos", usted: "De usted", tu: "De tú" };
 
-// En pantallas chicas la ficha va en dos columnas y estos bloques ocupan las dos.
-const ANCHO_COMPLETO = "col-span-2 lg:col-span-1";
+// El carrusel dibuja las piezas reales con las plantillas del panel: es lo más pesado de la página, así que se
+// carga aparte y después de que la página ya se ve. Mientras tanto queda el lugar reservado (sin saltos).
+const CarruselFormatos = dynamic(() => import("./carrusel-formatos").then((m) => m.CarruselFormatos), {
+  ssr: false,
+  loading: () => <div className="mx-auto aspect-[9/16] w-[min(72vw,300px)] rounded-2xl bg-realce" />,
+});
 
-function Dato({ nombre, className, children }: { nombre: string; className?: string; children: React.ReactNode }) {
-  return (
-    <div className={className}>
-      <p className="text-xs font-medium text-suave">{nombre}</p>
-      <div className="mt-2.5">{children}</div>
-    </div>
-  );
-}
-
-// Resumen del perfil de la marca: lo que el cliente carga una sola vez.
+// Lo que la marca carga una sola vez: colores, tipografía y forma de hablar. Los colores cambian con transición.
 function Ficha({ ejemplo }: { ejemplo: Ejemplo }) {
   const { marca, tono } = ejemplo;
   const { titulo, texto } = fuentes(marca);
   const nombres = [...new Set([marca.tipografia, marca.tipografiaTexto])].map((clave) => TIPOGRAFIAS[clave].nombre);
+  const colores = [marca.colores.primario, marca.colores.acento, marca.colores.fondo];
 
   return (
-    <div className="grid grid-cols-2 gap-6 rounded-2xl border border-linea bg-panel p-5 lg:grid-cols-[1.2fr_1fr_1fr_1fr] lg:items-center lg:p-6">
-      <div className={`rounded-xl p-4 ${ANCHO_COMPLETO}`} style={{ background: marca.colores.primario }}>
-        {ejemplo.logoCompleto ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={ejemplo.logoCompleto} alt={marca.nombre} style={{ height: 38, width: "auto" }} />
-        ) : (
-          <LogoEstudio estudio={marca} alto={38} color="#fff" />
-        )}
-      </div>
-      <Dato nombre="Colores">
-        <div className="flex gap-1.5">
-          {Object.values(marca.colores).map((color) => (
-            <span key={color} className="size-7 rounded-full ring-1 ring-black/10" style={{ background: color }} />
+    <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-5 text-sm">
+      <div>
+        <dt className="font-medium text-suave">Colores</dt>
+        <dd className="mt-2 flex gap-1.5">
+          {colores.map((color, i) => (
+            <span key={i} className="color-marca size-6 rounded-full ring-1 ring-black/10" style={{ background: color }} />
           ))}
-        </div>
-      </Dato>
-      <Dato nombre="Tipografía">
-        <p className="text-[15px] leading-7">
-          <span style={{ fontFamily: titulo, fontWeight: 700 }}>{nombres[0]}</span>
-          {nombres[1] && <span style={{ fontFamily: texto }}> y {nombres[1]}</span>}
-        </p>
-      </Dato>
-      <Dato nombre="Cómo habla" className={ANCHO_COMPLETO}>
-        <p className="text-[15px] leading-7">{[TRATO[marca.voz.trato], ...tono].join(" · ")}</p>
-      </Dato>
-    </div>
+        </dd>
+      </div>
+      <div>
+        <dt className="font-medium text-suave">Tipografía</dt>
+        <dd className="mt-2 text-[15px] font-semibold">
+          <span style={{ fontFamily: titulo }}>{nombres[0]}</span>
+          {nombres[1] && <span style={{ fontFamily: texto, fontWeight: 500 }}> y {nombres[1]}</span>}
+        </dd>
+      </div>
+      <div>
+        <dt className="font-medium text-suave">Cómo habla</dt>
+        <dd className="mt-2 text-[15px] font-semibold">{[TRATO[marca.voz.trato], ...tono].join(" · ")}</dd>
+      </div>
+    </dl>
   );
 }
 
-function Etiqueta({ children }: { children: React.ReactNode }) {
-  return <p className="mt-3 text-center text-[13px] text-suave">{children}</p>;
-}
-
+// Ejemplos: el corazón de la página. A la izquierda los rubros (pestañas) y la ficha de la marca; a la derecha, el
+// carrusel con la publicación, el carrusel, la historia y el reel de esa marca.
 export function Ejemplos() {
   const [elegido, setElegido] = useState(0);
+  const pestanas = useRef<(HTMLButtonElement | null)[]>([]);
   const ejemplo = EJEMPLOS[elegido];
-  const { marca } = ejemplo;
-  // Las cuatro piezas tienen el mismo ancho y alto (marco 9:16), como la pantalla de un celular.
-  const tarjeta = "w-[58vw] min-w-0 max-w-[250px] shrink-0 snap-center md:w-auto md:max-w-none";
+
+  // Flechas, Inicio y Fin recorren las pestañas (patrón de pestañas accesibles).
+  function teclas(e: React.KeyboardEvent, i: number) {
+    const total = EJEMPLOS.length;
+    const destino =
+      e.key === "ArrowRight" ? (i + 1) % total : e.key === "ArrowLeft" ? (i - 1 + total) % total : e.key === "Home" ? 0 : e.key === "End" ? total - 1 : null;
+    if (destino === null) return;
+    e.preventDefault();
+    setElegido(destino);
+    pestanas.current[destino]?.focus();
+  }
 
   return (
     <Seccion
       id="ejemplos"
-      titulo="Se adapta a tu marca, sea cual sea tu rubro"
-      bajada={`La primera es la cuenta real de ${NOMBRE}. Las otras tres marcas son inventadas y sus piezas salen de las mismas plantillas: cambian el logo, los colores, la tipografía y la forma de hablar.`}
+      etiqueta="Ejemplos"
+      titulo={
+        <>
+          Se adapta a tu marca, <Resalte>sea cual sea tu rubro.</Resalte>
+        </>
+      }
     >
-      <div role="tablist" aria-label="Rubros de ejemplo" className="sin-barra -mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0">
-        {EJEMPLOS.map((e, i) => (
-          <button
-            key={e.marca.id}
-            type="button"
-            role="tab"
-            aria-selected={i === elegido}
-            onClick={() => setElegido(i)}
-            className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-medium transition ${
-              i === elegido ? "bg-tinta text-fondo" : "border border-linea bg-panel text-suave hover:text-tinta"
-            }`}
-          >
-            {e.marca.rubro}
-          </button>
-        ))}
-      </div>
+      <div className="grid items-center gap-12 lg:grid-cols-[1fr_auto] lg:gap-16">
+        <div className="min-w-0">
+          <p className="max-w-xl text-[17px] leading-relaxed text-suave">
+            La primera es la cuenta real de {NOMBRE}. Las otras tres marcas son inventadas y salen de las mismas plantillas:
+            cambian el logo, los colores, la tipografía y la forma de hablar. Elegí un rubro y pasá con las flechas entre
+            publicación, carrusel, historia y reel.
+          </p>
+          <div role="tablist" aria-label="Rubros de ejemplo" className="mt-7 flex flex-wrap gap-2.5">
+            {EJEMPLOS.map((e, i) => (
+              <button
+                key={e.marca.id}
+                ref={(el) => {
+                  pestanas.current[i] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`rubro-${e.marca.id}`}
+                aria-selected={i === elegido}
+                aria-controls="panel-rubro"
+                tabIndex={i === elegido ? 0 : -1}
+                onClick={() => setElegido(i)}
+                onKeyDown={(ev) => teclas(ev, i)}
+                className={`min-h-11 rounded-full px-5 text-[15px] font-semibold transition ${
+                  i === elegido ? "bg-tinta text-fondo" : "border border-linea bg-panel text-tinta hover:border-tinta"
+                }`}
+              >
+                {e.marca.rubro}
+              </button>
+            ))}
+          </div>
+          <Ficha ejemplo={ejemplo} />
+        </div>
 
-      <div role="tabpanel" aria-label={marca.rubro} className="mt-6">
-        <Ficha ejemplo={ejemplo} />
-
-        {/* En el celular las piezas se recorren de costado; desde tablet van las cuatro en fila. */}
-        <div
-          key={marca.id}
-          className="sin-barra -mx-5 mt-8 flex snap-x gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0"
-        >
-          <div className={tarjeta}>
-            <PublicacionFeed marca={marca} pieza={ejemplo.post} />
-            <Etiqueta>Publicación del feed</Etiqueta>
-          </div>
-          <div className={tarjeta}>
-            <CarruselFeed marca={marca} pieza={ejemplo.carrusel} />
-            <Etiqueta>Carrusel · se desliza</Etiqueta>
-          </div>
-          <div className={tarjeta}>
-            <Historia marca={marca} pieza={ejemplo.historia} escena="lista" animada />
-            <Etiqueta>Historia · dura 24 horas</Etiqueta>
-          </div>
-          <div className={tarjeta}>
-            <Reel marca={marca} pieza={ejemplo.reel} video={ejemplo.video} poster={ejemplo.poster} />
-            <Etiqueta>Reel · video corto · plan {PLANES.avanzado.nombre}</Etiqueta>
-          </div>
+        <div id="panel-rubro" role="tabpanel" aria-labelledby={`rubro-${ejemplo.marca.id}`} className="min-w-0">
+          <CarruselFormatos ejemplo={ejemplo} />
         </div>
       </div>
     </Seccion>
