@@ -1,7 +1,7 @@
 import { LogoEstudio } from "@/components/piezas/base";
 import { Icono } from "@/components/ui";
 import { PLANES, type Plan } from "@/lib/tipos";
-import { BotonInicio, Falta, Seccion } from "./base";
+import { BotonInicio, Falta, Resalte, Seccion } from "./base";
 import { Revelar } from "./efectos";
 import { ALBA, LUMBRE, NOGAL, PRECIOS, TILO } from "./contenido";
 import { MARCAS_MAXIMAS } from "@/lib/precios";
@@ -55,14 +55,14 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
     <Revelar
       como="article"
       retraso={retraso}
-      className={`flex flex-col rounded-3xl border bg-panel p-7 md:p-9 ${
-        destacado ? "border-tinta shadow-xl shadow-black/5" : "border-linea"
+      className={`relative flex flex-col rounded-3xl border-2 bg-panel p-7 md:p-9 ${
+        destacado ? "border-tinta shadow-[0_24px_48px_rgba(31,58,52,0.14)] lg:-mt-4 lg:mb-4" : "border-linea"
       }`}
     >
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-xl tracking-tight">{nombre}</h3>
         {destacado && (
-          <span className="rounded-full bg-[var(--sol)] px-3 py-1 text-xs font-semibold text-tinta">El más completo</span>
+          <span className="rounded-full bg-tinta px-3 py-1 text-[13px] font-semibold text-fondo">El más completo</span>
         )}
       </div>
 
@@ -70,22 +70,22 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         {PRECIOS[plan] ? (
           <>
             <span className="titulo text-4xl tracking-tight [overflow-wrap:anywhere]">{PRECIOS[plan]}</span>
-            <span className="titulo text-xl text-[var(--coral)]">/ mes</span>
+            <span className="titulo text-xl text-[var(--coral-profundo)]">/ mes</span>
           </>
         ) : (
           <Falta>precio del plan {nombre}</Falta>
         )}
       </div>
-      <p className="mt-3 inline-flex self-start rounded-full bg-[var(--sol)] px-3 py-1 text-xs font-semibold text-tinta">
+      <p className="mt-3 inline-flex self-start rounded-full bg-[var(--sol)] px-3 py-1 text-[13px] font-semibold text-tinta">
         Primer mes gratis
       </p>
 
       <div className="mt-7 rounded-2xl bg-realce/70 p-4">
-        <p className="text-xs font-medium text-suave">Una semana tipo</p>
+        <p className="text-[13px] font-medium text-suave">Una semana tipo</p>
         <div className="mt-3 grid grid-cols-7">
           {semanaTipo(plan).map((dia, i) => (
             <div key={i} className="flex flex-col items-center gap-2.5">
-              <span className="text-xs font-medium text-suave">{DIAS[i]}</span>
+              <span className="text-[13px] font-medium text-suave">{DIAS[i]}</span>
               <span className="dia grid h-4 place-items-center" style={{ "--i": i } as React.CSSProperties}>
                 <Marca dia={dia} />
               </span>
@@ -133,7 +133,7 @@ function Tarjeta({ plan, destacado = false, retraso = 0 }: { plan: Plan; destaca
         )}
       </div>
 
-      <BotonInicio plan={plan} variante={destacado ? "primario" : "secundario"} className="mt-auto w-full">
+      <BotonInicio plan={plan} estilo={destacado ? "coral" : "contorno"} className="mt-auto w-full">
         Elegir {nombre}
       </BotonInicio>
     </Revelar>
@@ -147,13 +147,13 @@ function TarjetaCm() {
     <Revelar
       como="article"
       retraso={240}
-      className="flex flex-col rounded-3xl border border-linea bg-panel p-7 md:col-span-2 md:p-9 lg:col-span-1"
+      className="flex flex-col rounded-3xl border-2 border-linea bg-panel p-7 md:col-span-2 md:p-9 lg:col-span-1"
     >
       <h3 className="text-xl tracking-tight">Agencia</h3>
 
       <ContadorCm>
 
-        <div className="mt-3 flex items-center gap-3 px-1 text-xs">
+        <div className="mt-3 flex items-center gap-3 px-1 text-[13px]">
           <div className="flex shrink-0 items-center" aria-hidden>
             <div className="flex -space-x-2">
               {[LUMBRE, ALBA, NOGAL, TILO].map(({ marca }) => (
@@ -182,9 +182,10 @@ export function Planes() {
     <Seccion
       id="planes"
       escalonado
+      etiqueta="Planes"
       titulo={
         <>
-          Tres <span className="text-[var(--coral)]">planes</span>, según lo que necesites
+          Tres planes, <Resalte>según lo que necesites.</Resalte>
         </>
       }
     >

@@ -34,15 +34,21 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
   );
   const precio = precioCm(marcas, undefined, undefined, reel);
   const boton =
-    "grid size-10 place-items-center rounded-full border border-linea bg-fondo text-lg font-bold transition hover:border-tinta disabled:cursor-not-allowed disabled:opacity-40";
+    "grid size-11 place-items-center rounded-full border border-linea bg-fondo text-lg font-bold transition hover:border-tinta disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
     <>
-      <div className="mt-5 flex min-h-12 flex-wrap items-baseline gap-x-2">
-        <span className="titulo text-4xl tracking-tight [overflow-wrap:anywhere]">{formatoPesos(precio)}</span>
-        <span className="titulo text-xl text-[var(--coral)]">/ mes</span>
+      {/* El precio se anuncia al lector de pantalla cada vez que cambia. */}
+      <div className="mt-5" aria-live="polite" aria-atomic="true">
+        <div className="flex min-h-12 flex-wrap items-baseline gap-x-2">
+          <span className="titulo text-4xl tracking-tight [overflow-wrap:anywhere]">{formatoPesos(precio)}</span>
+          <span className="titulo text-xl text-[var(--coral-profundo)]">/ mes</span>
+        </div>
+        <p className="mt-1 text-[13px] text-suave">
+          {formatoPesos(Math.round(precio / marcas))} por marca{reel ? ", con reel" : ""}
+        </p>
       </div>
-      <p className="mt-3 inline-flex self-start rounded-full bg-[var(--sol)] px-3 py-1 text-xs font-semibold text-tinta">
+      <p className="mt-3 inline-flex self-start rounded-full bg-[var(--sol)] px-3 py-1 text-[13px] font-semibold text-tinta">
         Primer mes gratis
       </p>
 
@@ -56,7 +62,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
         >
           −
         </button>
-        <p className="text-center" aria-live="polite">
+        <p className="text-center">
           <span className="titulo text-2xl">{marcas}</span> <span className="text-sm text-suave">marcas</span>
         </p>
         <button
@@ -105,7 +111,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
           </span>
           <span className="min-w-[min(9rem,calc(100%-2.25rem))] flex-1 text-[15px]">
             <span className="block font-semibold leading-snug">Sumar 1 reel al mes</span>
-            <span className="block text-xs text-suave">
+            <span className="block text-[13px] text-suave">
               + {formatoPesos(PRECIO_REEL_POR_MARCA)} por marca
             </span>
           </span>
@@ -131,7 +137,7 @@ export function ContadorCm({ children }: { children?: React.ReactNode }) {
         </ul>
       </div>
 
-      <BotonInicio plan="community-manager" marcas={marcas} reel={reel} variante="secundario" className="mt-auto w-full">
+      <BotonInicio plan="community-manager" marcas={marcas} reel={reel} estilo="contorno" className="mt-auto w-full">
         Elegir Agencia
       </BotonInicio>
     </>

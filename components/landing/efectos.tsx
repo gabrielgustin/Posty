@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { clasesBoton } from "./base";
+import { botonLanding } from "./base";
 
 // Efectos de scroll de la landing. Reglas: ayudan a ubicarse o a decidir, no hay nada que
 // secuestre el desplazamiento, y todo se apaga con "reducir movimiento" del sistema.
@@ -144,9 +144,35 @@ export function BarraInferior() {
         visible ? "translate-y-0" : "translate-y-full"
       }`}
     >
-      <a href="#planes" tabIndex={visible ? 0 : -1} className={`${clasesBoton("primario")} w-full`}>
+      <a href="#planes" tabIndex={visible ? 0 : -1} className={`${botonLanding("coral")} w-full`}>
         Probá 1 mes gratis
       </a>
+    </div>
+  );
+}
+
+// Escena que se anima recién cuando entra en pantalla, una vez (los globos de la portada). Sin JavaScript o con
+// "reducir movimiento" no se anima: se ve quieta desde el principio.
+export function AnimarAlVer({ className, children }: { className?: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducirMovimiento()) return;
+    el.dataset.animar = "espera";
+    const observador = new IntersectionObserver(
+      ([entrada]) => {
+        if (!entrada.isIntersecting) return;
+        el.dataset.animar = "ya";
+        observador.disconnect();
+      },
+      { threshold: 0.35 },
+    );
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={className} aria-hidden>
+      {children}
     </div>
   );
 }
