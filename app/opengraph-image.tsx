@@ -13,9 +13,45 @@ const TINTA = "#1F3A34";
 const CORAL = "#FF6B4A";
 const SOL = "#FFC857";
 
+const CORAL_PROFUNDO = "#BA4E36";
+
+// Globo de chat como los del hero: esquina inferior más cerrada del lado de quien habla.
+function Globo({ texto, fondo, lado, borde, tilde }: { texto: string; tilde?: boolean; fondo: string; lado: "izq" | "der"; borde?: boolean }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignSelf: lado === "izq" ? "flex-start" : "flex-end",
+        background: fondo,
+        color: TINTA,
+        fontSize: 30,
+        padding: "18px 26px",
+        borderRadius: 26,
+        borderBottomLeftRadius: lado === "izq" ? 6 : 26,
+        borderBottomRightRadius: lado === "der" ? 6 : 26,
+        border: borde ? "2px solid #EADFD2" : "none",
+        boxShadow: "0 12px 30px rgba(31,58,52,0.12)",
+        alignItems: "center",
+        gap: 12,
+        whiteSpace: "nowrap",
+      }}
+    >
+      {texto}
+      {/* La tipografía no trae el signo ✓: va dibujado. */}
+      {tilde && (
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={TINTA} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      )}
+    </div>
+  );
+}
+
 export default async function Imagen() {
   // La tipografía de la marca viaja junto a este archivo (copia de @fontsource/poppins, peso 700).
   const poppins = await readFile(join(process.cwd(), "app", "poppins-700.woff"));
+  const logo = await readFile(join(process.cwd(), "public", "marca", "logo", "posty-logo-horizontal.svg"));
+  const logoUrl = `data:image/svg+xml;base64,${logo.toString("base64")}`;
 
   return new ImageResponse(
     (
@@ -24,57 +60,41 @@ export default async function Imagen() {
           width: "100%",
           height: "100%",
           display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
+          position: "relative",
           background: CREMA,
           color: TINTA,
-          padding: "64px 72px",
           fontFamily: "Poppins",
+          overflow: "hidden",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 16,
-              background: CORAL,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: TINTA,
-              fontSize: 36,
-            }}
-          >
-            P
+        {/* Banda sol arriba, como en la página. */}
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 14, background: SOL, display: "flex" }} />
+        <div
+          style={{ position: "absolute", right: -90, top: 70, width: 470, height: 470, borderRadius: 999, background: SOL, display: "flex" }}
+        />
+
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 0 60px 72px", width: 720 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logoUrl} height={64} alt="" />
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", flexDirection: "column", fontSize: 82, lineHeight: 1.04, letterSpacing: -2.5 }}>
+              <span>Tu contenido</span>
+              <span>de Instagram,</span>
+              <span style={{ color: CORAL_PROFUNDO }}>sin vueltas.</span>
+            </div>
           </div>
-          <div style={{ display: "flex", fontSize: 44 }}>
-            post<span style={{ color: CORAL }}>y</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+            <div style={{ display: "flex", background: CORAL, color: TINTA, borderRadius: 999, padding: "14px 30px", fontSize: 32 }}>
+              Primer mes gratis
+            </div>
+            <div style={{ display: "flex", fontSize: 28, opacity: 0.75 }}>posty.com.ar</div>
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", flexWrap: "wrap", fontSize: 84, lineHeight: 1.08, letterSpacing: -2 }}>
-            Tu contenido de Instagram,&nbsp;<span style={{ color: CORAL }}>sin vueltas.</span>
-          </div>
-          <div style={{ display: "flex", fontSize: 32, marginTop: 28, fontWeight: 400, opacity: 0.8 }}>
-            Arma tu mes de publicaciones, historias y reels.
-          </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div
-            style={{
-              display: "flex",
-              background: SOL,
-              borderRadius: 999,
-              padding: "14px 32px",
-              fontSize: 34,
-            }}
-          >
-            Primer mes gratis
-          </div>
-          <div style={{ display: "flex", fontSize: 30, opacity: 0.75 }}>posty.com.ar</div>
+        <div style={{ position: "absolute", right: 56, top: 150, width: 440, display: "flex", flexDirection: "column", gap: 26 }}>
+          <Globo texto="¿Qué publico hoy?" fondo={CORAL} lado="izq" />
+          <Globo texto="Ya está armado. Revisalo." fondo="#FFFFFF" lado="der" borde />
+          <Globo texto="Aprobado" fondo={CREMA} lado="izq" borde tilde />
         </div>
       </div>
     ),
