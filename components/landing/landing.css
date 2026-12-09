@@ -135,6 +135,11 @@ html:has(.landing) {
 
 /* ── Rediseño 2026-12 (docs/marca) ─────────────────────────────────────────────────── */
 
+/* Subtítulos en Poppins 600 (los títulos van en 700). */
+.landing h3 {
+  font-weight: 600;
+}
+
 /* Foco visible: anillo tinta de 2 px (en el menú del celular, crema). */
 .landing :is(a, button, [tabindex]):focus-visible {
   outline: 2px solid var(--tinta);
