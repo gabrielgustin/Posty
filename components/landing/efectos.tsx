@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { clasesBoton } from "./base";
+import { botonLanding } from "./base";
 
 // Efectos de scroll de la landing. Reglas: ayudan a ubicarse o a decidir, no hay nada que
 // secuestre el desplazamiento, y todo se apaga con "reducir movimiento" del sistema.
@@ -144,7 +144,7 @@ export function BarraInferior() {
         visible ? "translate-y-0" : "translate-y-full"
       }`}
     >
-      <a href="#planes" tabIndex={visible ? 0 : -1} className={`${clasesBoton("primario")} w-full`}>
+      <a href="#planes" tabIndex={visible ? 0 : -1} className={`${botonLanding("coral")} w-full`}>
         Probá 1 mes gratis
       </a>
     </div>
