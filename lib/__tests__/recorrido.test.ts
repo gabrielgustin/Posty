@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { debeMostrarse, PASOS } from "@/lib/recorrido";
+import { debeMostrarse, GUIAS, guiaPendiente, PASOS } from "@/lib/recorrido";
 
 describe("recorrido de bienvenida", () => {
   const hoy = "2026-10-22";
@@ -22,5 +22,19 @@ describe("recorrido de bienvenida", () => {
     expect(PASOS.at(-1)?.ruta).toBeUndefined();
     expect(new Set(PASOS.map((p) => p.id)).size).toBe(PASOS.length);
     for (const p of PASOS) expect(p.titulo && p.texto).toBeTruthy();
+  });
+});
+
+describe("guía de cada pantalla", () => {
+  it("cada sección del menú tiene su guía con pasos", () => {
+    for (const seccion of ["perfil", "calendario", "aprobacion", "entrega", "resumen", "historial", "ajustes"]) {
+      expect(GUIAS[seccion]?.pasos.length).toBeGreaterThan(0);
+    }
+  });
+  it("se abre sola hasta que la persona la cierra, y solo en pantallas con guía", () => {
+    expect(guiaPendiente({}, "calendario")).toBe(true);
+    expect(guiaPendiente({ guiasVistas: ["perfil"] }, "calendario")).toBe(true);
+    expect(guiaPendiente({ guiasVistas: ["calendario"] }, "calendario")).toBe(false);
+    expect(guiaPendiente({}, "fondos")).toBe(false);
   });
 });

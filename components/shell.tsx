@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEstudio } from "@/components/proveedor-datos";
 import { EVENTO_RECORRIDO, Recorrido } from "@/components/recorrido/recorrido";
+import { GuiaDePantalla } from "@/components/recorrido/guia";
 import { LogoEstudio } from "@/components/piezas/base";
 import { cupoDeMarcas } from "@/components/marcas/cupo";
 import { WHATSAPP } from "@/components/landing/contenido";
@@ -424,6 +425,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             Tu cuenta está en prueba: los reels y los fondos con IA se habilitan cuando se active.
           </p>
         )}
+        <GuiaDePantalla estudio={estudio} seccion={seccion} automatico={dueno === false} />
         {children}
       </main>
 

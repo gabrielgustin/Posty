@@ -68,6 +68,8 @@ export interface Estudio {
   bajaSolicitada?: string;
   // Día (AAAA-MM-DD) en que la persona terminó o salteó el recorrido guiado de bienvenida; no existe si no lo vio.
   recorridoVisto?: string;
+  // Pantallas del panel cuya guía la persona ya cerró con «Entendido» (ver GUIAS en lib/recorrido.ts).
+  guiasVistas?: string[];
   // Galería de fotos propias de la marca (solo plan Imparable). Hasta MAX_FOTOS.
   fotos?: Foto[];
   // Día (AAAA-MM-DD) hasta el que la cuenta tiene su primer mes gratis; el primer cobro es después.
