@@ -10,7 +10,9 @@ import { RUBROS, type Plan } from "@/lib/tipos";
 // Marca blanca: las cuentas de un revendedor se dan de alta solo desde acá, sin mails (el usuario queda
 // confirmado) y la clave la cambia la administración. Todo con la clave secreta y solo con sesión de /admin.
 
-export type Resultado = { ok: true; mensaje: string } | { ok: false; error: string } | null;
+// `campo`: el dato que está mal, para marcarlo en el formulario sin borrar lo que ya se escribió.
+export type CampoRevendedor = "revendedor" | "plan" | "nombre" | "rubro" | "email" | "clave";
+export type Resultado = { ok: true; mensaje: string } | { ok: false; error: string; campo?: CampoRevendedor } | null;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CLAVE_MINIMA = 8;
@@ -32,12 +34,13 @@ export async function crearCuentaRevendedor(_anterior: Resultado, datos: FormDat
   const email = String(datos.get("email") ?? "").trim().toLowerCase();
   const clave = String(datos.get("clave") ?? "");
 
-  if (!REVENDEDORES.includes(revendedor as (typeof REVENDEDORES)[number])) return { ok: false, error: "Elegí un revendedor." };
-  if (plan !== "inicial" && plan !== "avanzado") return { ok: false, error: "Elegí un plan." };
-  if (!nombre) return { ok: false, error: "Escribí el nombre de la marca." };
-  if (!(RUBROS as readonly string[]).includes(rubro)) return { ok: false, error: "Elegí un rubro de la lista." };
-  if (!EMAIL.test(email)) return { ok: false, error: "El email no es válido." };
-  if (clave.length < CLAVE_MINIMA) return { ok: false, error: `La contraseña tiene que tener al menos ${CLAVE_MINIMA} caracteres.` };
+  if (!REVENDEDORES.includes(revendedor as (typeof REVENDEDORES)[number])) return { ok: false, error: "Elegí un revendedor.", campo: "revendedor" };
+  if (plan !== "inicial" && plan !== "avanzado") return { ok: false, error: "Elegí un plan.", campo: "plan" };
+  if (!nombre) return { ok: false, error: "Escribí el nombre de la marca.", campo: "nombre" };
+  if (!(RUBROS as readonly string[]).includes(rubro)) return { ok: false, error: "Elegí un rubro de la lista.", campo: "rubro" };
+  if (!EMAIL.test(email)) return { ok: false, error: "El email no es válido. Revisá que tenga @ y un dominio (por ejemplo, nombre@gmail.com).", campo: "email" };
+  if (clave.length < CLAVE_MINIMA)
+    return { ok: false, error: `La contraseña tiene que tener al menos ${CLAVE_MINIMA} caracteres.`, campo: "clave" };
 
   const admin = supabaseServidor();
   const existentes = await admin.from("cuentas").select("id");
@@ -48,7 +51,9 @@ export async function crearCuentaRevendedor(_anterior: Resultado, datos: FormDat
   const usuario = await admin.auth.admin.createUser({ email, password: clave, email_confirm: true });
   if (usuario.error || !usuario.data.user) {
     const repetido = /already|registered|exists/i.test(usuario.error?.message ?? "");
-    return { ok: false, error: repetido ? "Ya hay un usuario con ese email." : "No pudimos crear el usuario. Probá de nuevo." };
+    return repetido
+      ? { ok: false, error: "Ya hay un usuario con ese email. Usá otro.", campo: "email" }
+      : { ok: false, error: "No pudimos crear el usuario. Probá de nuevo." };
   }
   const usuarioId = usuario.data.user.id;
 
