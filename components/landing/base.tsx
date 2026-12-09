@@ -28,6 +28,22 @@ export function clasesBoton(variante: keyof typeof BOTON = "primario", tamanio: 
   return `inline-flex items-center justify-center gap-2 max-w-full text-balance rounded-full text-center leading-tight transition ${BOTON[variante]} ${TAMANIO[tamanio]}`;
 }
 
+// Botones del rediseño de la landing (docs/marca). No se usan fuera de la landing: el alta y el ingreso siguen con
+// `clasesBoton`. Sobre Coral el texto es Tinta en negrita y de 19 px (texto grande: el contraste 4,35 alcanza).
+const BOTON_LANDING = {
+  coral: "bg-[var(--coral)] text-tinta font-bold text-[19px] hover:brightness-95",
+  tinta: "bg-tinta text-fondo font-semibold text-[17px] hover:opacity-90",
+  contorno: "border-2 border-tinta text-tinta font-semibold text-[17px] hover:bg-tinta hover:text-fondo",
+};
+
+export type VarianteLanding = keyof typeof BOTON_LANDING;
+
+export function botonLanding(variante: VarianteLanding = "coral", chico = false) {
+  return `boton-landing inline-flex items-center justify-center gap-2 max-w-full text-balance rounded-full text-center leading-tight font-[Poppins,system-ui,sans-serif] transition ${
+    chico ? "min-h-11 px-4 py-1.5" : "min-h-12 px-6 py-2"
+  } ${BOTON_LANDING[variante]}`;
+}
+
 // Botón que inicia la suscripción: lleva a la inscripción de la app (/alta), con el plan elegido.
 export function BotonInicio({
   plan,
@@ -35,6 +51,8 @@ export function BotonInicio({
   reel,
   variante,
   tamanio,
+  estilo,
+  chico,
   className = "",
   children,
 }: {
@@ -45,11 +63,14 @@ export function BotonInicio({
   reel?: boolean;
   variante?: keyof typeof BOTON;
   tamanio?: keyof typeof TAMANIO;
+  // Botón del rediseño (botonLanding); si viene, pisa variante y tamaño.
+  estilo?: VarianteLanding;
+  chico?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
   const href = enlaceInicio(plan, marcas, reel);
-  const clases = `${clasesBoton(variante, tamanio)} ${className}`;
+  const clases = `${estilo ? botonLanding(estilo, chico) : clasesBoton(variante, tamanio)} ${className}`;
   if (href.startsWith("http")) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={clases}>
