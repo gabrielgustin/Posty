@@ -47,10 +47,23 @@ function Globo({ texto, fondo, lado, borde, tilde }: { texto: string; tilde?: bo
   );
 }
 
+// En Vercel se lee del disco; en Cloudflare Workers no hay disco: se pide a los archivos públicos (ASSETS).
+async function leer(rutaPublica: string, rutaDisco: string[]): Promise<Buffer> {
+  if (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers") {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const { env } = await getCloudflareContext({ async: true });
+    const assets = (env as unknown as { ASSETS: { fetch: (r: Request) => Promise<Response> } }).ASSETS;
+    const r = await assets.fetch(new Request(new URL(rutaPublica, "https://assets.local")));
+    if (!r.ok) throw new Error(`No se encontró ${rutaPublica}`);
+    return Buffer.from(await r.arrayBuffer());
+  }
+  return readFile(join(process.cwd(), ...rutaDisco));
+}
+
 export default async function Imagen() {
-  // La tipografía de la marca viaja junto a este archivo (copia de @fontsource/poppins, peso 700).
-  const poppins = await readFile(join(process.cwd(), "app", "poppins-700.woff"));
-  const logo = await readFile(join(process.cwd(), "public", "marca", "logo", "posty-logo-horizontal.svg"));
+  // La tipografía de la marca viaja junto a este archivo (copia de @fontsource/poppins, peso 700; otra copia en public/marca para Cloudflare).
+  const poppins = await leer("/marca/poppins-700.woff", ["app", "poppins-700.woff"]);
+  const logo = await leer("/marca/logo/posty-logo-horizontal.svg", ["public", "marca", "logo", "posty-logo-horizontal.svg"]);
   const logoUrl = `data:image/svg+xml;base64,${logo.toString("base64")}`;
 
   return new ImageResponse(
