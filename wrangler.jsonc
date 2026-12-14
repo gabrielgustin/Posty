@@ -2,14 +2,16 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "posty",
   "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "next-tags", "database_id": "78b687d4-2de3-4ce9-81a9-8ccce9bad67b" }],
-  "routes": [{"pattern": "www.posty.com.ar", "custom_domain": true}, {"pattern": "posty.com.ar", "custom_domain": true}, {"pattern": "www.tucontenido.com.ar", "custom_domain": true}, {"pattern": "tucontenido.com.ar", "custom_domain": true}],
+  // tucontenido.com.ar se suma cuando su zona de Cloudflare esté activa (nameservers en NIC.ar).
+  "routes": [{"pattern": "www.posty.com.ar", "custom_domain": true}, {"pattern": "posty.com.ar", "custom_domain": true}],
   "workers_dev": false,
   "preview_urls": false,
   "main": "dominio.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
     "nodejs_compat",
-    "global_fetch_strictly_public"
+    "global_fetch_strictly_public",
+    "no_handle_cross_request_promise_resolution"
   ],
   "placement": {
     "mode": "smart"
