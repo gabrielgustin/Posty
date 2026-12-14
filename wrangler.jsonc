@@ -1,7 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "posty",
-  "main": "custom-worker.js",
+  "routes": [{"pattern": "www.posty.com.ar", "custom_domain": true}, {"pattern": "posty.com.ar", "custom_domain": true}],
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "dominio.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
     "nodejs_compat",
