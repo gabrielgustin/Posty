@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "posty",
+  "main": "custom-worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "placement": {
+    "mode": "smart"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "images": {
+    "binding": "IMAGES"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "NEXT_INC_CACHE_KV"
+    }
+  ],
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "posty"
+    }
+  ],
+  // Tarea diaria de suscripciones (vercel.json: "0 9 * * *"). DESACTIVADA mientras siga corriendo la de Vercel.
+  // Para activarla: "triggers": { "crons": ["0 9 * * *"] }
+  "triggers": { "crons": [] }
+}

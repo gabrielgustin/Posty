@@ -11,7 +11,9 @@
     "test": "vitest run",
     "verificar": "bash scripts/verificar.sh",
     "evaluar:pedidos": "tsx scripts/evaluar-pedidos.ts",
-    "evaluar:rubros": "tsx scripts/evaluar-rubros.ts"
+    "evaluar:rubros": "tsx scripts/evaluar-rubros.ts",
+    "cf:probar": "opennextjs-cloudflare build && wrangler dev",
+    "cf:publicar": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@fontsource-variable/bitter": "^5.3.0",
@@ -26,10 +28,11 @@
     "@fontsource-variable/raleway": "^5.3.0",
     "@fontsource-variable/source-serif-4": "^5.3.1",
     "@fontsource/poppins": "^5.3.0",
+    "@opennextjs/cloudflare": "^1.21.0",
     "@supabase/supabase-js": "^2.117.3",
     "html-to-image": "^1.11.13",
     "jszip": "^3.10.2",
-    "next": "16.4.5",
+    "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.6"
@@ -45,6 +48,7 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.0.4"
+    "vitest": "^5.0.4",
+    "wrangler": "^4.173.1"
   }
 }
