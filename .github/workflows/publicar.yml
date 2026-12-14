@@ -1,0 +1,52 @@
+name: Publicar en Cloudflare
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 18c8e3bc072cf62d724d85f9aab673a3
+      BUILD_ENV: ${{ secrets.BUILD_ENV }}
+      OPEN_NEXT_DEPLOY: "true"
+      TZ: UTC
+    steps:
+      - name: Falta el token
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::warning::Falta el secreto CLOUDFLARE_API_TOKEN; no se publicó."
+      - uses: actions/checkout@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          node-version: 24
+      - name: Compilar y publicar
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f pnpm-lock.yaml ]; then
+            npm i -g pnpm@12
+            pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          fi
+          if [ -n "$BUILD_ENV" ]; then
+            printf '%s\n' "$BUILD_ENV" > .env.production.local
+            set -a; . ./.env.production.local; set +a
+          fi
+          # Cloudflare a veces rechaza la subida por tiempo de arranque y al reintentar pasa.
+          subir() { npx wrangler deploy -c wrangler.jsonc || npx wrangler deploy -c wrangler.jsonc; }
+          if [ -f open-next.config.ts ]; then
+            npx opennextjs-cloudflare build
+            subir
+            npx opennextjs-cloudflare populateCache remote -c wrangler.jsonc
+          else
+            if node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)"; then npm run build; fi
+            subir
+          fi
